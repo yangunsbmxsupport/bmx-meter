@@ -141,6 +141,15 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .hc .ic{width:30px;height:30px;border-radius:8px;background:var(--acc);display:grid;place-items:center;flex:none}
 .scr .hc .ic img{width:21px;height:21px}
 .scr .hc b{font:400 12px "Black Han Sans",sans-serif}
+.scr .hg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px dashed #5a2340;border-radius:10px}
+.scr .hg .hc{padding:4px;gap:5px}
+.scr .hg .hc .ic{width:24px;height:24px}
+.scr .hg .hc .ic img{width:17px;height:17px}
+.scr .hg .hc b{font-size:10px}
+.scr .hs{font-size:9px;font-weight:700}
+.scr .harr{text-align:center;color:var(--acc);font-size:9px;font-weight:700}
+.scr .hc.hb{border:1px solid var(--acc);background:#2e0d1d}
+.scr .hc.hb b{color:var(--acc);font-size:14px}
 .scr .me{margin-left:auto;border:1px solid #444;background:#222;border-radius:8px;padding:5px 8px;font-weight:700;transition:.3s}
 .scr .me.set{border-color:#40d9ff;background:#0d2730;color:#40d9ff;font:800 15px var(--num)}
 .scr .typed::after{content:"|";animation:blink .8s steps(1) infinite;color:var(--acc)}
@@ -190,7 +199,8 @@ const crankSvg = `<svg viewBox="0 0 120 70" width="100%" height="70"><circle cx=
 
 // 첫 화면 (대세)
 const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div><h1>대세</h1><div class="dim" style="font-size:9px">대전BMX유소년팀 훈련 연구소</div></div><span class="me${me ? ' set' : ''}" id="me">${me || '내 이니셜'}</span></div>
- ${[['board', '대세 보드'], ['meter', '대세 미터'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['form', '대세 폼']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>`;
+ <div class="dim hs">① 도구로 재요</div><div class="hg">${[['meter', '대세 미터'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['form', '대세 폼']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
+ <div class="harr">▼ 기록이 저절로 모여요 ▼</div><div class="dim hs">② 보드에서 봐요</div><div class="hc hb"><span class="ic">${IC('board')}</span><b>대세 보드</b></div></div>`;
 const pickPop = (code, list, on, typed) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
  <div class="dim" style="font-size:9px">한 번 고르면 모든 대세 도구에 똑같이 적용돼요.</div>
  <div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}
