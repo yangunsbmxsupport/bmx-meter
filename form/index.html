@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 폼 · 자세 각도와 페달 구간</title>
-<meta name="claude:search" content="대세 폼: 대전BMX유소년팀 BMX 레이싱 선수의 평로라 페달링을 옆에서 찍은 슬로모션 영상으로 보는 웹페이지예요. 영상 속 몸의 점을 찾아 로드 바이크 피팅처럼 무릎·엉덩이·겨드랑이·팔꿈치·상체·발목 각도를 재고, 발이 그리는 원으로 크랭크 각도를 구해 크랭크가 어디서 빨라지고 느려지는지 봐요. 그걸로 힘이 한 바퀴 내내 들어가는지, 아래로 밀 때만 들어가는지 추정하고, 믿을 만한 정도와 그 근거를 같이 보여 줘요. 영상은 기기 밖으로 나가지 않고, 결과 숫자만 라이더 이니셜로 대세 보드에 저장돼요. 초당 240장 슬로모션이면 충분한지도 설명해요.">
+<meta name="claude:search" content="대세 폼: 대전BMX유소년팀 BMX 레이싱 선수의 평로라 페달링을 옆에서 찍은 슬로모션 영상으로 보는 웹페이지예요. 영상 속 몸의 점을 찾아 로드 바이크 피팅처럼 무릎·발목 각도와 골반·상체 흔들림을 재고, 발이 그리는 원으로 크랭크 각도를 구해 크랭크가 어디서 빨라지고 느려지는지 봐요. 그걸로 힘이 한 바퀴 내내 들어가는지, 아래로 밀 때만 들어가는지 추정하고, 믿을 만한 정도와 그 근거를 같이 보여 줘요. 영상은 기기 밖으로 나가지 않고, 결과 숫자만 라이더 이니셜로 대세 보드에 저장돼요. 초당 240장 슬로모션이면 충분한지도 설명해요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -677,10 +677,6 @@ function showResults(r) {
   $('poseTable').innerHTML =
     row('무릎 가장 펴졌을 때', p.kneeMax, REF.kneeMax, '6시 근처') +
     row('무릎 가장 굽었을 때', p.kneeMin, REF.kneeMin, '12시 근처') +
-    row('엉덩이 가장 닫혔을 때', p.hipMin, REF.hipMin, '상체와 허벅지 사이') +
-    row('상체 기울기', p.torso, REF.torso, '땅과 상체 사이') +
-    row('겨드랑이 각도', p.armpit, REF.armpit, '팔과 몸통 사이') +
-    row('팔꿈치 각도', p.elbow, REF.elbow) +
     row('발목 움직임', p.ankleRange, null, '한 바퀴에 발목이 움직이는 폭');
   $('poseRel').textContent = `믿을 만한 정도 ${Math.round(rel.pose * 100)}%`;
   // 근거
@@ -725,7 +721,7 @@ function drawGrade(r) {
     return `<tr><th>${esc(i.name)}<br><small>${esc(t[0])}</small>${tip}</th><td class="v">${v}</td><td>${lv}</td></tr>`;
   }).join('');
   $('gradeRules').innerHTML = g.items.map(i => `<li><b>${esc(i.name)}</b> (점수 몫 ${i.std.w}%): ${esc(fmtStd(i.std))}${i.key === 'kneeMax' ? ' (서서 밟을 때 기준)' : ''}${i.key === 'swing' ? ' (페달 구간 믿을 만한 정도가 낮으면 안 재요)' : ''}${i.key === 'hipSway' || i.key === 'shSway' ? ' (허벅지 길이에 대한 %)' : ''}</li>`).join('')
-    + '<li><b>상체 기울기</b>는 탈 때마다 달라서 판정하지 않고 자세 각도 표에서 참고만 해요.</li>';
+;
 }
 
 function drawClock(r) {
@@ -809,8 +805,7 @@ async function saveResult() {
   const p = r.pose, vals = {
     '페달 고르기(%)': r1(r.smooth),
     '케이던스(rpm)': r0(r.rpm),
-    '무릎 펴짐(°)': r0(p.kneeMax), '무릎 굽힘(°)': r0(p.kneeMin), '엉덩이 각도(°)': r0(p.hipMin),
-    '상체 기울기(°)': r0(p.torso), '겨드랑이 각도(°)': r0(p.armpit), '팔꿈치 각도(°)': r0(p.elbow), '발목 움직임(°)': r0(p.ankleRange),
+    '무릎 펴짐(°)': r0(p.kneeMax), '발목 움직임(°)': r0(p.ankleRange),
     '믿을 만한 정도(%)': r0(r.reliability.phase * 100), '분석 바퀴': r1(r.revs),
     '대세 점수': r.grade ? r0(r.grade.score) : undefined,
     '골반 흔들림(%)': r.sway ? r1(r.sway.hip) : undefined, '상체 흔들림(%)': r.sway ? r1(r.sway.sh) : undefined,
