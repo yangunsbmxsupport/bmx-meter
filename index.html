@@ -37,7 +37,8 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 #rider,#graph{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pace{position:absolute;top:6px;left:8px;padding:3px 12px;border-radius:999px;background:#333;color:#fff;font:400 16px/1.3 "Black Han Sans","Noto Sans KR",sans-serif}
 #src{position:absolute;top:8px;right:10px;font-size:13px;color:var(--dim)}
-#hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13px;color:var(--dim)}
+#hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;color:var(--ink);background:rgba(0,0,0,.78);border-radius:8px;padding:3px 10px}
+#hint:empty{display:none}
 #stats{grid-area:stats;display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
 .st{container-type:size;background:var(--tile);border-radius:10px;padding:2px 10px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .st span{font-size:clamp(11px,min(24cqh,8cqw),15px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -47,7 +48,8 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 .legend em{font-style:normal}
 #rec{grid-area:rec;display:flex;align-items:center;gap:8px;background:var(--tile);border-radius:14px;padding:6px 8px 6px 14px}
 #recstate{font-size:13px;color:var(--dim);width:4.5em}
-#clock{font:800 34px/1 var(--num);font-variant-numeric:tabular-nums;flex:1}
+#clock{font:800 34px/1 var(--num);font-variant-numeric:tabular-nums;flex:1;white-space:nowrap}
+#rec button{flex:none;white-space:nowrap}
 button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
 button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 button:disabled{opacity:.45;cursor:default}
@@ -85,10 +87,19 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
   grid-template-areas:"cad pow stats" "stage stage stats" "stage stage graph" "stage stage rec"}
  .tile .v{font-size:min(72cqh,46cqw)}
 }
+/* 폰 가로처럼 낮은 화면: 그래프를 빼고 기록 숫자와 시계가 잘리지 않게 */
 @media (orientation:landscape) and (max-height:500px){
  header{padding-block:3px}header button{min-height:34px}h1{font-size:16px}
- main{gap:6px;padding:6px}#stats{gap:4px}
+ main{gap:6px;padding:6px;grid-template-rows:45fr 55fr auto;
+  grid-template-areas:"cad pow stats" "stage stage stats" "stage stage rec"}
+ #graphBox,#recstate{display:none}
+ #stats{gap:4px}
+ .st{padding:1px 8px}
+ .st span{font-size:clamp(10px,min(30cqh,9cqw),13px);line-height:1.2}
+ .st b{font-size:clamp(14px,min(54cqh,15cqw),30px);line-height:1}
+ #rec{padding:4px 6px 4px 12px;gap:6px}
  #clock{font-size:26px}#rec button{min-height:38px;padding:0 12px}
+ #hint{font-size:12px}
 }
 </style>
 </head>
