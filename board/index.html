@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대세 보드 · 팀 기록판</title>
+<meta name="claude:search" content="대세 보드: 대전BMX유소년팀 팀 기록판 웹페이지예요. 대세 미터 같은 훈련 도구가 라이더 이니셜로 구글 시트(대세 기록장)에 저장한 기록을 불러와, 선수별 최고 기록 순위 막대그래프, 한 선수의 기록 변화 꺾은선 그래프, 최근 기록 표로 보여 줘요. 검은 화면에 노란색 포인트예요.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--line:#2a2a2a;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ffd400;--me:#40d9ff;--bad:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 14px;background:var(--acc);color:#000}
+h1{margin:0;font:400 20px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;flex:1;white-space:nowrap}
+h1 a{color:inherit;text-decoration:none}
+header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 12px}
+#me{font-family:var(--num);font-size:19px;letter-spacing:.5px}
+main{max-width:1100px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
+button,select{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
+select{padding-right:8px;max-width:100%}
+button.go{background:var(--acc);color:#000;border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+.card{background:var(--tile);border-radius:14px;padding:12px 14px}
+.card h2{margin:0 0 8px;font-size:16px;color:var(--dim);font-weight:700}
+#msg[hidden],#demoNote[hidden]{display:none}
+#msg p{margin:6px 0}
+#msg .bad{color:#ffb08a}
+#demoNote{background:#2b2200;color:#ffe680;border:1px solid #5a4c00;border-radius:12px;padding:8px 12px;font-size:14px}
+.tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.tabs button{flex:none;font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
+.tabs button[aria-selected=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.chips button{flex:none;min-width:52px;font-family:var(--num);font-size:18px;letter-spacing:.4px}
+.chips button.all{font:700 14px "Noto Sans KR",sans-serif}
+.chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.chips button.mine{border-color:var(--me)}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl label{color:var(--dim);font-size:14px}
+#chartWrap{position:relative;height:clamp(240px,46vh,420px)}
+#chart{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+#tip{position:absolute;pointer-events:none;background:#000;border:1px solid #555;border-radius:10px;padding:6px 10px;font-size:13px;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px))}
+#tip[hidden]{display:none}
+#tip b{font:800 18px var(--num);display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#empty{color:var(--dim);text-align:center;padding:40px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.st{background:#1f1f1f;border-radius:10px;padding:8px 12px}
+.st span{display:block;font-size:13px;color:var(--dim)}
+.st b{font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums}
+.st small{font-size:13px;color:var(--dim)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:700;position:sticky;top:0;background:var(--tile)}
+th:first-child,td:first-child,th.txt,td.txt{text-align:left}
+td{font-variant-numeric:tabular-nums}
+td.rider{font:800 17px var(--num);letter-spacing:.4px}
+td.pb{color:var(--acc);font-weight:700}
+.more{margin-top:10px;width:100%}
+.foot{color:var(--dim);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+ <h1><a href="../" title="대세 첫 화면">대세 보드</a></h1>
+ <button id="me" title="내 이니셜 고르기">내 이니셜</button>
+ <button id="reload" aria-label="새로 불러오기">새로고침</button>
+</header>
+<main>
+ <div id="msg" class="card" hidden></div>
+ <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요. 기록장을 연결하면 팀 기록이 나와요.</div>
+ <div id="board" hidden>
+  <div class="tabs" id="tabs" role="tablist" aria-label="도구"></div>
+  <div class="card" style="margin-top:10px">
+   <div class="chips" id="riders" aria-label="선수"></div>
+   <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
+  </div>
+  <div class="card" style="margin-top:10px">
+   <h2 id="chartTitle"></h2>
+   <div id="chartWrap"><canvas id="chart" aria-describedby="chartTitle"></canvas><div id="tip" hidden></div></div>
+   <div id="empty" hidden>아직 기록이 없어요.</div>
+   <div class="legend" id="legend"></div>
+  </div>
+  <div class="card" id="statCard" style="margin-top:10px" hidden><h2 id="statTitle"></h2><div class="stats" id="stats"></div></div>
+  <div class="card" style="margin-top:10px">
+   <h2 id="tableTitle">최근 기록</h2>
+   <div class="tbl"><table id="table"></table></div>
+   <button class="more" id="more" hidden>더 보기</button>
+  </div>
+  <p class="foot" id="foot"></p>
+ </div>
+</main>
+<script src="../daese.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D = window.Daese;
+const ACC = '#ffd400', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
+
+// 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
+const META = {
+  '미터': { label: '대세 미터', main: '평균 파워(W)', low: [] },
+  '힐타임': { label: '대세 힐타임', main: '힐 타임(초)', low: ['힐 타임(초)'] },
+  '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
+  '폼': { label: '대세 폼', main: '', low: [] }
+};
+const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
+
+const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false };
+
+// ---------- 불러오기 ----------
+function message(html) { $('msg').innerHTML = html; $('msg').hidden = !html; }
+async function load() {
+  meLabel();
+  if (V.demo) return;
+  if (!D.configured) {
+    message('<p><b>대세 기록장이 아직 연결되지 않았어요.</b></p><p>구글 시트에 스크립트를 배포하고 받은 주소를 <code>daese.js</code> 맨 위 API에 넣으면 팀 기록이 여기에 나와요.</p><p><button class="go" id="demoBtn">예시 데이터로 둘러보기</button></p>');
+    $('demoBtn').onclick = () => { V.demo = true; message(''); $('demoNote').hidden = false; useApps(demoData()); };
+    return;
+  }
+  if (!D.code()) {
+    message('<p><b>팀 코드를 넣으면 팀 기록이 보여요.</b></p><p><button class="go" id="codeBtn">팀 코드 넣기</button></p>');
+    $('codeBtn').onclick = async () => { await D.pick({ title: '팀 코드와 내 이니셜', skipLabel: '이니셜은 나중에' }); load(); };
+    return;
+  }
+  $('reload').disabled = true; $('reload').textContent = '불러오는 중';
+  try {
+    const apps = await D.list();
+    message('');
+    useApps(apps);
+    $('foot').textContent = '불러온 시각 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    if (e.kind === 'code') { D.setCode(''); return load(); }
+    message(`<p class="bad"><b>${esc(e.message)}</b></p><p><button id="retry">다시 불러오기</button></p>`);
+    $('retry').onclick = load;
+  }
+  $('reload').disabled = false; $('reload').textContent = '새로고침';
+}
+
+function useApps(apps) {
+  V.apps = apps.map(a => {
+    const recs = a.rows.map(r => {
+      const o = { at: new Date(r[0]), rider: String(r[1] || ''), id: r[2], v: {} };
+      a.headers.forEach((h, i) => { if (i > 2) o.v[h] = r[i]; });
+      return o;
+    }).filter(o => o.rider && !isNaN(o.at)).sort((x, y) => x.at - y.at);
+    const keys = a.headers.slice(3);
+    const nums = keys.filter(k => recs.some(o => typeof o.v[k] === 'number'));
+    return { name: a.name, recs, keys, nums };
+  });
+  if (!V.apps.length) {
+    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 미터에서 30초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
+    $('board').hidden = true; return;
+  }
+  if (!V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
+  $('board').hidden = false;
+  drawAll();
+}
+
+// ---------- 화면 ----------
+const app = () => V.apps.find(a => a.name === V.app);
+const fmt = (k, v) => {
+  if (v === '' || v == null) return '–';
+  if (typeof v !== 'number') return String(v);
+  const d = /\(초\)/.test(k) ? 2 : /km|kJ|분\)/.test(k) ? (/거리/.test(k) ? 2 : 1) : 0;
+  return v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+};
+const unit = k => (k.match(/\(([^)]+)\)\s*$/) || [])[1] || '';
+const bare = k => k.replace(/\s*\([^)]+\)\s*$/, '');
+const day = d => `${d.getMonth() + 1}/${d.getDate()}`;
+const when = d => `${day(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const better = (k, a, b) => lowBetter(V.app, k) ? a < b : a > b;
+function bestOf(recs, k) { let b = null; for (const o of recs) { const v = o.v[k]; if (typeof v === 'number' && (!b || better(k, v, b.v[k]))) b = o; } return b; }
+
+function drawAll() {
+  const A = app();
+  $('tabs').innerHTML = V.apps.map(a => `<button role="tab" data-app="${esc(a.name)}" aria-selected="${a.name === V.app}">${esc((META[a.name] || {}).label || a.name)}</button>`).join('');
+  const riders = [...new Set(A.recs.map(o => o.rider))].sort();
+  if (V.rider && !riders.includes(V.rider)) V.rider = '';
+  const mine = D.rider();
+  $('riders').innerHTML = `<button class="all" data-r="" aria-pressed="${!V.rider}">전체 순위</button>` +
+    riders.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
+  if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
+  $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
+  drawChart(); drawStats(); drawTable();
+}
+
+// ---------- 그래프 ----------
+const cv = $('chart'), cx = cv.getContext('2d');
+let marks = []; // 마우스·터치로 고를 수 있는 점·막대
+function fit() { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cx.setTransform(d, 0, 0, d, 0, 0); return [r.width, r.height]; }
+const niceMax = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+function rrect(x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + w - r, y); cx.arcTo(x + w, y, x + w, y + r, r); cx.lineTo(x + w, y + h - r); cx.arcTo(x + w, y + h, x + w - r, y + h, r); cx.lineTo(x, y + h); cx.closePath(); }
+
+function drawChart() {
+  hideTip();
+  const A = app(), k = V.metric, recs = A.recs.filter(o => typeof o.v[k] === 'number');
+  const low = lowBetter(A.name, k);
+  $('empty').hidden = true; $('chartWrap').hidden = false;
+  if (!k || !recs.length) { $('chartWrap').hidden = true; $('empty').hidden = false; $('legend').innerHTML = ''; $('chartTitle').textContent = k || '그래프'; return; }
+  if (!V.rider) drawRanking(A, k, recs, low); else drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
+}
+
+// 전체: 선수별 최고 기록 가로 막대 (좋은 순)
+function drawRanking(A, k, recs, low) {
+  const by = new Map();
+  for (const o of recs) { const b = by.get(o.rider); if (!b || better(k, o.v[k], b.v[k])) by.set(o.rider, o); }
+  const list = [...by.values()].sort((a, b) => low ? a.v[k] - b.v[k] : b.v[k] - a.v[k]);
+  $('chartTitle').textContent = `선수별 최고 ${bare(k)}${low ? ' (작을수록 좋아요)' : ''}`;
+  const rowH = 34, gap = 8;
+  $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
+  const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
+  const mine = D.rider(), left = 62, right = 86, max = niceMax(Math.max(...list.map(o => o.v[k])));
+  marks = [];
+  list.forEach((o, i) => {
+    const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
+    cx.fillStyle = o.rider === mine ? ME : ACC; rrect(left, y, bw, rowH, 4); cx.fill();
+    cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
+    cx.fillText(o.rider, left - 10, y + rowH / 2);
+    cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
+    cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
+    cx.fillText(`${i + 1}위`, 22, y + rowH / 2);
+    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)} 기록 · 모두 ${A.recs.filter(r => r.rider === o.rider).length}번 탐` });
+  });
+  $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${ACC}"></i>팀원</span>` : '';
+}
+
+// 한 선수: 날짜별 기록 변화 꺾은선
+function drawTrend(A, k, recs, low) {
+  $('chartWrap').style.height = '';
+  $('chartTitle').textContent = `${V.rider}의 ${bare(k)} 변화${low ? ' (작을수록 좋아요)' : ''}`;
+  const [w, h] = fit(); cx.clearRect(0, 0, w, h);
+  marks = [];
+  if (!recs.length) { $('legend').innerHTML = ''; return; }
+  const L = 46, R = 16, T = 14, B = 28, pw = w - L - R, ph = h - T - B;
+  const vals = recs.map(o => o.v[k]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1; lo = Math.max(0, lo - pad); hi = hi + pad;
+  const step = niceMax((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const t0 = recs[0].at.getTime(), t1 = recs[recs.length - 1].at.getTime();
+  const X = t => recs.length === 1 ? L + pw / 2 : L + (t - t0) / (t1 - t0) * pw;
+  const Y = v => T + ph - (v - lo) / (hi - lo) * ph;
+  // 눈금
+  cx.font = '400 12px "Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
+  for (let v = lo; v <= hi + step / 2; v += step) {
+    const y = Y(v); cx.strokeStyle = GRID; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(L, y); cx.lineTo(w - R, y); cx.stroke();
+    cx.fillStyle = DIM; cx.fillText(fmt(k, Math.round(v * 100) / 100), L - 8, y);
+  }
+  cx.textAlign = 'center'; cx.textBaseline = 'top';
+  const days = []; let lastX = -99;
+  for (const o of recs) { const x = X(o.at.getTime()), s = day(o.at); if (x - lastX > 44 && !days.includes(s)) { days.push(s); cx.fillText(s, x, h - B + 8); lastX = x; } }
+  // 선과 점
+  const best = bestOf(recs, k);
+  cx.strokeStyle = ACC; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
+  recs.forEach((o, i) => { const x = X(o.at.getTime()), y = Y(o.v[k]); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+  cx.stroke();
+  for (const o of recs) {
+    const x = X(o.at.getTime()), y = Y(o.v[k]), isBest = o === best;
+    cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : ACC; cx.fill();
+    cx.lineWidth = 2; cx.strokeStyle = SURF; cx.stroke();
+    marks.push({ px: x, py: y, tx: x, ty: y, html: `<b>${esc(fmt(k, o.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${when(o.at)}` });
+  }
+  // 최고 기록 이름표
+  const bx = X(best.at.getTime()), by = Y(best.v[k]);
+  cx.font = '700 13px "Noto Sans KR",sans-serif'; cx.fillStyle = INK; cx.textBaseline = 'bottom';
+  cx.textAlign = bx > w - 80 ? 'right' : bx < L + 40 ? 'left' : 'center';
+  cx.fillText('최고 ' + fmt(k, best.v[k]), bx, by - 10);
+  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>${esc(V.rider)} 기록</span><span><i style="background:${INK};border-radius:50%"></i>최고 기록</span>`;
+}
+
+// 마우스·손가락 위치에 가까운 기록 보여 주기
+function onPoint(e) {
+  if (!marks.length) return;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let m = null;
+  if (marks[0].px == null) m = marks.find(k => y >= k.y0 && y <= k.y1);
+  else { let d = 1e9; for (const k of marks) { const dd = Math.hypot(k.px - x, (k.py - y) * 0.6); if (dd < d) { d = dd; m = k; } } if (d > 48) m = null; }
+  if (!m) return hideTip();
+  const tip = $('tip'); tip.innerHTML = m.html; tip.hidden = false;
+  const tw = tip.offsetWidth / 2;
+  tip.style.left = Math.min(r.width - tw - 4, Math.max(tw + 4, m.tx)) + 'px';
+  tip.style.top = Math.max(tip.offsetHeight + 16, m.ty) + 'px';
+}
+function hideTip() { $('tip').hidden = true; }
+cv.addEventListener('pointermove', onPoint);
+cv.addEventListener('pointerdown', onPoint);
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
+
+// ---------- 숫자 요약 (한 선수) ----------
+function drawStats() {
+  const A = app(), k = V.metric;
+  if (!V.rider || !k) { $('statCard').hidden = true; return; }
+  const recs = A.recs.filter(o => o.rider === V.rider && typeof o.v[k] === 'number');
+  if (!recs.length) { $('statCard').hidden = true; return; }
+  const best = bestOf(recs, k), last = recs[recs.length - 1], u = unit(k);
+  const all = A.recs.filter(o => typeof o.v[k] === 'number');
+  const teamBest = bestOf(all, k);
+  const rank = [...new Set(all.map(o => o.rider))].map(r => bestOf(all.filter(o => o.rider === r), k).v[k])
+    .sort((a, b) => lowBetter(A.name, k) ? a - b : b - a).indexOf(best.v[k]) + 1;
+  $('statTitle').textContent = `${V.rider} · ${bare(k)}`;
+  const tile = (a, b, c) => `<div class="st"><span>${a}</span><b>${b}</b>${c ? `<small>${c}</small>` : ''}</div>`;
+  $('stats').innerHTML = [
+    tile('최고 기록', esc(fmt(k, best.v[k])) + ' <small>' + esc(u) + '</small>', when(best.at)),
+    tile('최근 기록', esc(fmt(k, last.v[k])) + ' <small>' + esc(u) + '</small>', when(last.at)),
+    tile('팀 순위', rank + '<small>위</small>', '팀 최고 ' + esc(fmt(k, teamBest.v[k])) + ' ' + esc(u) + ' (' + esc(teamBest.rider) + ')'),
+    tile('기록 수', A.recs.filter(o => o.rider === V.rider).length + '<small>번</small>', '')
+  ].join('');
+  $('statCard').hidden = false;
+}
+
+// ---------- 표 ----------
+function drawTable() {
+  const A = app(), k = V.metric;
+  const recs = A.recs.filter(o => !V.rider || o.rider === V.rider).slice().reverse();
+  const pbIds = new Set();
+  const riders = [...new Set(recs.map(o => o.rider))];
+  if (k) for (const r of riders) { const b = bestOf(A.recs.filter(o => o.rider === r), k); if (b) pbIds.add(b.id); }
+  const cols = A.keys;
+  $('tableTitle').textContent = V.rider ? `${V.rider}의 기록` : '최근 기록 (모든 선수)';
+  const head = '<tr><th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
+  const body = recs.slice(0, V.shown).map(o => '<tr><td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
+    cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}</td>`).join('') + '</tr>').join('');
+  $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 2}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
+  $('more').hidden = recs.length <= V.shown;
+  $('more').textContent = `더 보기 (${recs.length - V.shown}개 더)`;
+}
+
+// ---------- 고르기 ----------
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-app]'); if (!b) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
+$('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; V.shown = 30; drawAll(); });
+$('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawStats(); drawTable(); });
+$('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
+$('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
+function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
+$('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); if (V.apps.length) drawAll(); else load(); });
+let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && drawChart(), 120); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.configured && D.code() && !V.demo) load(); });
+
+// ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
+function demoData() {
+  const riders = { HD: 1, JW: 1.25, SY: 0.85, MK: 1.1, YJ: 0.95 }, rows = [];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const now = Date.now();
+  Object.entries(riders).forEach(([r, f]) => {
+    for (let i = 0; i < 9; i++) {
+      const at = new Date(now - (28 - i * 3.2 + rnd()) * 864e5), grow = 1 + i * 0.02;
+      const avgP = Math.round(150 * f * grow * (0.9 + rnd() * 0.2)), avgC = Math.round(95 + 20 * f * grow * rnd());
+      rows.push([at.toISOString(), r, r + i, Math.round((8 + rnd() * 12) * 10) / 10, avgC, Math.round(avgC * 1.6), avgP, Math.round(avgP * 2.6), Math.round((30 + 10 * f * grow) * 10) / 10, Math.round((3 + rnd() * 4) * 100) / 100, Math.round(avgP * 0.6 * 10) / 10, '예상(평로라)']);
+    }
+  });
+  return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows }];
+}
+
+if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
+else load();
+}
+</script>
+</body>
+</html>

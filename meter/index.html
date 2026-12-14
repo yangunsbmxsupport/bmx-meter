@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대세 미터 · BMX 파워·케이던스</title>
+<meta name="claude:search" content="대세 미터: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 노란 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ffd400;--cad:#40d9ff;--fire:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;min-height:0}
+html,body{height:100%;margin:0}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{flex:none;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;background:var(--acc);color:#000}
+h1 a{color:inherit;text-decoration:none}
+h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+#bt{font-size:13px;font-weight:700;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 0;text-align:right}
+header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 14px;flex:none;white-space:nowrap}
+#warn{flex:none;display:flex;gap:10px;align-items:flex-start;background:#3a1500;color:#ffd9c7;border-bottom:2px solid var(--fire);padding:8px 12px;font-size:14px}
+#warn[hidden]{display:none}
+#warnText{flex:1}#warnText b{color:#fff}
+#warn button{min-height:32px;padding:0 10px;font-size:14px}
+main{flex:1;display:grid;gap:8px;padding:8px;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ grid-template-rows:28fr 15fr 33fr 10fr auto;
+ grid-template-areas:"cad pow" "stage stage" "stats stats" "graph graph" "rec rec"}
+.tile{grid-area:cad;container-type:size;background:var(--tile);border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;overflow:hidden}
+#powT{grid-area:pow}
+.tile b{font-size:clamp(13px,min(11cqh,7cqw),22px);color:var(--dim)}
+.tile div{flex:1;display:flex;align-items:center;gap:.25em;white-space:nowrap}
+.tile .v{font:800 min(68cqh,46cqw)/.9 var(--num);font-variant-numeric:tabular-nums}
+.tile i{font-style:normal;color:var(--dim);font-size:clamp(13px,min(13cqh,9cqw),28px);align-self:flex-end;margin-bottom:12cqh}
+#cad{color:var(--cad)}#pow{color:var(--acc)}
+#stage{grid-area:stage;position:relative;background:#0a0a0a;border-radius:14px;overflow:hidden}
+#rider,#graph{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pace{position:absolute;top:6px;left:8px;padding:3px 12px;border-radius:999px;background:#333;color:#fff;font:400 16px/1.3 "Black Han Sans","Noto Sans KR",sans-serif}
+#src{position:absolute;top:8px;right:10px;font-size:13px;color:var(--dim)}
+#hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;color:var(--ink);background:rgba(0,0,0,.78);border-radius:8px;padding:3px 10px}
+#hint:empty{display:none}
+#demoBox{position:absolute;left:8px;right:8px;bottom:6px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.78);border-radius:10px;padding:4px 6px 4px 10px}
+#demoBox[hidden]{display:none}
+#demoLbl{font-size:13px;color:var(--cad);font-weight:700;white-space:nowrap;min-width:5.5em}
+#demoRpm{flex:1;min-width:0;height:32px}
+#demoBox button{min-height:32px;padding:0 10px;font-size:13px;flex:none}
+#stats{grid-area:stats;display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.st{container-type:size;background:var(--tile);border-radius:10px;padding:2px 10px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.st span{font-size:clamp(11px,min(24cqh,8cqw),15px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{font:800 clamp(14px,min(46cqh,15cqw),44px)/1.05 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+#graphBox{grid-area:graph;position:relative;background:#101010;border-radius:10px;overflow:hidden}
+.legend{position:absolute;top:4px;left:8px;z-index:1;display:flex;gap:10px;font-size:12px;color:var(--dim)}
+.legend em{font-style:normal}
+#rec{grid-area:rec;display:flex;align-items:center;gap:8px;background:var(--tile);border-radius:14px;padding:6px 8px 6px 14px}
+#recstate{font-size:13px;color:var(--dim);width:4.5em}
+#clock{font:800 34px/1 var(--num);font-variant-numeric:tabular-nums;flex:1;white-space:nowrap}
+#rec button{flex:none;white-space:nowrap}
+#riderBtn{min-width:58px;padding:0 10px;font-family:var(--num);font-size:19px;letter-spacing:.5px;color:var(--acc);border-color:#5a4c00}
+#riderBtn.none{color:var(--dim);font:700 14px "Noto Sans KR",sans-serif;border-color:#444}
+button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);color:#000;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+button.link{background:none;border:0;padding:0;min-height:32px;color:var(--dim);text-decoration:underline;font-weight:400;font-size:14px}
+:focus-visible{outline:3px solid var(--cad);outline-offset:2px}
+#sheet{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);display:flex;justify-content:flex-end}
+#sheet[hidden]{display:none}
+#sheetBody{width:min(440px,100%);height:100%;overflow-y:auto;background:#111;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:block}
+#sheetBody>*+*{margin-top:14px}
+.box{background:#1a1a1a;border-radius:14px;padding:14px}
+h2{margin:0;font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sensor{display:flex;align-items:center;gap:10px;background:#242424;border-radius:12px;padding:10px;margin-top:8px}
+.sensor div{flex:1}
+.sensor strong{display:block;overflow-wrap:anywhere}
+.sensor small{color:var(--dim);font-size:13px}
+.note{font-size:14px;color:var(--dim);margin:6px 0 0}
+label{display:block;font-size:15px;margin-top:12px}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+#demoRpm{accent-color:var(--cad)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+.grid2 label{font-size:14px;margin-top:8px}
+.grid2 input,.grid2 select{display:block;width:100%;margin-top:4px;min-height:44px;font:16px 'Noto Sans KR',sans-serif;background:#262626;color:var(--ink);border:1px solid #444;border-radius:10px;padding:0 10px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:24px;height:24px;accent-color:var(--acc)}
+/* 좁은 화면 (폰 세로) */
+@media (max-width:480px){
+ header{gap:6px;padding-left:10px}h1{font-size:16px}#bt{font-size:12px}header button{padding:0 10px}
+ #recstate{display:none}
+}
+/* 세로로 넓은 화면 (아이패드·탭 세로) */
+@media (orientation:portrait) and (min-width:600px){
+ main{grid-template-rows:32fr 22fr 24fr 10fr auto}
+}
+/* 가로 화면 (맥북, 패드·폰 가로) */
+@media (orientation:landscape){
+ #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .st:last-child{grid-column:span 2}
+ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.95fr);
+  grid-template-rows:52fr 28fr 20fr auto;
+  grid-template-areas:"cad pow stats" "stage stage stats" "stage stage graph" "stage stage rec"}
+ .tile .v{font-size:min(72cqh,46cqw)}
+}
+/* 폰 가로처럼 낮은 화면: 그래프를 빼고 기록 숫자와 시계가 잘리지 않게 */
+@media (orientation:landscape) and (max-height:500px){
+ header{padding-block:3px}header button{min-height:34px}h1{font-size:16px}
+ main{gap:6px;padding:6px;grid-template-rows:45fr 55fr auto;
+  grid-template-areas:"cad pow stats" "stage stage stats" "stage stage rec"}
+ #graphBox,#recstate{display:none}
+ #stats{gap:4px}
+ .st{padding:1px 8px}
+ .st span{font-size:clamp(9px,min(28cqh,9cqw),13px);line-height:1.1}
+ .st b{font-size:clamp(13px,min(50cqh,15cqw),30px);line-height:1.15}
+ #rec{padding:4px 6px 4px 12px;gap:6px}
+ #clock{font-size:24px}#rec button{min-height:36px;padding:0 8px;font-size:13px}#riderBtn{font-size:16px;min-width:48px}
+ #hint{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header><h1><a href="../" title="대세 첫 화면">대세 미터</a></h1><span id="bt">블루투스 확인 중</span><button id="openSheet">센서·설정</button></header>
+<div id="warn" hidden><div id="warnText"></div><button id="warnClose" aria-label="안내 닫기">닫기</button></div>
+<main>
+ <div class="tile" id="cadT"><b>케이던스</b><div><span class="v" id="cad">--</span><i>rpm</i></div></div>
+ <div class="tile" id="powT"><b>예상 파워 3초</b><div><span class="v" id="pow">--</span><i>W</i></div></div>
+ <section id="stage" aria-label="페달 밟는 라이더">
+  <canvas id="rider"></canvas>
+  <div id="pace">멈춤</div>
+  <div id="src"></div>
+  <div id="hint"></div>
+  <div id="demoBox" hidden>
+   <label for="demoRpm" id="demoLbl">체험 60</label>
+   <input type="range" id="demoRpm" min="0" max="240" step="1">
+   <button id="demoOff">끄기</button>
+  </div>
+ </section>
+ <div id="stats"></div>
+ <div id="graphBox">
+  <div class="legend"><span>최근 1분</span><em style="color:var(--acc)">파워</em><em style="color:var(--cad)">케이던스</em></div>
+  <canvas id="graph"></canvas>
+ </div>
+ <div id="rec">
+  <button id="riderBtn" title="누가 타는지 고르기">누구?</button>
+  <span id="recstate">기록 전</span>
+  <span id="clock">00:00</span>
+  <button class="go" id="recBtn">시작</button><button id="resetBtn">초기화</button>
+ </div>
+</main>
+<div id="sheet" hidden>
+ <div id="sheetBody" role="dialog" aria-label="센서와 설정">
+  <div class="row"><h2 style="flex:1;font-size:19px">센서·설정</h2><button id="closeSheet">닫기</button></div>
+  <div class="box">
+   <div class="row"><h2 style="flex:1">센서</h2><button class="go" id="addBtn">센서 추가</button></div>
+   <p class="note">크랭크를 돌리거나 바퀴를 굴려 센서를 깨운 뒤 센서 추가를 눌러 목록에서 골라요. 케이던스 센서와 속도 센서를 같이 쓰려면 한 번 더 눌러 하나 더 연결해요. 속도 센서가 없으면 케이던스와 기어비로 속도를 구해요.</p>
+   <button class="link" id="allBtn">목록에 센서가 안 보이면 모든 기기 보기</button>
+   <div id="sensors"></div>
+  </div>
+  <div class="box">
+   <h2>라이더와 자전거</h2>
+   <div class="grid2">
+    <label>라이더 몸무게 (kg)<input type="number" id="wgt" inputmode="decimal" min="15" max="150" placeholder="예: 30"></label>
+    <label>자전거 무게 (kg)<input type="number" id="bike" inputmode="decimal" min="4" max="20"></label>
+    <label>체인링 이빨 수<input type="number" id="ring" inputmode="numeric" min="20" max="60"></label>
+    <label>코그 이빨 수<input type="number" id="cog" inputmode="numeric" min="9" max="30"></label>
+    <label>타이어 크기 (앞뒤 같음)<select id="tire"><option value="20x1-1/8">20 x 1-1/8 (451)</option><option value="20x1-3/8">20 x 1-3/8 (451)</option><option value="20x1.5">20 x 1.5 (406)</option><option value="20x1.6">20 x 1.6 (406)</option><option value="20x1.75">20 x 1.75 (406)</option><option value="20x1.85">20 x 1.85 (406)</option><option value="20x2.0">20 x 2.0 (406)</option><option value="24x1.75">24 x 1.75 크루저 (507)</option></select></label>
+    <label>보정 (%)<input type="number" id="cal" inputmode="numeric" min="30" max="300"></label>
+   </div>
+   <label for="wheel" id="wheelLbl">바퀴 둘레</label>
+   <input type="range" id="wheel" min="1000" max="2300" step="5">
+   <p class="note">평로라 기준으로 몸무게, 자전거 무게, 타이어 크기, 속도, 가속으로 파워를 어림잡아요. 타이어는 레이스 타이어에 적정 공기압이라고 보고 계산해요. 타이어 크기를 고르면 바퀴 둘레도 그 크기에 맞춰 바뀌고, 아래 막대로 더 맞출 수 있어요. 평로라 드럼 크기에 따라 실제와 차이가 나요. 파워미터 달린 자전거로 한 번 같은 속도로 타 보고, 값이 다르면 보정 %를 맞춰 주세요. 100보다 크면 파워가 커져요.</p>
+  </div>
+  <div class="box">
+   <h2>체험</h2>
+   <div class="chk"><input type="checkbox" id="demo"><label for="demo" style="margin:0">체험 모드 (센서 없이 움직여 보기)</label></div>
+   <p class="note">켜면 설정 창이 닫히고, 라이더 그림 아래에 케이던스를 바꾸는 막대가 나와요.</p>
+  </div>
+ </div>
+</div>
+<script src="../daese.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const now = () => performance.now() / 1000;
+const FIRE = 200;
+const ACC = '#ffd400', CAD = '#40d9ff';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('bmxpc_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('bmxpc_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+// ---------- 센서 데이터 읽기 (케이던스·속도 센서) ----------
+function parseCSC(dv) {
+  if (dv.byteLength < 1) return null;
+  const f = dv.getUint8(0); let i = 1; const out = {};
+  if (f & 1) { if (dv.byteLength < i + 6) return null; out.wheel = { revs: dv.getUint32(i, true), time: dv.getUint16(i + 4, true) }; i += 6; }
+  if (f & 2) { if (dv.byteLength < i + 4) return null; out.crank = { revs: dv.getUint16(i, true), time: dv.getUint16(i + 2, true) }; i += 4; }
+  return out;
+}
+class RevCalc {
+  constructor(crank) { this.crank = crank; this.maxRate = crank ? 320 : 2500; this.last = null; this.lastChange = 0; this.lastSeen = -100; this.rate = 0; this.newRevs = 0; }
+  feed(s, t) {
+    this.lastSeen = t;
+    const p = this.last; this.last = s;
+    if (!p) { this.lastChange = t; return; }
+    const dRev = this.crank ? (s.revs - p.revs) & 0xFFFF : (s.revs - p.revs) >>> 0;
+    const dT = ((s.time - p.time) & 0xFFFF) / 1024;
+    if (dRev <= 0) return;
+    if (dT > 0) { const v = dRev / dT * 60; if (v < this.maxRate) { this.rate = v; this.newRevs += dRev; } }
+    this.lastChange = t;
+  }
+  check(t) { const lim = this.rate > 0 ? Math.max(3, 2.2 * 60 / this.rate) : 3; if (t - this.lastChange > lim) this.rate = 0; }
+  take() { const v = this.newRevs; this.newRevs = 0; return v; }
+}
+
+// ---------- 상태와 설정 ----------
+const S = {
+  cadence: 0, cadLive: false, cadFrom: '', power: null, inst: null, speed: null, gearSpeed: false, history: [],
+  rec: false, elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0
+};
+const cfg = {
+  wheel: store.get('wheel', 1490), demo: store.get('demo', false), demoRpm: store.get('demoRpm', 90),
+  wgt: store.get('wgt', ''), bike: store.get('bike', 9), ring: store.get('ring', 44), cog: store.get('cog', 16),
+  tire: store.get('tire', '20x1.75'), cal: store.get('cal', 100)
+};
+const ratio = () => (+cfg.ring > 0 && +cfg.cog > 0) ? cfg.ring / cfg.cog : 44 / 16;
+const crankCSC = new Map(), wheels = new Map();
+const calc = (m, id, crank) => { let c = m.get(id); if (!c) { c = new RevCalc(crank); m.set(id, c); } return c; };
+
+// ---------- 평로라 예상 파워 ----------
+// 평로라에서는 몸이 앞으로 나가지 않아서 바람 저항이 없어요.
+// 파워 = 타이어가 드럼 위에서 구르는 저항 + 바퀴·드럼을 더 빨리 돌리는 데 드는 힘
+// 레이스 타이어·적정 공기압 기준. crr = 평로라 위 구름 저항 (어림값)
+// wheel = 바퀴 둘레 mm = 3.14 × (림 지름 451·406·507 + 타이어 폭 × 2) × 0.975 (타면 눌리는 만큼)
+const TIRE = { '20x1-1/8': { crr: 0.021, wheel: 1555 }, '20x1-3/8': { crr: 0.022, wheel: 1595 }, '20x1.5': { crr: 0.023, wheel: 1475 }, '20x1.6': { crr: 0.024, wheel: 1490 }, '20x1.75': { crr: 0.025, wheel: 1515 }, '20x1.85': { crr: 0.026, wheel: 1530 }, '20x2.0': { crr: 0.027, wheel: 1555 }, '24x1.75': { crr: 0.024, wheel: 1825 } };
+const SPIN_KG = 4; // 바퀴 두 개와 드럼 세 개가 도는 무게를 몸무게처럼 바꾼 값 (어림값)
+let powerSamples = [], vHist = [], accel = 0;
+function estimate(vKmh, t, dt) {
+  const v = vKmh / 3.6;
+  vHist.push({ t, v }); vHist = vHist.filter(p => t - p.t <= 1.2);
+  const o = vHist[0], span = t - o.t;
+  const a = span > 0.4 ? (v - o.v) / span : 0;
+  accel += (a - accel) * Math.min(1, dt / 0.5);
+  const m = +cfg.wgt;
+  if (!(m > 0) || v < 0.5) return 0;
+  const total = m + (+cfg.bike > 0 ? +cfg.bike : 9);
+  const roll = (TIRE[cfg.tire] || TIRE['20x1.75']).crr * total * 9.81 * v;
+  const spin = SPIN_KG * accel * v;
+  const cal = +cfg.cal > 0 ? +cfg.cal / 100 : 1;
+  return Math.max(0, Math.round((roll + spin) / 0.97 * cal));
+}
+
+// ---------- 블루투스 ----------
+const sensors = new Map(); // id -> {device,name,hasCSC,state,battery,want}
+const bt = navigator.bluetooth;
+const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const isApple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let wanted = store.get('wanted', []);
+const saveWanted = () => { wanted = [...sensors.values()].filter(s => s.want).map(s => s.device.id); store.set('wanted', wanted); };
+
+function warn(html) { $('warnText').innerHTML = html; $('warn').hidden = !html; }
+
+function setupBanner() {
+  if (!bt) {
+    $('bt').textContent = '블루투스 연결 안 됨';
+    warn(isApple
+      ? '<b>아이폰·아이패드의 사파리와 크롬은 블루투스 센서 연결을 지원하지 않아요.</b> App Store에서 <b>Bluefy</b> 같은 블루투스 지원 브라우저 앱을 받아 이 주소를 열어 주세요. 센서 없이 둘러보려면 오른쪽 위 센서·설정에서 체험 모드를 켜요.'
+      : '<b>이 브라우저는 블루투스 센서 연결을 지원하지 않아요.</b> 안드로이드 휴대폰, PC, 맥의 <b>크롬</b>이나 <b>엣지</b>에서 열어 주세요. 센서 없이 둘러보려면 오른쪽 위 센서·설정에서 체험 모드를 켜요.');
+    $('addBtn').disabled = true; $('allBtn').hidden = true;
+    return;
+  }
+  if (!window.isSecureContext) { warn('<b>https 주소에서만 블루투스가 돼요.</b> 깃허브 페이지 주소(https://…github.io)로 열어 주세요.'); }
+  else if (inFrame) { warn('미리보기 창 안에서는 센서 연결이 막힐 수 있어요. 체험 모드로 둘러보고, 실제 연결은 깃허브 페이지에 올린 주소를 크롬에서 열어 해요.'); }
+  $('bt').textContent = '블루투스 준비됨';
+  if (bt.getAvailability) bt.getAvailability().then(ok => { if (!ok) $('bt').textContent = '블루투스가 꺼져 있어요'; }).catch(() => {});
+}
+
+function addDevice(device) {
+  let s = sensors.get(device.id);
+  if (s) return s;
+  s = { device, name: device.name || '이름 없는 센서', hasCSC: false, state: 'idle', battery: null, want: false, busy: false, timer: 0 };
+  sensors.set(device.id, s);
+  device.addEventListener('gattserverdisconnected', () => onDrop(s));
+  return s;
+}
+
+async function pick(all) {
+  if (!bt) return;
+  keepAwake();
+  const opt = all
+    ? { acceptAllDevices: true, optionalServices: [0x1816, 0x180f] }
+    : { filters: [{ services: [0x1816] }], optionalServices: [0x180f] };
+  let device;
+  try { device = await bt.requestDevice(opt); }
+  catch (e) {
+    if (e && e.name === 'NotFoundError') return; // 사용자가 취소
+    if (e && e.name === 'SecurityError') { warn('<b>이 화면에서는 블루투스가 막혀 있어요.</b> 깃허브 페이지에 올린 주소를 크롬에서 직접 열어 주세요.'); return; }
+    warn('센서를 고르지 못했어요: ' + esc(e && e.message || e));
+    return;
+  }
+  const s = addDevice(device);
+  s.want = true; saveWanted();
+  link(s);
+}
+
+async function link(s) {
+  if (s.busy) return;
+  s.busy = true; clearTimeout(s.timer);
+  s.state = 'connecting'; render();
+  try {
+    const server = await s.device.gatt.connect();
+    let any = false;
+    try {
+      const ch = await (await server.getPrimaryService(0x1816)).getCharacteristic(0x2a5b);
+      ch.oncharacteristicvaluechanged = e => onCSC(s, e.target.value);
+      await ch.startNotifications(); s.hasCSC = true; any = true;
+    } catch (e) {}
+    try {
+      const ch = await (await server.getPrimaryService(0x180f)).getCharacteristic(0x2a19);
+      const v = await ch.readValue(); s.battery = v.getUint8(0);
+      if (ch.properties.notify) { ch.oncharacteristicvaluechanged = e => { s.battery = e.target.value.getUint8(0); render(); }; await ch.startNotifications(); }
+    } catch (e) {}
+    if (!any) { s.state = 'idle'; s.want = false; saveWanted(); s.device.gatt.disconnect(); warn('이 기기에서 케이던스나 속도 신호를 찾지 못했어요. 다른 기기를 골라 주세요.'); }
+    else s.state = s.device.gatt.connected ? 'connected' : 'idle';
+  } catch (e) {
+    s.state = 'idle';
+    if (s.want) { s.state = 'connecting'; s.timer = setTimeout(() => link(s), 3000); }
+  }
+  s.busy = false; render();
+}
+
+function onDrop(s) {
+  crankCSC.delete(s.device.id); wheels.delete(s.device.id);
+  s.kind = '';
+  if (s.want) { s.state = 'connecting'; clearTimeout(s.timer); s.timer = setTimeout(() => link(s), 1500); }
+  else s.state = 'idle';
+  render();
+}
+
+function toggle(id) {
+  const s = sensors.get(id); if (!s) return;
+  if (s.state === 'connected' || s.state === 'connecting') {
+    s.want = false; saveWanted(); clearTimeout(s.timer);
+    s.state = 'idle';
+    try { s.device.gatt.disconnect(); } catch (e) {}
+  } else { s.want = true; saveWanted(); keepAwake(); link(s); }
+  render();
+}
+
+function onCSC(s, dv) {
+  const d = parseCSC(dv); if (!d) return; const t = now(), id = s.device.id;
+  const kind = d.crank && d.wheel ? '케이던스·속도' : d.crank ? '케이던스' : d.wheel ? '속도' : '';
+  if (kind && kind !== s.kind) { s.kind = kind; render(); }
+  if (d.crank) calc(crankCSC, id, true).feed(d.crank, t);
+  if (d.wheel) calc(wheels, id, false).feed(d.wheel, t);
+}
+
+// 전에 연결했던 센서를 다시 찾아요 (크롬이 허락한 기기만).
+async function restore() {
+  if (!bt || !bt.getDevices || !wanted.length) return;
+  try {
+    const list = await bt.getDevices();
+    for (const d of list) {
+      if (!wanted.includes(d.id)) continue;
+      const s = addDevice(d); s.want = true; s.state = 'connecting';
+      if (d.watchAdvertisements) {
+        d.addEventListener('advertisementreceived', () => { if (s.state !== 'connected' && !s.busy) link(s); });
+        d.watchAdvertisements().catch(() => link(s));
+      } else link(s);
+    }
+    render();
+  } catch (e) {}
+}
+
+// 화면 꺼짐 방지
+let wake = null, wantWake = false;
+async function keepAwake() {
+  wantWake = true;
+  if (!('wakeLock' in navigator) || wake) return;
+  try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (wantWake && document.visibilityState === 'visible') keepAwake(); });
+
+// ---------- 0.25초마다 값 정리 ----------
+const fresh = (m, t) => { let best = null; for (const c of m.values()) if (t - c.lastSeen < 4 && (!best || c.lastSeen > best.lastSeen)) best = c; return best; };
+let lastTick = now(), graphClock = 0;
+function tick() {
+  const t = now(), dt = t - lastTick; lastTick = t; if (dt <= 0) return;
+  let wheelRevs = 0;
+  for (const c of crankCSC.values()) c.check(t);
+  for (const c of wheels.values()) { c.check(t); wheelRevs += c.take(); }
+  const w = cfg.demo ? null : fresh(wheels, t);
+  if (cfg.demo) { S.cadence = cfg.demoRpm; S.cadLive = true; S.cadFrom = '체험 모드'; }
+  else {
+    const a = fresh(crankCSC, t);
+    if (a) { S.cadence = a.rate; S.cadLive = true; S.cadFrom = '케이던스 센서'; }
+    else { S.cadence = 0; S.cadLive = false; S.cadFrom = ''; }
+  }
+  S.gearSpeed = false;
+  if (w) S.speed = w.rate * cfg.wheel / 1000 * 60 / 1000;
+  else if (S.cadLive) { S.speed = S.cadence * ratio() * cfg.wheel / 1000 * 60 / 1000; wheelRevs = S.cadence * ratio() / 60 * dt; S.gearSpeed = !cfg.demo; }
+  else S.speed = null;
+
+  // 예상 파워
+  if (+cfg.wgt > 0 && S.speed != null) {
+    let p = estimate(S.speed, t, dt);
+    if (S.cadLive && S.cadence < 1) p = 0; // 페달을 안 돌리면 0
+    // 바퀴 센서가 있을 때: 다리가 바퀴보다 느리게 돌면 프리휠로 헛도는 중이라 다리 힘이 안 들어가요
+    else if (w && S.cadLive && S.cadence * ratio() < w.rate * 0.85) p = 0;
+    powerSamples.push({ t, w: p }); S.inst = p;
+  } else { vHist = []; accel = 0; S.inst = null; }
+  powerSamples = powerSamples.filter(p => t - p.t <= 3);
+  S.power = S.inst == null ? null : Math.round(powerSamples.reduce((a, p) => a + p.w, 0) / Math.max(1, powerSamples.length));
+
+  if (S.rec && dt < 2) {
+    S.elapsed += dt;
+    if (S.inst != null) { S.kj += S.inst * dt / 1000; S.pTime += dt; S.avgP = S.kj * 1000 / S.pTime; S.maxP = Math.max(S.maxP, S.inst); }
+    if (S.cadence > 0) { S.cSum += S.cadence * dt; S.cTime += dt; S.avgC = S.cSum / S.cTime; }
+    S.maxC = Math.max(S.maxC, S.cadence);
+    S.dist += wheelRevs * cfg.wheel / 1000;
+    if (S.speed != null) S.maxS = Math.max(S.maxS, S.speed);
+  }
+  graphClock += dt;
+  if (graphClock >= 0.5) { graphClock = 0; S.history.push({ p: S.power || 0, c: S.cadence }); if (S.history.length > 120) S.history.splice(0, S.history.length - 120); }
+  show();
+}
+
+// ---------- 화면 글자 ----------
+const pace = r => r < 1 ? '멈춤' : r < 60 ? '천천히' : r < 95 ? '보통' : r < 130 ? '빠르게!' : r < FIRE ? '전력 질주!' : '불꽃 질주!';
+const clock = s => { const t = Math.floor(s), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60, p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`; };
+const f1 = n => n.toFixed(1);
+function show() {
+  $('cad').textContent = S.cadLive ? Math.round(S.cadence) : '--';
+  $('pow').textContent = S.power != null ? S.power : '--';
+  const r = S.cadence, pc = $('pace');
+  pc.textContent = pace(r);
+  pc.style.background = r >= FIRE ? 'var(--fire)' : r >= 95 ? ACC : '#333';
+  pc.style.color = r >= 95 ? '#000' : '#fff';
+  $('src').textContent = S.cadFrom ? '케이던스: ' + S.cadFrom : '';
+  $('clock').textContent = clock(S.elapsed);
+  $('recstate').textContent = S.rec ? '기록 중' : S.elapsed > 0 ? '일시정지' : '기록 전';
+  const rb = $('recBtn'); rb.textContent = S.rec ? '일시정지' : S.elapsed > 0 ? '이어서' : '시작'; rb.className = S.rec ? '' : 'go';
+  const xb = $('resetBtn'); xb.disabled = savingNow;
+  xb.textContent = savingNow ? '저장 중…' : willSave() ? '끝·저장' : '초기화';
+  const m = +cfg.wgt;
+  const items = [
+    ['순간 파워', S.inst != null ? S.inst + ' W' : '--'],
+    ['체중당 파워', S.power != null && m > 0 ? f1(S.power / m) + ' W/kg' : '--'],
+    ['평균 파워', S.pTime > 0 ? Math.round(S.avgP) + ' W' : '--'],
+    ['최대 파워', S.maxP > 0 ? S.maxP + ' W' : '--'],
+    ['평균 케이던스', S.avgC > 0 ? Math.round(S.avgC) + ' rpm' : '--'],
+    ['최대 케이던스', S.maxC > 0 ? Math.round(S.maxC) + ' rpm' : '--'],
+    [S.gearSpeed ? '속도 (기어비)' : '속도', S.speed != null ? f1(S.speed) + ' km/h' : '--'],
+    ['최고 속도', S.maxS > 0 ? f1(S.maxS) + ' km/h' : '--'],
+    ['거리', S.dist > 0 ? (S.dist / 1000).toFixed(2) + ' km' : '--']
+  ];
+  $('stats').innerHTML = items.map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('');
+  const linked = [...sensors.values()].some(s => s.state === 'connected');
+  $('hint').textContent = !(m > 0) ? '오른쪽 위 센서·설정에서 몸무게를 넣으면 예상 파워가 나와요'
+    : cfg.demo || linked ? '' : '오른쪽 위 센서·설정에서 센서를 연결하거나 체험 모드를 켜요';
+  drawGraph();
+}
+
+function render() {
+  const list = [...sensors.values()];
+  $('sensors').innerHTML = list.map(s => {
+    const parts = [s.kind ? s.kind + ' 센서' : '센서'];
+    if (s.state === 'connected') parts.push('연결됨');
+    if (s.battery != null) parts.push('배터리 ' + s.battery + '%');
+    const btn = s.state === 'connected' ? '<button data-id="ID">끊기</button>'
+      : s.state === 'connecting' ? '<button data-id="ID">연결 중… (취소)</button>'
+      : '<button class="go" data-id="ID">연결</button>';
+    return `<div class="sensor"><div><strong>${esc(s.name)}</strong><small>${parts.join(' · ')}</small></div>${btn.replace('ID', esc(s.device.id))}</div>`;
+  }).join('');
+}
+$('sensors').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggle(b.dataset.id); });
+
+// ---------- 그래프 ----------
+const gc = $('graph'), gx = gc.getContext('2d');
+function fit(c) { const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return [r.width, r.height, d]; }
+function drawGraph() {
+  const [w, h, d] = fit(gc); gx.setTransform(d, 0, 0, d, 0, 0); gx.clearRect(0, 0, w, h);
+  const pts = S.history; if (pts.length < 2) return;
+  const step = w / 119, x0 = w - (pts.length - 1) * step;
+  const maxP = Math.max(300, ...pts.map(p => p.p));
+  const path = (val, top, col, lw) => { gx.beginPath(); pts.forEach((p, i) => { const x = x0 + i * step, y = h - Math.min(1, val(p) / top) * h; i ? gx.lineTo(x, y) : gx.moveTo(x, y); }); gx.strokeStyle = col; gx.lineWidth = lw; gx.lineJoin = 'round'; gx.stroke(); };
+  path(p => p.c, 160, CAD, 2);
+  path(p => p.p, maxP, ACC, 2.5);
+}
+
+// ---------- 라이더 그림 ----------
+const joint = (a, b, l1, l2, front) => {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const d = Math.min(l1 + l2 - 0.01, Math.max(Math.abs(l1 - l2) + 0.01, Math.hypot(dx, dy)));
+  const ang = Math.atan2(dy, dx), off = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+  const k1 = [a[0] + l1 * Math.cos(ang + off), a[1] + l1 * Math.sin(ang + off)], k2 = [a[0] + l1 * Math.cos(ang - off), a[1] + l1 * Math.sin(ang - off)];
+  return front ? (k1[0] > k2[0] ? k1 : k2) : (k1[0] < k2[0] ? k1 : k2);
+};
+const grey = (v, a = 1) => `rgba(${Math.round(v * 255)},${Math.round(v * 255)},${Math.round(v * 255)},${a})`;
+const fireOut = a => `rgba(255,82,13,${a})`, fireIn = a => `rgba(255,217,51,${a})`;
+
+function drawRider(ctx, w, h, crank, rpm, fire, time) {
+  const s = Math.min(w / 380, h / 290), gy = h * 0.86;
+  const P = v => [w / 2 + v[0] * s, gy - (v[1] + 50) * s];
+  const line = (a, b, lw, col) => { const p = P(a), q = P(b); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = col; ctx.lineWidth = lw * s; ctx.lineCap = 'round'; ctx.stroke(); };
+  const circ = (c, r) => { const p = P(c); ctx.beginPath(); ctx.arc(p[0], p[1], r * s, 0, Math.PI * 2); };
+  const wheelAng = crank * ratio(), travelled = -wheelAng * 50 * s;
+
+  // 땅과 속도선
+  ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.strokeStyle = grey(0.35); ctx.lineWidth = 2; ctx.stroke();
+  const gap = 60 * s; let x = -(travelled % gap);
+  ctx.strokeStyle = grey(0.3); ctx.lineWidth = Math.max(2, 4 * s); ctx.lineCap = 'round';
+  while (x < w + gap) { ctx.beginPath(); ctx.moveTo(x, gy + 10 * s); ctx.lineTo(x + 22 * s, gy + 10 * s); ctx.stroke(); x += gap; }
+  if (rpm > 95) {
+    const a = Math.min(0.8, (rpm - 95) / 60);
+    [150, 110, 70, 30].forEach((y, i) => { const len = 50 + (i % 2) * 30, st = -175 - (i % 2) * 15; line([st, y], [st + len, y], 3, `rgba(255,255,255,${a})`); });
+  }
+
+  const rear = [-100, 0], front = [100, 0], bb = [-15, 5], cl = 22;
+  const p1 = [bb[0] + cl * Math.cos(crank), bb[1] + cl * Math.sin(crank)];
+  const p2 = [bb[0] - cl * Math.cos(crank), bb[1] - cl * Math.sin(crank)];
+  const bob = 3 * Math.sin(2 * crank) * Math.min(1, rpm / 60);
+  const hip = [-22, 108 + bob], shoulder = [38, 150 + bob], hand = [63, 121];
+
+  // 먼 쪽 다리
+  const k2 = joint(hip, p2, 64, 64, true);
+  line(hip, k2, 15, grey(0.45)); line(k2, p2, 12, grey(0.45)); line([p2[0] - 6, p2[1]], [p2[0] + 12, p2[1]], 7, grey(0.45));
+
+  // 바퀴
+  for (const c of [rear, front]) {
+    circ(c, 47); ctx.strokeStyle = grey(0.85); ctx.lineWidth = 7 * s; ctx.stroke();
+    circ(c, 40); ctx.strokeStyle = grey(0.5); ctx.lineWidth = 2 * s; ctx.stroke();
+    for (let k = 0; k < 6; k++) { const a = wheelAng + k * Math.PI / 3; line(c, [c[0] + 40 * Math.cos(a), c[1] + 40 * Math.sin(a)], 1.2, grey(0.55)); }
+    circ(c, 4); ctx.fillStyle = grey(0.7); ctx.fill();
+  }
+
+  // 타이어 불꽃
+  if (fire > 0) {
+    const flame = (base, len, wid, col) => {
+      const dir = [-0.85, 0.53], pp = [-dir[1], dir[0]];
+      const tip = [base[0] + dir[0] * len, base[1] + dir[1] * len], mid = [base[0] + dir[0] * len * 0.45, base[1] + dir[1] * len * 0.45];
+      const a = P([base[0] + pp[0] * wid, base[1] + pp[1] * wid]), c1 = P([mid[0] + pp[0] * wid * 1.3, mid[1] + pp[1] * wid * 1.3]);
+      const t = P(tip), c2 = P([mid[0] - pp[0] * wid * 1.3, mid[1] - pp[1] * wid * 1.3]), b = P([base[0] - pp[0] * wid, base[1] - pp[1] * wid]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(c1[0], c1[1], t[0], t[1]); ctx.quadraticCurveTo(c2[0], c2[1], b[0], b[1]); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    };
+    for (const c of [rear, front]) {
+      circ(c, 48); ctx.strokeStyle = fireOut(0.85 * fire); ctx.lineWidth = 10 * s; ctx.stroke();
+      for (let k = 0; k < 9; k++) {
+        const a = Math.PI * (0.55 + k * 0.12), base = [c[0] + 49 * Math.cos(a), c[1] + 49 * Math.sin(a)];
+        const fl = 0.5 + 0.5 * Math.sin(time * 23 + k * 1.7 + c[0]), len = (22 + 26 * fl) * fire;
+        flame(base, len, 9 * fire, fireOut(0.9)); flame(base, len * 0.6, 5 * fire, fireIn(0.95));
+      }
+    }
+    for (let k = 0; k < 5; k++) {
+      const fl = 0.5 + 0.5 * Math.sin(time * 17 + k * 2.3), base = [-150 - k * 10, -48], m = fire * (1 - k * 0.15);
+      flame(base, (14 + 18 * fl) * m, 7 * fire, fireOut(0.8)); flame(base, (8 + 10 * fl) * m, 4 * fire, fireIn(0.9));
+    }
+  }
+
+  // 체인
+  line([bb[0], bb[1] + 12], [rear[0], rear[1] + 5], 1.5, grey(0.6));
+  line([bb[0], bb[1] - 12], [rear[0], rear[1] - 5], 1.5, grey(0.6));
+  circ(bb, 12); ctx.strokeStyle = grey(0.7); ctx.lineWidth = 2 * s; ctx.stroke();
+
+  // 프레임
+  const seat = [-48, 52], headTop = [72, 80], headBot = [78, 52];
+  line(rear, bb, 6, ACC); line(rear, seat, 6, ACC); line(bb, seat, 7, ACC); line(seat, headTop, 7, ACC);
+  line(bb, headBot, 8, ACC); line(headBot, headTop, 8, ACC); line(headBot, front, 6, grey(0.8));
+  line([-62, 60], [-36, 63], 7, grey(0.25)); line(headTop, [76, 90], 6, grey(0.8)); line([76, 90], hand, 5, grey(0.8));
+
+  // 크랭크
+  line(bb, p2, 5, grey(0.55)); line(bb, p1, 5, grey(0.9));
+
+  // 몸통, 머리, 팔
+  line(hip, shoulder, 22, grey(0.92));
+  const elbow = joint(shoulder, hand, 34, 34, false);
+  line(shoulder, elbow, 10, grey(0.92)); line(elbow, hand, 9, grey(0.92));
+  const head = [58, 172 + bob];
+  circ(head, 16); ctx.fillStyle = ACC; ctx.fill();
+  line([head[0] + 8, head[1] - 2], [head[0] + 20, head[1] - 5], 5, grey(0.2));
+
+  // 가까운 쪽 다리
+  const k1 = joint(hip, p1, 64, 64, true);
+  line(hip, k1, 16, '#fff'); line(k1, p1, 13, '#fff'); line([p1[0] - 6, p1[1]], [p1[0] + 12, p1[1]], 8, '#fff');
+}
+
+const rc = $('rider'), rx = rc.getContext('2d');
+const M = { crank: 0, rpm: 0, fire: 0, time: 0, last: null };
+function frame(ts) {
+  const t = ts / 1000, dt = M.last == null ? 0 : Math.min(0.1, Math.max(0, t - M.last)); M.last = t;
+  const target = S.cadence;
+  M.rpm += (target - M.rpm) * (1 - Math.exp(-dt * 3));
+  if (target === 0 && M.rpm < 1) M.rpm = 0;
+  M.crank -= M.rpm / 60 * 2 * Math.PI * dt;
+  M.time += dt;
+  const goal = target >= FIRE ? 1 : 0;
+  M.fire += (goal - M.fire) * (1 - Math.exp(-dt * (goal > M.fire ? 4 : 1.5)));
+  if (M.fire < 0.01) M.fire = 0;
+  const [w, h, d] = fit(rc);
+  rx.setTransform(d, 0, 0, d, 0, 0); rx.clearRect(0, 0, w, h);
+  drawRider(rx, w, h, M.crank, M.rpm, M.fire, M.time);
+  requestAnimationFrame(frame);
+}
+
+// ---------- 버튼과 설정 ----------
+// ---------- 대세 기록장 자동 저장 ----------
+// 30초 넘게 탄 기록은 끝·저장을 누르면 라이더 이니셜로 구글 시트(대세 기록장)에 들어가요.
+// 페이지를 닫거나 다른 앱으로 넘어가도 그때까지 기록을 조용히 보내 두고, 나중에 끝·저장하면 같은 줄을 고쳐 써요.
+const APP = '미터', MIN_SAVE = 30;
+const DS = window.Daese || { configured: false, rider: () => '' };
+let sessionId = null, saveFailed = false, savingNow = false, askedRider = false;
+const r1 = n => Math.round(n * 10) / 10;
+function record() {
+  return {
+    '탄 시간(분)': r1(S.elapsed / 60),
+    '평균 케이던스(rpm)': S.avgC > 0 ? Math.round(S.avgC) : '',
+    '최대 케이던스(rpm)': S.maxC > 0 ? Math.round(S.maxC) : '',
+    '평균 파워(W)': S.pTime > 0 ? Math.round(S.avgP) : '',
+    '최대 파워(W)': S.maxP > 0 ? S.maxP : '',
+    '최고 속도(km/h)': S.maxS > 0 ? r1(S.maxS) : '',
+    '거리(km)': S.dist > 0 ? Math.round(S.dist / 10) / 100 : '',
+    '에너지(kJ)': S.kj > 0 ? r1(S.kj) : '',
+    '파워 방식': '예상(평로라)'
+  };
+}
+const willSave = () => DS.configured && S.elapsed >= MIN_SAVE && !saveFailed;
+function clearSession() {
+  Object.assign(S, { rec: false, elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0 });
+  sessionId = null; saveFailed = false;
+}
+function riderLabel() {
+  const b = $('riderBtn'), r = DS.rider();
+  b.hidden = !DS.configured && !r;
+  b.textContent = r || '누구?'; b.classList.toggle('none', !r);
+}
+async function chooseRider(opts) { const r = await DS.pick(opts); riderLabel(); return r; }
+async function saveNow() {
+  savingNow = true; S.rec = false; show();
+  const who = DS.rider();
+  try {
+    await DS.save(APP, record(), sessionId);
+    clearSession();
+    DS.toast(who + ' 기록을 대세 기록장에 저장했어요', 'ok');
+  } catch (e) {
+    saveFailed = true; // 버튼은 초기화로 바뀌어요 (저장 안 하고 지우기)
+    DS.toast(e.message, 'bad', { label: '다시 저장', run: () => { saveFailed = false; saveNow(); } });
+  }
+  savingNow = false; show();
+}
+function quietSend() {
+  if (willSave() && sessionId && DS.rider() && DS.beacon) DS.beacon(APP, record(), sessionId);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') quietSend(); });
+window.addEventListener('pagehide', quietSend);
+
+$('recBtn').addEventListener('click', async () => {
+  if (!S.rec && DS.configured && !DS.rider() && !askedRider) {
+    askedRider = true;
+    await chooseRider({ title: '누가 타나요?', skipLabel: '이니셜 없이 타기 (저장 안 함)' });
+  }
+  S.rec = !S.rec;
+  if (S.rec) { keepAwake(); if (!sessionId) sessionId = DS.newId ? DS.newId() : String(Date.now()); }
+  show();
+});
+$('resetBtn').addEventListener('click', async () => {
+  if (savingNow) return;
+  if (!willSave()) { clearSession(); show(); return; }
+  if (!DS.rider()) {
+    S.rec = false; show();
+    const r = await chooseRider({ title: '누구 기록으로 저장할까요?', skipLabel: '저장 안 하고 지우기' });
+    if (r === '') { clearSession(); show(); return; }
+    if (!r) return;
+  }
+  saveNow();
+});
+$('riderBtn').addEventListener('click', () => chooseRider());
+$('addBtn').addEventListener('click', () => pick(false));
+$('allBtn').addEventListener('click', () => pick(true));
+const wheel = $('wheel'), demo = $('demo'), demoRpm = $('demoRpm');
+function syncCfg() {
+  $('wheelLbl').textContent = `바퀴 둘레 ${cfg.wheel.toLocaleString('ko-KR')}mm (타이어 크기에 맞춰 자동)`;
+  $('demoLbl').textContent = `체험 ${cfg.demoRpm} rpm`;
+  $('demoBox').hidden = !cfg.demo;
+}
+wheel.value = cfg.wheel; demo.checked = cfg.demo; demoRpm.value = cfg.demoRpm;
+wheel.addEventListener('input', () => { cfg.wheel = +wheel.value; store.set('wheel', cfg.wheel); syncCfg(); });
+demo.addEventListener('change', () => { cfg.demo = demo.checked; store.set('demo', cfg.demo); syncCfg(); if (cfg.demo) $('sheet').hidden = true; });
+$('demoOff').addEventListener('click', () => { cfg.demo = false; demo.checked = false; store.set('demo', false); syncCfg(); });
+demoRpm.addEventListener('input', () => { cfg.demoRpm = +demoRpm.value; store.set('demoRpm', cfg.demoRpm); syncCfg(); });
+if (!TIRE[cfg.tire]) { cfg.tire = '20x1.75'; store.set('tire', cfg.tire); }
+$('tire').addEventListener('change', () => {
+  const t = TIRE[$('tire').value]; if (!t) return;
+  cfg.wheel = t.wheel; wheel.value = t.wheel; store.set('wheel', cfg.wheel); syncCfg();
+});
+for (const k of ['wgt', 'bike', 'ring', 'cog', 'tire', 'cal']) {
+  const el = $(k); el.value = cfg[k];
+  el.addEventListener('input', () => { cfg[k] = el.value; store.set(k, el.value); });
+}
+
+const sheet = $('sheet');
+$('openSheet').addEventListener('click', () => { sheet.hidden = false; $('closeSheet').focus(); });
+$('closeSheet').addEventListener('click', () => { sheet.hidden = true; });
+sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') sheet.hidden = true; });
+$('warnClose').addEventListener('click', () => { $('warn').hidden = true; });
+
+syncCfg();
+riderLabel();
+setupBanner();
+render();
+show();
+restore();
+setInterval(tick, 250);
+requestAnimationFrame(frame);
+}
+</script>
+
+</body>
+</html>
