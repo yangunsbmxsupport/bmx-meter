@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 · 영상 분석</title>
-<meta name="claude:search" content="대세 영상 분석: 대전BMX유소년팀이 찍어 둔 슬로모션 영상(게이트 출발, 힐 주행)을 올려서 반응 시간이나 힐 타임을 재는 웹페이지예요. 안내에 따라 영상 위에 네모 두 개(출발, 끝)를 그리고 분석하기를 누르면 네모 안에서 처음 움직이는 장면을 찾아 시간을 재고 바로 보드에 저장해요. 네모는 기억해 두고, 틀린 장면은 한 장씩 옮겨 고칠 수 있어요. 영상은 기기 밖으로 나가지 않고, 결과 숫자만 라이더 이니셜로 대세 보드에 저장돼요.">
+<meta name="claude:search" content="대세 영상 분석: 대전BMX유소년팀이 찍어 둔 슬로모션 영상(게이트 출발, 힐 주행)을 올리고 분석하기만 누르면 반응 시간이나 힐 타임을 재는 웹페이지예요. 출발 신호(마지막 긴 삐)는 영상 소리에서, 라이더 움직임과 결승선 통과는 화면에서 알아서 찾아요. 여러 명이 같이 내려간 힐 영상은 결승선을 지난 라이더 사진 중에서 고르면 돼요. 영상은 기기 밖으로 나가지 않고, 결과 숫자만 라이더 이니셜로 대세 보드에 바로 저장돼요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,7 +38,6 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #vidBox{position:relative;background:#0a0a0a;border-radius:14px;overflow:hidden;height:min(56vh,74vw);min-height:340px}
 #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #ov{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
-#ov.draw{touch-action:none;cursor:crosshair}
 #vidTip{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;background:rgba(0,0,0,.8);border-radius:8px;padding:3px 10px;pointer-events:none}
 #vidTip:empty{display:none}
 #start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:16px;background:#0a0a0a;overflow-y:auto}
@@ -64,10 +63,6 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 .note{font-size:13px;color:var(--dim);margin:6px 0 0}
 .note b{color:var(--ink)}
 .over{color:var(--bad)!important;font-weight:700}
-.ask{margin:0 0 8px;font-size:16px;line-height:1.5}
-.ask b{color:var(--acc)}
-.ask.e b{color:var(--me)}
-#askBtns:empty{display:none}
 #fixBox{margin-top:10px;border-top:1px solid #262626;padding-top:8px}
 #fixBox summary{cursor:pointer;color:var(--me);font-weight:700}
 #goBtn{width:100%;min-height:56px;font-size:19px;margin-top:4px}
@@ -80,7 +75,6 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 #bigT{font:800 clamp(56px,18vw,104px)/1 var(--num);font-variant-numeric:tabular-nums;color:var(--acc);text-align:center;margin:4px 0}
 #bigT.foul{color:var(--bad);font:400 clamp(32px,9vw,52px)/1.3 "Black Han Sans","Noto Sans KR",sans-serif}
 #resLines{margin:6px 0 0;padding-left:18px;font-size:14px}
-#chart{width:100%;height:120px;display:block;margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:42px;padding:0 14px;font:800 19px var(--num);letter-spacing:.5px}
 .chips button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
@@ -88,6 +82,21 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 .chips p{margin:0;color:var(--dim);font-size:14px}
 #saveNote{font-size:15px;margin:4px 0 0;color:var(--dim);text-align:center;font-weight:700}
 #saveNote.ok{color:var(--ok)}#saveNote.err{color:var(--bad)}
+.steps{margin:0 0 8px;padding:0;list-style:none;display:grid;gap:4px;font-size:16px}
+.steps li{display:flex;gap:8px;align-items:center;color:var(--dim)}
+.steps li i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#2a2a2a;color:var(--ink);font-weight:700;font-size:14px}
+.steps li.now{color:var(--ink);font-weight:700}.steps li.now i{background:var(--acc);color:#000}
+.steps li.done i{background:var(--ok);color:#000}
+#ov.tap{cursor:pointer}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.thumbs figure{margin:0}
+.thumbs canvas,.pick canvas{width:100%;height:auto;display:block;border-radius:8px;background:#000}
+.thumbs figcaption{font-size:13px;color:var(--dim);margin-top:3px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pick button{display:block;padding:4px;height:auto;min-height:0;text-align:left;font-size:14px}
+.pick button span{display:block;margin-top:3px}
+.pick button[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+#setup input[type=number]{min-height:42px;width:90px;font:700 17px var(--num);background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 10px}
 </style>
 </head>
 <body>
@@ -122,45 +131,53 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
     <button id="nextF" aria-label="한 장 뒤로">▶</button>
     <span id="tLabel">0.00초</span>
    </div>
-   <div class="row">
+   <p class="note over" id="rangeNote" hidden></p>
+   <div class="row" id="rangeRow" hidden>
     <button id="setA">여기부터</button>
     <button id="setB">여기까지</button>
    </div>
-   <p class="note" id="rangeNote"></p>
   </div>
  </div>
 
  <div id="right">
-  <div class="box" id="riderBox" hidden>
-   <h2>누구 영상이에요? <span id="riderNote"></span></h2>
+  <div class="box" id="goBox" hidden>
+   <ol class="steps">
+    <li class="done" id="st1"><i>1</i>영상 올리기</li>
+    <li id="st2"><i>2</i>누구 영상인지 고르기</li>
+    <li id="st3"><i>3</i>분석하기 누르기</li>
+   </ol>
    <div class="chips" id="riders"><p>불러오는 중…</p></div>
-  </div>
-
-  <div class="box" id="guide" hidden>
-   <h2>순서대로 따라 해요</h2>
-   <p class="ask" id="ask"></p>
-   <div class="row" id="askBtns"></div>
-   <button class="go" id="goBtn" hidden>분석하기</button>
+   <p class="note" id="riderNote"></p>
+   <button class="go" id="goBtn">분석하기</button>
    <div id="prog" hidden><div id="progFill"></div></div>
    <p id="progText"></p>
+  </div>
+
+  <div class="box" id="pickBox" hidden>
+   <h2>누구 기록을 잴까요?</h2>
+   <p class="note" id="pickNote"></p>
+   <div class="pick" id="pick"></div>
   </div>
 
   <div class="box" id="resBox" hidden>
    <h2 id="resName">결과 <span id="resPrec"></span></h2>
    <div id="bigT">–</div>
    <p id="saveNote"></p>
+   <div class="thumbs">
+    <figure><canvas id="thS" width="240" height="135"></canvas><figcaption id="capS"></figcaption></figure>
+    <figure><canvas id="thE" width="240" height="135"></canvas><figcaption id="capE"></figcaption></figure>
+   </div>
    <ul id="resLines"></ul>
-   <canvas id="chart" hidden aria-label="네모 안 움직임 그래프: 분홍은 출발 네모, 파랑은 도착 네모"></canvas>
    <details id="fixBox">
     <summary>찾은 장면이 틀렸나요? 고치기</summary>
     <div class="mk">
      <span id="sName">출발</span><span><b id="tS">–</b> <small id="hS"></small></span><button id="seeS" disabled>장면 보기</button>
      <span id="eName">도착</span><span><b id="tE">–</b> <small id="hE"></small></span><button id="seeE" disabled>장면 보기</button>
     </div>
-    <p class="note">장면 보기를 누르고 ◀ ▶로 한 장씩 옮겨서 맞는 장면을 찾은 뒤, 아래 버튼을 눌러요. 고치면 보드 기록도 바로 고쳐요.</p>
+    <p class="note">장면 보기를 누르고 영상 아래 ◀ ▶로 한 장씩 옮겨서 맞는 장면을 찾은 뒤, 아래 버튼을 눌러요. 고치면 보드 기록도 바로 고쳐요.</p>
     <div class="row" style="margin-top:6px">
-     <button id="markS">이 장면을 출발로</button>
-     <button id="markE">이 장면을 도착으로</button>
+     <button id="markS">이 장면이 출발</button>
+     <button id="markE">이 장면이 도착</button>
     </div>
    </details>
   </div>
@@ -170,93 +187,97 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
    <div class="row">
     <label>찍은 초당 장수<br><select id="capFps"><option>240</option><option>120</option></select></label>
     <label>느리게 저장된 배율<br><select id="factor"><option value="auto">자동</option><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
+    <label id="distRow" hidden>게이트에서 휴대폰까지<br><input type="number" id="dist" min="0" max="200" step="1" inputmode="decimal"> m</label>
    </div>
    <p class="note" id="factorNote"></p>
+   <p class="note" id="distNote" hidden></p>
   </div>
  </div>
 </main>
 
 <script src="../daese.js"></script>
 <script src="motion.js"></script>
+<script src="auto.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const DS = window.Daese, M = window.DaeseMotion;
+const DS = window.Daese, M = window.DaeseMotion, A = window.DaeseAuto;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 도구마다 다른 것 ----------
 const TOOLS = {
   gate: {
     app: '게이트', field: '반응 시간(초)', name: '게이트', icon: 'gate', limit: 5, foul: 0.1,
-    desc: '실제 출발처럼 무작위 신호를 내고, 긴 삐부터 움직일 때까지 반응 시간 재기. 기록이 보드에 올라가요',
+    desc: '혼자 출발한 슬로모션 영상을 올리면, 마지막 긴 삐부터 라이더가 움직일 때까지 반응 시간을 재서 보드에 올려요',
     title: '게이트 출발 영상 올리기', resName: '반응 시간',
     rules: [
-      '<b>슬로모션</b>(초당 240장이나 120장)으로 찍은 영상만 돼요. 보통 영상은 안 돼요.',
-      '게이트가 넘어가기 1~2초 전부터 넘어간 뒤 2초까지, 실제 시간 <b>5초 이내</b>면 돼요. 길면 올린 뒤 <b>여기부터·여기까지</b>로 5초만 골라요.',
-      '<b>옆에서</b> 찍고, <b>게이트 판과 라이더</b>가 한 화면에 다 보여야 해요.',
-      '휴대폰은 삼각대나 받침에 <b>고정</b>해요. 손으로 들면 흔들림을 움직임으로 봐요.',
-      '한 영상에 <b>한 번 출발</b>, 재는 라이더는 <b>한 명</b>이에요.'
+      '<b>혼자 출발한 영상</b>만 분석할 수 있어요. 반응 시간은 한 명만 재요. 옆에 다른 라이더가 같이 있으면 누가 움직였는지 헷갈려요.',
+      '<b>슬로모션</b>(초당 240장이나 120장)으로 찍은 영상만 돼요.',
+      '<b>소리를 켜고</b> 찍어요. 출발 신호(삐 삐 삐 삐-)의 마지막 긴 삐부터 재요.',
+      '<b>옆에서</b>, 라이더 머리부터 바퀴까지 다 보이게 찍고, 휴대폰은 <b>고정</b>해요.',
+      '신호 전부터 출발 뒤 2초까지, 실제 <b>5초 이내</b>면 충분해요.'
     ],
-    sAsk: '① 영상 위를 손가락으로 끌어서 <b>게이트 판 윗부분</b>을 네모로 감싸요. 라이더는 네모에 안 들어가게요.',
-    eAsk: '② 이번엔 <b>라이더 헬멧과 어깨</b>를 네모로 감싸요. 게이트 판은 네모에 안 들어가게요.',
-    sName: '게이트', eName: '라이더',
-    sEvent: '게이트가 넘어가기 시작한 장면', eEvent: '라이더가 움직이기 시작한 장면',
-    endAfterStart: false, noGateOk: false
+    sName: '출발 신호', eName: '움직임', markS: '이 장면이 출발 신호', markE: '이 장면이 움직인 순간'
   },
   hilltime: {
     app: '힐타임', field: '힐 타임(초)', name: '힐타임', icon: 'hilltime', limit: 10,
-    desc: '게이트가 떨어지는 쾅 소리부터 언덕 아래 선까지 시간 재기. 기록이 보드에 올라가요',
+    desc: '힐 영상을 올리면, 출발 신호(마지막 긴 삐)부터 결승선을 지날 때까지 시간을 재서 보드에 올려요',
     title: '힐 영상 올리기', resName: '힐 타임',
     rules: [
-      '<b>슬로모션</b>(초당 240장이나 120장)으로 찍은 영상만 돼요. 보통 영상은 안 돼요.',
-      '게이트가 넘어가기 1초쯤 전부터 결승선을 지날 때까지, 실제 시간 <b>10초 이내</b>면 돼요. 길면 올린 뒤 <b>여기부터·여기까지</b>로 10초만 골라요.',
-      '<b>게이트가 넘어가는 장면과 결승선</b>이 둘 다 찍혀 있어야 시간을 잴 수 있어요.',
-      '휴대폰은 삼각대나 받침에 <b>고정</b>해요. 화면을 따라가며 찍은 영상은 안 돼요.',
-      '한 영상에 <b>한 번 출발</b>, 결승선을 먼저 지나는 라이더를 재요.'
+      '휴대폰을 <b>결승선 옆에 고정</b>하고, 결승선이 <b>화면 가운데</b> 오게 옆에서 찍어요. 대세 힐타임으로 잴 때와 같은 자리예요.',
+      '<b>소리를 켜고</b> 찍어요. 출발 신호(삐 삐 삐 삐-)의 마지막 긴 삐부터 재요.',
+      '<b>슬로모션</b>(초당 240장이나 120장)으로, 신호부터 결승선을 지날 때까지 실제 <b>10초 이내</b>로 찍어요.',
+      '여러 명이 같이 내려가도 돼요. 분석이 끝나면 결승선을 지난 라이더 사진이 나오고, 잴 라이더를 누르면 돼요.'
     ],
-    sAsk: '① 영상 위를 손가락으로 끌어서 <b>게이트 판</b>을 네모로 감싸요.',
-    eAsk: '② 이번엔 <b>결승선</b>에서 앞바퀴가 처음 들어오는 곳을 좁고 길게 네모로 감싸요.',
-    sName: '출발', eName: '도착',
-    sEvent: '게이트가 넘어가기 시작한 장면', eEvent: '앞바퀴가 결승선 네모에 들어온 장면',
-    endAfterStart: true, noGateOk: true
+    sName: '출발 신호', eName: '도착', markS: '이 장면이 출발 신호', markE: '이 장면이 도착'
   }
 };
 const qT = new URLSearchParams(location.search).get('t');
 const TK = qT && TOOLS[qT] ? qT : 'gate';
-const T = TOOLS[TK];
-const LIMIT = T.limit, FILE_MAX = 180, COARSE = 400;
+const T = TOOLS[TK], HILL = TK === 'hilltime';
+const LIMIT = T.limit, FILE_MAX = 180, COARSE = 400, SOUND = 343, GATE_FALL = 0.31;
 document.title = `대세 ${T.name} 분석 · 찍어 둔 영상`;
 $('tic').src = `../icons/${T.icon}.svg`; $('toolLink').textContent = T.name; $('toolLink').href = `../${TK}/`;
 $('desc').textContent = T.desc; $('startTitle').textContent = T.title;
 $('rules').innerHTML = T.rules.map(r => `<li>${r}</li>`).join('');
 $('sName').textContent = T.sName; $('eName').textContent = T.eName;
-$('markS').textContent = TK === 'gate' ? '이 장면이 게이트 넘어간 순간' : '이 장면이 출발';
-$('markE').textContent = TK === 'gate' ? '이 장면이 라이더 움직인 순간' : '이 장면이 도착';
+$('markS').textContent = T.markS; $('markE').textContent = T.markE;
 $('resName').firstChild.textContent = T.resName + ' ';
 
-const K_SET = 'daese_clip_set';
-const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (e) { return Object.assign({}, d); } };
+const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}') || {}); } catch (e) { return Object.assign({}, d); } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const S = load(K_SET, { cap: '240' });
+const K_SET = 'daese_clip_set';
+const S = load(K_SET, { cap: '240', line: 0.5 });
 if (!['240', '120'].includes(String(S.cap))) S.cap = '240';
 $('capFps').value = S.cap;
-const boxKey = 'daese_clip_box_' + TK; // 네모는 도구마다 기억해요 (같은 자리에서 찍으면 다시 안 그려도 돼요)
+// 게이트까지 거리는 대세 힐타임 설정과 같이 써요
+const HT = load('daese_ht', { dist: 0 });
+if (HILL) {
+  $('distRow').hidden = false; $('distNote').hidden = false;
+  $('dist').value = HT.dist || '';
+  const distNote = () => { $('distNote').textContent = HT.dist > 0 ? `신호 소리가 ${(HT.dist / SOUND).toFixed(3)}초 늦게 들려서 그만큼 앞당겨요. 대세 힐타임과 같은 값을 써요.` : '게이트 스피커에서 휴대폰까지 거리를 넣으면 소리가 늦게 오는 만큼 맞춰요. 30m면 0.09초 차이 나요.'; };
+  distNote();
+  $('dist').addEventListener('input', () => {
+    const v = parseFloat($('dist').value); HT.dist = isFinite(v) && v > 0 ? Math.min(200, v) : 0;
+    const all = load('daese_ht', {}); all.dist = HT.dist; store('daese_ht', all); distNote();
+    if (V.auto && V.auto.startKind !== 'hand') { applyStart(); drawMarks(); if (resultOk()) autoSave(); }
+  });
+}
 
 const vid = $('vid'), ov = $('ov'), octx = ov.getContext('2d');
 const grab = document.createElement('canvas'), gctx = grab.getContext('2d', { willReadFrequently: true });
-const V = { url: null, dur: 0, fileFps: 0, a: 0, b: 0, busy: false, stop: false, draw: null, drag: null,
-  boxS: null, boxE: null, noGate: false, manualS: null, reused: false,
-  tS: null, tE: null, hS: '', hE: '', curve: null, id: null, saved: false, saving: false };
-try { const b = JSON.parse(localStorage.getItem(boxKey) || 'null'); if (b && b.s && b.e) { V.boxS = b.s; V.boxE = b.e; V.reused = true; } } catch (e) {}
+const GW = 160, CS = 4;
+const V = { url: null, file: null, dur: 0, fileFps: 0, a: 0, b: 0, busy: false, stop: false,
+  tS: null, tE: null, hS: '', hE: '', id: null, saved: false, everSaved: false, saving: false,
+  auto: null, crossings: null, pickI: -1 };
 
 // ---------- 영상 열기 ----------
 $('file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) openVideo(f); });
-$('newBtn').addEventListener('click', () => $('file').click());
+$('newBtn').addEventListener('click', () => { if (V.busy) return; $('file').click(); });
 async function openVideo(file) {
   if (V.busy) { DS.toast('분석이 끝나거나 멈춘 뒤에 다른 영상을 골라 주세요.'); return; }
   if (V.url) URL.revokeObjectURL(V.url);
-  Object.assign(V, { url: URL.createObjectURL(file), fileFps: 0, manualS: null, tS: null, tE: null, hS: '', hE: '', curve: null, id: DS.newId(), saved: false, everSaved: false });
-  if (V.noGate) V.noGate = false;
+  Object.assign(V, { url: URL.createObjectURL(file), file, fileFps: 0, tS: null, tE: null, hS: '', hE: '', id: DS.newId(), saved: false, everSaved: false, auto: null, crossings: null, pickI: -1 });
   $('prec').textContent = '영상 여는 중…';
   vid.src = V.url;
   try {
@@ -268,17 +289,15 @@ async function openVideo(file) {
     DS.toast(`영상이 너무 길어요 (${Math.round(V.dur)}초). 사진 앱에서 실제 ${LIMIT}초 안쪽으로 잘라서 올려 주세요.`, 'bad'); return;
   }
   $('start').hidden = true;
-  ['scrub', 'setup', 'riderBox', 'guide', 'newBtn'].forEach(id => $(id).hidden = false);
-  $('resBox').hidden = true; $('progText').textContent = ''; $('prog').hidden = true;
+  ['scrub', 'setup', 'goBox', 'newBtn'].forEach(id => $(id).hidden = false);
+  ['resBox', 'pickBox'].forEach(id => $(id).hidden = true);
+  $('progText').textContent = ''; $('prog').hidden = true; $('goBtn').textContent = '분석하기';
   V.fileFps = await measureFps();
   V.a = 0; V.b = V.dur;
-  if (V.dur / factor() > LIMIT) {
-    V.b = Math.min(V.dur, LIMIT * factor());
-    DS.toast(`영상이 실제 ${LIMIT}초보다 길어서 앞 ${LIMIT}초만 골랐어요. 여기부터·여기까지로 바꿀 수 있어요.`);
-  }
   await seek(0);
-  updateInfo(); drawRange(); fitOverlay(); drawGuide(); drawOverlay(); drawMarks();
+  updateInfo(); drawRange(); fitOverlay(); drawOverlay(); drawSteps();
   $('prec').textContent = `${vid.videoWidth}×${vid.videoHeight} · 초당 ${Math.round(V.fileFps)}장`;
+  $('goBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function measureFps() {
   return new Promise(resolve => {
@@ -324,11 +343,11 @@ function updateInfo() {
   $('factorNote').innerHTML = (f === 1
     ? '영상이 실제 속도로 저장돼 있어요. 파일 1초가 실제 1초예요.'
     : `영상이 실제보다 ${f}배 느리게 저장돼 있어요. 파일 ${f}초가 실제 1초예요.`)
-    + ` 한 장 간격은 실제 <b>${M.frameSec(V.fileFps, f).toFixed(4)}초</b>예요.`;
+    + ` 한 장 간격은 실제 <b>${M.frameSec(V.fileFps, f).toFixed(4)}초</b>예요. 결과가 이상하게 크거나 작으면 이 배율을 확인해요.`;
 }
 ['capFps', 'factor'].forEach(id => $(id).addEventListener('change', () => {
   S.cap = $('capFps').value; store(K_SET, S);
-  if (V.url) { updateInfo(); drawRange(); drawMarks(); if (resultOk()) autoSave(); }
+  if (V.url) { updateInfo(); drawRange(); if (V.auto) { applyStart(); drawMarks(); if (resultOk()) autoSave(); } }
 }));
 
 // ---------- 돌려 보기 ----------
@@ -346,204 +365,240 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { e.preventDefault(); $('nextF').click(); }
   if (e.key === ' ') { e.preventDefault(); $('playB').click(); }
 });
-$('setA').addEventListener('click', () => { V.a = Math.min(vid.currentTime, V.b - 0.05); drawRange(); drawGuide(); });
-$('setB').addEventListener('click', () => { V.b = Math.max(vid.currentTime, V.a + 0.05); drawRange(); drawGuide(); });
+// 길이가 넘는 영상만 여기부터·여기까지를 보여요
+$('setA').addEventListener('click', () => { V.a = Math.min(vid.currentTime, V.b - 0.05); drawRange(); });
+$('setB').addEventListener('click', () => { V.b = Math.max(vid.currentTime, V.a + 0.05); drawRange(); });
 function overLimit() { return (V.b - V.a) / factor() > LIMIT + 0.05; }
 function drawRange() {
-  const real = (V.b - V.a) / factor(), over = overLimit();
-  const whole = V.a <= 0.01 && V.b >= V.dur - 0.01;
+  const over = overLimit(), long = V.dur / factor() > LIMIT + 0.05;
+  $('rangeRow').hidden = !long; $('rangeNote').hidden = !long;
   $('rangeNote').classList.toggle('over', over);
   $('rangeNote').textContent = over
-    ? `고른 부분이 실제 ${real.toFixed(1)}초예요. ${LIMIT}초 안쪽만 분석해요. 여기부터·여기까지로 줄여 주세요.`
-    : `${whole ? '영상 전체' : `${V.a.toFixed(2)}초~${V.b.toFixed(2)}초`}를 봐요 (실제 ${real.toFixed(1)}초).`;
+    ? `영상이 실제 ${((V.b - V.a) / factor()).toFixed(1)}초예요. ${LIMIT}초 안쪽만 분석해요. 출발 신호 조금 전 장면에서 여기부터, ${HILL ? '결승선을 지난 뒤' : '출발 2초 뒤'} 장면에서 여기까지를 눌러요.`
+    : `${V.a.toFixed(2)}초~${V.b.toFixed(2)}초만 분석해요 (실제 ${((V.b - V.a) / factor()).toFixed(1)}초).`;
+  drawSteps();
 }
 
-// ---------- 순서 안내 ----------
-function stepNow() {
-  if (!V.url) return null;
-  if (!V.boxS && !V.noGate) return 'drawS';
-  if (V.noGate && V.manualS == null) return 'manualS';
-  if (!V.boxE) return 'drawE';
-  return 'ready';
-}
-function redraw() { V.boxS = V.boxE = null; V.noGate = false; V.manualS = null; V.reused = false; store(boxKey, null); drawGuide(); drawOverlay(); }
-function drawGuide() {
-  const st = stepNow(), ask = $('ask'), btns = $('askBtns');
-  if (!st) return;
-  ask.classList.toggle('e', st === 'drawE');
-  const B = (id, label, cls) => `<button type="button" id="${id}"${cls ? ` class="${cls}"` : ''}>${label}</button>`;
-  let h = '', b = '';
-  if (st === 'drawS') {
-    h = T.sAsk;
-    if (T.noGateOk) b = B('noGate', '게이트가 화면에 안 보여요');
-  } else if (st === 'manualS') {
-    h = '① 게이트가 <b>넘어가기 시작하는 장면</b>을 아래 ◀ ▶와 막대로 찾은 뒤, <b>이 장면이 출발</b>을 눌러요. 출발이 아예 안 찍혔으면 이 영상으로는 힐 타임을 잴 수 없어요.';
-    b = B('pickS', '이 장면이 출발', 'go') + B('backS', '게이트 네모 그리기로');
-  } else if (st === 'drawE') {
-    h = T.eAsk;
-    b = B('redraw', '처음부터 다시 그리기');
-  } else {
-    h = overLimit()
-      ? `고른 부분이 실제 ${LIMIT}초보다 길어요. 영상 아래 <b>여기부터·여기까지</b>로 줄이면 분석할 수 있어요.`
-      : (V.reused ? '지난번에 그린 네모를 그대로 써요 (같은 자리에서 찍었을 때). 자리가 다르면 <b>네모 다시 그리기</b>를 눌러요. ' : '네모를 다 그렸어요. ')
-        + '<b>분석하기</b>를 누르면 출발과 끝 장면을 찾아 시간을 재고, 바로 보드에 저장해요.';
-    b = B('redraw', '네모 다시 그리기');
-  }
-  ask.innerHTML = h; btns.innerHTML = b;
-  $('goBtn').hidden = st !== 'ready';
-  if (!V.busy) $('goBtn').disabled = st !== 'ready' || overLimit();
-  const want = st === 'drawS' ? 's' : st === 'drawE' ? 'e' : null;
-  if (V.draw !== want) setDraw(want);
-  const nb = $('noGate'); if (nb) nb.onclick = () => { V.noGate = true; V.boxS = null; drawGuide(); drawOverlay(); };
-  const ps = $('pickS'); if (ps) ps.onclick = () => { V.manualS = vid.currentTime; DS.toast(`${vid.currentTime.toFixed(2)}초 장면을 출발로 정했어요.`, 'ok'); drawGuide(); };
-  const bs = $('backS'); if (bs) bs.onclick = () => { V.noGate = false; V.manualS = null; drawGuide(); };
-  const rd = $('redraw'); if (rd) rd.onclick = () => { if (!V.busy) redraw(); };
+// ---------- 순서 표시 ----------
+function drawSteps() {
+  const has = !!V.url, who = !!cur;
+  $('st2').className = who ? 'done' : (has ? 'now' : '');
+  $('st3').className = V.auto ? 'done' : (has && who ? 'now' : '');
+  if (!V.busy) $('goBtn').disabled = !has || overLimit();
 }
 
-// ---------- 네모 그리기 ----------
+// ---------- 결승선 (힐타임) ----------
 function fitOverlay() { const r = ov.getBoundingClientRect(), d = window.devicePixelRatio || 1; ov.width = Math.round(r.width * d); ov.height = Math.round(r.height * d); octx.setTransform(d, 0, 0, d, 0, 0); }
-window.addEventListener('resize', () => { fitOverlay(); drawOverlay(); drawChart(); });
+window.addEventListener('resize', () => { fitOverlay(); drawOverlay(); });
 function contentRect() {
   const b = ov.getBoundingClientRect(), vw = vid.videoWidth || 16, vh = vid.videoHeight || 9;
   const s = Math.min(b.width / vw, b.height / vh);
   return { x: (b.width - vw * s) / 2, y: (b.height - vh * s) / 2, w: vw * s, h: vh * s };
 }
-function toNorm(e) {
-  const b = ov.getBoundingClientRect(), R = contentRect();
-  const x = (e.clientX - b.left - R.x) / R.w, y = (e.clientY - b.top - R.y) / R.h;
-  return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+if (HILL) {
+  ov.classList.add('tap');
+  ov.addEventListener('click', e => {
+    if (!V.url || V.busy) return;
+    const b = ov.getBoundingClientRect(), R = contentRect();
+    const x = (e.clientX - b.left - R.x) / R.w;
+    if (x < 0.03 || x > 0.97) return;
+    S.line = Math.round(x * 1000) / 1000; store(K_SET, S); drawOverlay();
+    if (V.auto) DS.toast('결승선을 옮겼어요. 분석하기를 다시 눌러요.');
+  });
 }
-function setDraw(which) {
-  V.draw = which;
-  ov.classList.toggle('draw', !!which);
-  $('vidTip').textContent = which ? `손가락으로 끌어서 ${which === 's' ? '분홍' : '파란'} 네모를 그려요` : '';
-}
-ov.addEventListener('pointerdown', e => {
-  if (!V.draw || V.busy) return;
-  e.preventDefault(); ov.setPointerCapture(e.pointerId);
-  V.drag = { p0: toNorm(e), p1: toNorm(e) }; drawOverlay();
-});
-ov.addEventListener('pointermove', e => { if (!V.drag) return; V.drag.p1 = toNorm(e); drawOverlay(); });
-ov.addEventListener('pointerup', e => {
-  if (!V.drag) return;
-  const { p0, p1 } = V.drag; V.drag = null;
-  const box = { x: Math.min(p0.x, p1.x), y: Math.min(p0.y, p1.y), w: Math.abs(p1.x - p0.x), h: Math.abs(p1.y - p0.y) };
-  if (box.w * vid.videoWidth < 12 || box.h * vid.videoHeight < 12) { DS.toast('네모가 너무 작아요. 조금 더 크게 끌어 주세요.'); drawOverlay(); return; }
-  if (V.draw === 's') V.boxS = box; else V.boxE = box;
-  V.reused = false;
-  if (V.boxS && V.boxE) store(boxKey, { s: V.boxS, e: V.boxE });
-  drawGuide(); drawOverlay();
-});
 function drawOverlay() {
   const b = ov.getBoundingClientRect();
   octx.clearRect(0, 0, b.width, b.height);
-  if (!vid.videoWidth) return;
-  const R = contentRect();
-  const rect = (bx, col, label) => {
-    if (!bx) return;
-    const x = R.x + bx.x * R.w, y = R.y + bx.y * R.h, w = bx.w * R.w, h = bx.h * R.h;
-    octx.strokeStyle = col; octx.lineWidth = 3; octx.strokeRect(x, y, w, h);
-    octx.font = '700 13px "Noto Sans KR",sans-serif';
-    const tw = octx.measureText(label).width + 10;
-    octx.fillStyle = col; octx.fillRect(x, Math.max(0, y - 20), tw, 20);
-    octx.fillStyle = '#000'; octx.fillText(label, x + 5, Math.max(0, y - 20) + 15);
-  };
-  rect(V.boxS, '#ff3d9a', T.sName);
-  rect(V.boxE, '#40d9ff', T.eName);
-  if (V.drag) {
-    const { p0, p1 } = V.drag;
-    octx.setLineDash([6, 4]); octx.strokeStyle = V.draw === 's' ? '#ff3d9a' : '#40d9ff'; octx.lineWidth = 2;
-    octx.strokeRect(R.x + Math.min(p0.x, p1.x) * R.w, R.y + Math.min(p0.y, p1.y) * R.h, Math.abs(p1.x - p0.x) * R.w, Math.abs(p1.y - p0.y) * R.h);
-    octx.setLineDash([]);
-  }
+  $('vidTip').textContent = HILL && V.url && !V.busy ? '분홍 선이 결승선이에요. 다르면 영상에서 결승선을 톡 눌러요' : '';
+  if (!HILL || !vid.videoWidth) return;
+  const R = contentRect(), x = R.x + S.line * R.w;
+  octx.strokeStyle = '#ff3d9a'; octx.lineWidth = 3; octx.setLineDash([10, 6]);
+  octx.beginPath(); octx.moveTo(x, R.y); octx.lineTo(x, R.y + R.h); octx.stroke(); octx.setLineDash([]);
 }
 
-// ---------- 네모 안 픽셀 읽기 ----------
-function prepGrab() {
-  const W = Math.min(480, vid.videoWidth || 480);
-  grab.width = W; grab.height = Math.max(1, Math.round(W * (vid.videoHeight || 270) / (vid.videoWidth || 480)));
-}
-function readBox(bx) {
-  if (!bx) return null;
-  const x = Math.floor(bx.x * grab.width), y = Math.floor(bx.y * grab.height);
-  const w = Math.max(2, Math.round(bx.w * grab.width)), h = Math.max(2, Math.round(bx.h * grab.height));
-  return M.gray(gctx.getImageData(x, y, Math.min(w, grab.width - x), Math.min(h, grab.height - y)).data);
-}
-async function sample(t) {
+// ---------- 픽셀 읽기 ----------
+function prepGrab() { grab.width = GW; grab.height = Math.max(8, Math.round(GW * (vid.videoHeight || 90) / (vid.videoWidth || 160))); }
+async function frameCells(t) {
   const mt = await seek(t);
   gctx.drawImage(vid, 0, 0, grab.width, grab.height);
-  return { t: mt, s: readBox(V.boxS), e: readBox(V.boxE) };
+  const px = gctx.getImageData(0, 0, grab.width, grab.height).data, g = new Float32Array(grab.width * grab.height);
+  for (let i = 0; i < g.length; i++) g[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+  return Object.assign(A.cells(g, grab.width, grab.height, CS), { t: mt });
+}
+function thumb(canvas) {
+  const w = 240, h = Math.round(w * (vid.videoHeight || 135) / (vid.videoWidth || 240));
+  canvas.width = w; canvas.height = h;
+  const c = canvas.getContext('2d'); c.drawImage(vid, 0, 0, w, h);
+  return c;
+}
+function lineOn(c) { if (!HILL) return; const x = S.line * c.canvas.width; c.strokeStyle = '#ff3d9a'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, c.canvas.height); c.stroke(); }
+
+// ---------- 소리에서 출발 신호 찾기 ----------
+async function findSignal(f) {
+  let buf;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    const data = await V.file.arrayBuffer();
+    buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); });
+    if (ac.close) ac.close();
+  } catch (e) { return { kind: 'none', why: '영상에 소리가 없거나 소리를 읽지 못했어요' }; }
+  const sr = buf.sampleRate, ch0 = buf.getChannelData(0);
+  let x = ch0;
+  if (buf.numberOfChannels > 1) { const c1 = buf.getChannelData(1); x = new Float32Array(ch0.length); for (let i = 0; i < x.length; i++) x[i] = (ch0[i] + c1[i]) / 2; }
+  // 보통은 소리도 영상처럼 느리게 저장돼요. 소리만 실제 길이면(영상보다 배율만큼 짧으면) 시간을 늘려 맞춰요
+  const ratio = V.dur / (buf.duration || V.dur), k = Math.abs(ratio - 1) < 0.15 ? 1 : ratio;
+  const af = Math.max(1, f / k); // 소리 1초가 실제 몇 초인지의 반대
+  const n = Math.min(8192, 1024 * Math.pow(2, Math.round(Math.log2(af))));
+  const sc = A.scan(x, sr, Math.max(0, (V.a - 0.5 * f) / k), Math.min(buf.duration, V.b / k), { n, hop: n / 4 });
+  if (!sc.tone.length) return { kind: 'none', why: '소리가 너무 짧아요' };
+  const st = A.startTone(A.toneSegments(sc), af);
+  if (st) return { kind: 'beep', t: A.refineTone(x, sr, st.t, st.f, af) * k, shorts: st.shorts };
+  const sl = A.slam(sc);
+  if (sl) return { kind: 'slam', t: sl.t * k - GATE_FALL * f };
+  return { kind: 'none', why: '출발 신호 소리를 찾지 못했어요' };
+}
+/** 소리로 찾은 신호에서 출발 시각 정하기 (힐타임은 소리가 늦게 온 만큼 앞당겨요) */
+function applyStart() {
+  const a = V.auto; if (!a || a.startKind === 'hand' || a.sig.kind === 'none' || a.sig.kind === 'video') return;
+  const lag = HILL ? (HT.dist || 0) / SOUND * factor() : 0;
+  V.tS = a.sig.t - lag; V.hS = a.sig.kind === 'beep' ? '소리로 찾음' : '쾅 소리로 찾음';
 }
 
 // ---------- 분석하기 ----------
 $('goBtn').addEventListener('click', () => { if (V.busy) { V.stop = true; return; } analyze(); });
 async function analyze() {
-  if (stepNow() !== 'ready' || overLimit()) { drawGuide(); return; }
-  setDraw(null);
+  if (!V.url || overLimit()) { drawRange(); return; }
+  const f = factor();
   V.busy = true; V.stop = false; vid.pause();
-  V.tS = V.tE = null; V.curve = null; V.saved = false;
+  Object.assign(V, { tS: null, tE: null, hS: '', hE: '', saved: false, auto: null, crossings: null, pickI: -1 });
+  ['resBox', 'pickBox'].forEach(id => $(id).hidden = true);
   $('goBtn').textContent = '멈추기'; $('goBtn').disabled = false; $('prog').hidden = false; $('progFill').style.width = '0';
-  prepGrab();
-  const dt = step(), total = Math.max(2, Math.round((V.b - V.a) / dt));
-  const stride = Math.max(1, Math.ceil(total / COARSE)), n = Math.floor(total / stride) + 1;
-  const ts = [], vS = [], vE = [];
-  let ref = null, ok = false;
+  $('vidTip').textContent = '';
+  const P = (pct, msg) => { $('progFill').style.width = pct + '%'; if (msg) $('progText').textContent = msg; };
+  let msg = '';
   try {
-    for (let k = 0; k < n; k++) {
-      if (V.stop) throw new Error('멈췄어요.');
-      const f = await sample(V.a + k * stride * dt);
-      if (!ref) ref = f;
-      ts.push(f.t);
-      vS.push(ref.s ? M.diff(f.s, ref.s) : NaN);
-      vE.push(ref.e ? M.diff(f.e, ref.e) : NaN);
-      if (k % 5 === 0) { $('progFill').style.width = (k / n * 80).toFixed(1) + '%'; $('progText').textContent = `영상 훑어보는 중 ${k + 1}/${n}`; }
-    }
-    V.curve = { ts, vS, vE };
-    const refine = async (key, o) => {
-      if (o.i < 0) return null;
-      if (o.i === 0 || stride === 1) return ts[o.i];
-      // 넘기 바로 앞 장부터 한 장씩 다시 봐요
-      for (let t = ts[o.i - 1] + dt; t < ts[o.i] - dt / 2; t += dt) {
-        if (V.stop) throw new Error('멈췄어요.');
-        const f = await sample(t);
-        if (M.diff(f[key], ref[key]) > o.thr) return f.t;
-      }
-      return ts[o.i];
-    };
-    let from = 0;
-    if (V.noGate) { V.tS = V.manualS; V.hS = '직접 고름'; from = Math.max(0, ts.findIndex(t => t >= V.manualS)); }
-    else {
-      const oS = M.onset(vS);
-      $('progText').textContent = '출발 장면을 한 장씩 맞추는 중…'; $('progFill').style.width = '85%';
-      const t = await refine('s', oS);
-      if (t != null) { V.tS = t; V.hS = '자동'; from = oS.i; }
-      V.curve.thrS = oS.thr;
-    }
-    const oE = M.onset(vE, { from: T.endAfterStart ? from : 0 });
-    $('progText').textContent = '끝 장면을 한 장씩 맞추는 중…'; $('progFill').style.width = '93%';
-    const t = await refine('e', oE);
-    if (t != null) { V.tE = t; V.hE = '자동'; }
-    V.curve.thrE = oE.thr;
-    $('progFill').style.width = '100%';
-    const miss = [V.tS == null ? T.sName : '', V.tE == null ? T.eName : ''].filter(Boolean);
-    $('progText').textContent = miss.length
-      ? `${miss.join('·')} 네모에서 움직임을 못 찾았어요. 네모를 다시 그리거나, 결과 아래 고치기에서 장면을 직접 골라 주세요.`
-      : '다 됐어요.';
-    ok = true;
+    P(3, '출발 신호 소리 찾는 중…');
+    const sig = await findSignal(f);
+    if (V.stop) throw new Error('멈췄어요.');
+    V.auto = { sig, startKind: 'auto' };
+    prepGrab();
+    if (HILL) msg = await hillFind(f, sig, P);
+    else msg = await gateFind(f, sig, P);
+    P(100);
   } catch (e) {
-    $('progText').textContent = e.message || '분석하지 못했어요.';
+    msg = e.message || '분석하지 못했어요.';
+    if (!V.auto) V.auto = { sig: { kind: 'none' }, startKind: 'auto' };
   }
+  $('progText').textContent = msg;
   V.busy = false; V.stop = false; $('goBtn').textContent = '다시 분석하기';
-  drawGuide(); drawMarks();
-  if (ok && !$('resBox').hidden) $('resBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  if (V.tE != null) await seek(V.tE); else if (V.tS != null) await seek(V.tS);
-  drawOverlay();
-  if (resultOk()) autoSave();
+  drawSteps(); drawOverlay();
+  await showResult();
+}
+
+/** 정해진 구간을 훑고(coarse) 기준을 처음 넘은 곳 근처를 한 장씩 다시 봐요 */
+async function sweep(t0, t1, P, p0, p1, label) {
+  const dt = step(), total = Math.max(2, Math.round((t1 - t0) / dt));
+  const stride = Math.max(1, Math.ceil(total / COARSE)), n = Math.floor(total / stride) + 1;
+  const ts = [], frames = [];
+  for (let k = 0; k < n; k++) {
+    if (V.stop) throw new Error('멈췄어요.');
+    const c = await frameCells(t0 + k * stride * dt);
+    ts.push(c.t); frames.push(c);
+    if (k % 6 === 0) P(p0 + (p1 - p0) * k / n, `${label} ${Math.round(k / n * 100)}%`);
+  }
+  return { ts, frames, stride, dt };
+}
+async function refineAt(sw, i, ref, mask, thr) {
+  if (i <= 0 || sw.stride === 1) return sw.ts[Math.max(0, i)];
+  const sig = c => { const d = A.cellDiff(c.v, ref); return A.maskSignal([d], mask)[0]; };
+  for (let t = sw.ts[i - 1] + sw.dt; t < sw.ts[i] - sw.dt / 2; t += sw.dt) {
+    if (V.stop) throw new Error('멈췄어요.');
+    const c = await frameCells(t);
+    if (sig(c) > thr) return c.t;
+  }
+  return sw.ts[i];
+}
+
+async function gateFind(f, sig, P) {
+  // 신호 0.8초 전(가만히 있을 때)부터 2초 뒤까지 봐요
+  const has = sig.kind !== 'none';
+  const t0 = has ? Math.max(V.a, sig.t - 0.8 * f) : V.a, t1 = has ? Math.min(V.b, sig.t + 2.0 * f) : V.b;
+  const sw = await sweep(t0, t1, P, 8, 85, '라이더 움직임 찾는 중');
+  const ref = sw.frames[0].v, cols = sw.frames[0].cols, rows = sw.frames[0].rows;
+  const diffs = sw.frames.map(c => A.cellDiff(c.v, ref));
+  // 짧은 삐가 울리기 전까지를 가만히 있는 부분으로 봐요
+  let noiseN = has ? sw.ts.filter(t => t < sig.t - 0.45 * f).length : Math.round(sw.ts.length * 0.12);
+  noiseN = Math.max(3, Math.min(sw.ts.length - 3, noiseN));
+  const rg = A.riderGate(diffs, cols, rows, noiseN);
+  if (!rg) throw new Error('라이더가 움직인 곳을 찾지 못했어요. 라이더가 다 보이게, 휴대폰을 고정하고 찍은 영상인지 확인해 주세요.');
+  if (has) applyStart();
+  else {
+    // 소리가 없으면 화면 아래쪽(게이트)이 처음 움직인 곳을 출발로 봐요. 덜 정확해요
+    const oG = M.onset(rg.gate, { base: noiseN });
+    if (oG.i >= 0) { V.tS = await refineAt(sw, oG.i, ref, rg.low, oG.thr); V.hS = '화면으로 찾음'; V.auto.sig = { kind: 'video', t: V.tS }; }
+  }
+  const oR = M.onset(rg.rider, { base: noiseN });
+  P(90, '움직인 장면을 한 장씩 맞추는 중…');
+  if (oR.i >= 0) { V.tE = await refineAt(sw, oR.i, ref, rg.top, oR.thr); V.hE = '화면으로 찾음'; }
+  const miss = [];
+  if (V.tS == null) miss.push(`출발 신호를 찾지 못했어요 (${sig.why || '소리 없음'}).`);
+  if (V.tE == null) miss.push('라이더가 움직인 장면을 찾지 못했어요.');
+  if (miss.length) return miss.join(' ') + ' 결과 아래 고치기에서 장면을 직접 골라 주세요.';
+  return sig.kind === 'beep' ? '다 됐어요.' : sig.kind === 'slam' ? '삐 소리를 못 찾아서 게이트 쾅 소리로 맞췄어요.' : '소리가 없어서 화면만 보고 찾았어요. 덜 정확할 수 있어요.';
+}
+
+async function hillFind(f, sig, P) {
+  if (sig.kind === 'none') {
+    throw new Error(`${sig.why}. 소리를 켜고 찍은 영상만 힐 타임을 잴 수 있어요. 결과 아래 고치기에서 출발 장면을 직접 골라도 돼요.`);
+  }
+  applyStart();
+  const t0 = Math.max(V.a, sig.t), t1 = V.b;
+  if (t1 - t0 < 0.3 * f) throw new Error('출발 신호 뒤로 영상이 너무 짧아요. 결승선을 지날 때까지 찍은 영상인지 확인해 주세요.');
+  const sw = await sweep(t0, t1, P, 8, 80, '결승선 지나는 라이더 찾는 중');
+  const ref = sw.frames[0].v, cols = sw.frames[0].cols, rows = sw.frames[0].rows;
+  const mask = A.lineMask(cols, rows, S.line, 1, 0.12);
+  const sigv = A.maskSignal(sw.frames.map(c => A.cellDiff(c.v, ref)), mask);
+  const gap = Math.max(1, Math.round(0.08 * f / (sw.dt * sw.stride)));
+  const b = A.bursts(sigv, { base: Math.max(3, Math.min(8, Math.round(sigv.length * 0.05))), gap });
+  if (!b.list.length) throw new Error('결승선(분홍 선)을 지나는 라이더를 찾지 못했어요. 분홍 선이 결승선과 맞는지 보고, 아니면 영상에서 결승선을 톡 누른 뒤 다시 분석해요.');
+  const list = [];
+  for (let k = 0; k < b.list.length && k < 8; k++) {
+    P(82 + 16 * k / b.list.length, '결승선 지난 장면을 한 장씩 맞추는 중…');
+    const t = await refineAt(sw, b.list[k].i0, ref, mask, b.thr);
+    // 사진은 앞바퀴가 선을 넘고 조금 뒤 장면 (라이더 얼굴이 보이게)
+    await seek(t + 0.15 * f);
+    const cv = document.createElement('canvas'); lineOn(thumb(cv));
+    list.push({ t, cv });
+  }
+  V.crossings = list;
+  if (list.length === 1) { pickCrossing(0, true); return '다 됐어요.'; }
+  return `결승선을 지난 라이더가 ${list.length}명이에요. 아래 사진에서 잴 라이더를 눌러요.`;
+}
+function pickCrossing(i, quiet) {
+  V.pickI = i; V.tE = V.crossings[i].t; V.hE = '화면으로 찾음'; V.saved = false;
+  drawPick();
+  if (!quiet) showResult();
+}
+function drawPick() {
+  const L = V.crossings;
+  $('pickBox').hidden = !L || L.length < 2;
+  if (!L || L.length < 2) return;
+  $('pickNote').textContent = '결승선을 지난 순서대로예요. 잴 라이더 사진을 눌러요.';
+  const box = $('pick'); box.textContent = '';
+  L.forEach((c, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(i === V.pickI));
+    b.appendChild(c.cv);
+    const s = document.createElement('span'); s.textContent = `${i + 1}번째로 지남` + (V.tS != null ? ` · ${M.realSec(c.t - V.tS, factor()).toFixed(2)}초` : ''); b.appendChild(s);
+    b.onclick = () => { if (!V.busy) pickCrossing(i); };
+    box.appendChild(b);
+  });
+  if (V.pickI < 0) $('pickBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // ---------- 고치기 ----------
-$('markS').addEventListener('click', () => { if (!V.url || V.busy) return; V.tS = vid.currentTime; V.hS = '직접 고침'; V.saved = false; drawMarks(); if (resultOk()) autoSave(); });
-$('markE').addEventListener('click', () => { if (!V.url || V.busy) return; V.tE = vid.currentTime; V.hE = '직접 고침'; V.saved = false; drawMarks(); if (resultOk()) autoSave(); });
+$('markS').addEventListener('click', () => { if (!V.url || V.busy) return; V.tS = vid.currentTime; V.hS = '직접 고침'; if (V.auto) V.auto.startKind = 'hand'; V.saved = false; showResult(true); });
+$('markE').addEventListener('click', () => { if (!V.url || V.busy) return; V.tE = vid.currentTime; V.hE = '직접 고침'; V.saved = false; showResult(true); });
 $('seeS').addEventListener('click', () => { if (V.tS != null && !V.busy) { vid.pause(); seek(V.tS).then(drawOverlay); vid.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } });
 $('seeE').addEventListener('click', () => { if (V.tE != null && !V.busy) { vid.pause(); seek(V.tE).then(drawOverlay); vid.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } });
 
@@ -552,16 +607,29 @@ function result() {
   if (V.tS == null || V.tE == null) return null;
   const f = factor(), sec = M.realSec(V.tE - V.tS, f), prec = M.frameSec(V.fileFps, f);
   const r = { sec, prec, f, ok: true, foul: false, warn: '' };
-  if (TK === 'gate') {
+  if (!HILL) {
     if (sec < -T.foul) { r.foul = true; r.ok = false; }
-    else if (sec > 2) r.warn = '반응이 2초가 넘어요. 네모나 장면이 맞는지 확인해 주세요.';
+    else if (sec > 2) r.warn = '반응이 2초가 넘어요. 장면이 맞는지 사진을 확인해 주세요.';
   } else {
-    if (sec <= 0) { r.ok = false; r.warn = '끝 장면이 출발 장면보다 앞이에요. 고치기에서 다시 골라 주세요.'; }
-    else if (sec > LIMIT) r.warn = `${LIMIT}초가 넘어요. 장면이 맞는지 확인해 주세요.`;
+    if (sec <= 0) { r.ok = false; r.warn = '도착 장면이 출발 신호보다 앞이에요. 고치기에서 다시 골라 주세요.'; }
+    else if (sec > LIMIT) r.warn = `${LIMIT}초가 넘어요. 장면이 맞는지 사진을 확인해 주세요.`;
   }
   return r;
 }
 function resultOk() { const r = result(); return !!(r && r.ok); }
+async function showResult(fromFix) {
+  drawMarks();
+  const shown = !$('resBox').hidden;
+  // 사진 두 장 (출발 신호 때, 움직임·도착 때)
+  if (V.tS != null) { await seek(V.tS); lineOn(thumb($('thS'))); }
+  if (V.tE != null) { await seek(V.tE); lineOn(thumb($('thE'))); }
+  const back = V.tE != null ? V.tE : V.tS; if (back != null) { await seek(back); drawOverlay(); }
+  $('capS').textContent = V.tS == null ? '출발 신호를 못 찾았어요' : (HILL ? '출발 신호 (마지막 긴 삐) 때' : '마지막 긴 삐가 울린 때');
+  $('capE').textContent = V.tE == null ? (V.crossings && V.crossings.length > 1 ? '위에서 라이더를 골라요' : '못 찾았어요') : (HILL ? '앞바퀴가 결승선에 닿은 때' : '라이더가 움직이기 시작한 때');
+  drawPick();
+  if (!shown && !$('resBox').hidden) $('resBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (resultOk()) autoSave(); else drawSave();
+}
 function drawMarks() {
   const f = V.url ? factor() : 1;
   $('tS').textContent = V.tS == null ? '못 찾음' : (V.tS / f).toFixed(3) + '초';
@@ -569,69 +637,51 @@ function drawMarks() {
   $('hS').textContent = V.tS == null ? '' : `(${V.hS})`;
   $('hE').textContent = V.tE == null ? '' : `(${V.hE})`;
   $('seeS').disabled = V.tS == null; $('seeE').disabled = V.tE == null;
-  const r = result(), shown = !!V.curve || V.tS != null || V.tE != null;
+  const r = result(), shown = !!V.auto;
   $('resBox').hidden = !shown;
   if (!shown) return;
   const big = $('bigT'), lines = [];
   big.className = '';
-  if (!r) { big.textContent = '–'; $('fixBox').open = true; }
-  else if (r.foul) { big.className = 'foul'; big.textContent = '부정 출발'; lines.push(`게이트보다 ${Math.abs(r.sec).toFixed(2)}초 먼저 움직였어요.`); }
+  if (!r) { big.textContent = '–'; if (!(V.crossings && V.crossings.length > 1 && V.pickI < 0)) $('fixBox').open = true; }
+  else if (r.foul) { big.className = 'foul'; big.textContent = '부정 출발'; lines.push(`긴 삐보다 ${Math.abs(r.sec).toFixed(2)}초 먼저 움직였어요.`); }
   else if (!r.ok) big.textContent = '–';
   else big.textContent = r.sec.toFixed(2) + '초';
   $('resPrec').textContent = r ? `한 장 = 실제 ${r.prec.toFixed(3)}초` : '';
   if (r) {
-    lines.push(`${T.sName}: ${T.sEvent} (${V.hS})`, `${T.eName}: ${T.eEvent} (${V.hE})`);
-    if (TK === 'gate' && r.ok && r.sec < 0) lines.push(`게이트보다 ${Math.abs(r.sec).toFixed(2)}초 먼저 움직였지만, 부정 출발 기준(${T.foul.toFixed(2)}초) 안이라 기록으로 쳐요.`);
+    if (!HILL && r.ok && r.sec < 0) lines.push(`긴 삐보다 ${Math.abs(r.sec).toFixed(2)}초 먼저 움직였지만, 부정 출발 기준(${T.foul.toFixed(2)}초) 안이라 기록으로 쳐요.`);
+    if (HILL && V.hS !== '직접 고침' && HT.dist > 0) lines.push(`게이트까지 ${HT.dist}m라 소리가 늦게 온 ${(HT.dist / SOUND).toFixed(2)}초를 앞당겼어요.`);
+    if (HILL && !(HT.dist > 0)) lines.push('영상 정보에서 게이트까지 거리를 넣으면 소리가 늦게 오는 만큼 맞춰요.');
     if (r.warn) lines.push(r.warn);
-    lines.push(`${capFps()}fps 슬로모션, ×${r.f} 배율로 계산했어요. 배율은 아래 영상 정보에서 바꿀 수 있어요.`);
+    lines.push('사진 두 장이 맞는지 보고, 틀리면 아래 고치기에서 고쳐요.');
   }
   $('resLines').innerHTML = lines.map(l => `<li>${esc(l)}</li>`).join('');
-  drawChart(); drawSave();
+  drawSave();
 }
 function drawSave(msg, cls) {
   const note = $('saveNote'), r = result();
   if (msg) { note.textContent = msg; note.className = cls || ''; return; }
   if (V.saving) return;
   note.className = '';
-  if (!r) note.textContent = '';
+  if (!r) note.textContent = V.crossings && V.crossings.length > 1 && V.pickI < 0 ? '잴 라이더를 고르면 바로 보드에 저장해요.' : '';
   else if (r.foul) note.textContent = '부정 출발은 보드에 저장하지 않아요.';
   else if (!r.ok) note.textContent = '';
   else if (!cur) note.textContent = '위에서 누구 영상인지 고르면 바로 보드에 저장해요.';
   else if (cur === '-') note.textContent = '연습이라 보드에 저장하지 않아요.';
   else if (!DS.configured) note.textContent = '기록장 연결 전이라 저장하지 않았어요.';
-  else if (V.saved) { note.textContent = `${cur} 기록으로 보드에 저장했어요`; note.className = 'ok'; }
-}
-function drawChart() {
-  const c = V.curve, cv = $('chart');
-  cv.hidden = !c; if (!c) return;
-  const d = window.devicePixelRatio || 1, W = cv.getBoundingClientRect().width || 300, H = 120;
-  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
-  const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
-  const t0 = c.ts[0], t1 = c.ts[c.ts.length - 1] || t0 + 1;
-  const X = t => (t - t0) / (t1 - t0 || 1) * (W - 8) + 4;
-  const line = (v, col, thr) => {
-    const fin = v.filter(Number.isFinite); if (!fin.length) return;
-    const mx = Math.max(...fin, thr || 0) || 1, Y = y => H - 6 - y / mx * (H - 16);
-    x.strokeStyle = col; x.lineWidth = 2; x.beginPath();
-    v.forEach((y, i) => { if (!Number.isFinite(y)) return; i ? x.lineTo(X(c.ts[i]), Y(y)) : x.moveTo(X(c.ts[i]), Y(y)); });
-    x.stroke();
-    if (thr) { x.setLineDash([4, 4]); x.globalAlpha = .6; x.beginPath(); x.moveTo(0, Y(thr)); x.lineTo(W, Y(thr)); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; }
-  };
-  line(c.vS, '#ff3d9a', c.thrS); line(c.vE, '#40d9ff', c.thrE);
-  const mark = (t, col) => { if (t == null || t < t0 || t > t1) return; x.fillStyle = col; x.fillRect(X(t) - 1.5, 0, 3, H); };
-  mark(V.tS, '#ff3d9a'); mark(V.tE, '#40d9ff');
+  else if (V.saved) { note.textContent = `${cur} 기록을 보드에 저장했어요`; note.className = 'ok'; }
 }
 
 // ---------- 라이더와 저장 ----------
 let riderList = [], cur = DS.rider() || '';
 function drawRiders() {
   const box = $('riders');
-  if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; return; }
-  if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
+  if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; drawSteps(); return; }
+  if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; drawSteps(); return; }
   const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
   box.innerHTML = riderList.map(r => chip(r)).join('') + chip('-', '연습 (저장 안 함)') + '<button type="button" class="small" id="newRider">+ 새 이니셜</button>';
   $('newRider').onclick = addRider;
-  $('riderNote').textContent = cur && cur !== '-' ? `분석하면 ${cur} 기록으로 저장해요` : (cur === '-' ? '저장 안 해요' : '이니셜을 골라 주세요');
+  $('riderNote').textContent = cur && cur !== '-' ? `${cur} 기록으로 보드에 저장해요` : (cur === '-' ? '연습이라 저장하지 않아요' : '이니셜을 골라 주세요');
+  drawSteps();
 }
 $('riders').addEventListener('click', e => {
   const b = e.target.closest('button[data-r]'); if (!b) return;
@@ -653,11 +703,12 @@ async function addRider() {
   await loadRiders(); V.saved = false; drawSave();
   if (resultOk()) autoSave();
 }
-/** 분석이 끝나거나 고칠 때마다 저장해요. 같은 영상은 같은 줄을 고쳐 써요. */
+/** 분석이 끝나거나 고칠 때마다 저장해요. 같은 영상은 보드의 같은 줄을 고쳐 써요 */
 async function autoSave() {
   const r = result();
+  if (V.saving) { V.saveAgain = true; return; }
   if (!r || !r.ok || !cur || cur === '-' || !DS.configured) { drawSave(); return; }
-  const how = V.hS === '자동' && V.hE === '자동' ? '자동' : '손으로 고침';
+  const how = /직접/.test(V.hS + V.hE) ? '손으로 고침' : '자동';
   const vals = { [T.field]: Math.round(r.sec * 100) / 100, '측정': `영상 ${capFps()}fps ×${r.f} · ${how} · 한 장 ${r.prec.toFixed(3)}초` };
   const again = V.everSaved;
   V.saving = true; drawSave('보드에 저장하는 중…');
@@ -666,9 +717,11 @@ async function autoSave() {
   DS.setRider(keep);
   try { await pr; V.saved = true; V.everSaved = true; V.saving = false; drawSave(`${cur} 기록 ${vals[T.field].toFixed(2)}초를 보드에 ${again ? '고쳐 ' : ''}저장했어요`, 'ok'); }
   catch (e) { V.saving = false; drawSave(e.message + ' (다시 분석하거나 고치면 또 저장해 봐요)', 'err'); }
+  if (V.saveAgain) { V.saveAgain = false; V.saved = false; autoSave(); }
 }
 
 loadRiders();
+drawSteps();
 </script>
 </body>
 </html>
