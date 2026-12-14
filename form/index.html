@@ -56,6 +56,8 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 .lv{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
 .lv.good{background:#5be37d;color:#000}.lv.ok{background:#ff3d9a;color:#000}.lv.fix{background:#ff520d;color:#000}.lv.na{background:#333;color:#aaa}
 #gradeScore b{font:800 22px "Barlow Condensed",sans-serif;color:var(--acc)}
+#fitTitle{margin:2px 0 6px;font:400 20px/1.3 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+#fitLines{margin:4px 0 0;padding-left:18px;font-size:14px}
 #gradeRules{font-size:13px;color:var(--dim);padding-left:18px}
 .priv{font-size:13px;color:var(--dim);margin:0}
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -168,6 +170,11 @@ details table{margin-top:6px}
     <label>느리게 저장된 배율<br><select id="factor"><option value="auto">자동</option><option value="1">×1 (보통 속도)</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
    </div>
    <p class="note" id="factorNote"></p>
+   <div class="row">
+    <label>크랭크 길이 <small>(mm, 있으면)</small><br><input type="number" id="crankMm" inputmode="decimal" min="80" max="200" step="2.5" placeholder="예: 140"></label>
+    <label>키 <small>(cm, 있으면)</small><br><input type="number" id="heightCm" inputmode="decimal" min="80" max="220" placeholder="예: 130"></label>
+   </div>
+   <p class="note">크랭크 길이와 키를 넣으면 다리 길이를 mm로 바꿔서, 맞는 크랭크 길이도 알려 줘요. 이니셜마다 이 기기에 기억해요.</p>
    <label>그때 대세 미터 케이던스 <small>(있으면, 배율을 맞춰요)</small><br><input type="number" id="meterRpm" inputmode="decimal" min="20" max="300" placeholder="rpm"></label>
    <label>찾는 정밀도<br><select id="quality"><option value="lite">빠르게</option><option value="full" selected>보통</option><option value="heavy">정밀 (오래 걸려요)</option></select></label>
   </div>
@@ -202,6 +209,13 @@ details table{margin-top:6px}
     <ul id="gradeRules"></ul>
     <p class="note">팀이 같이 쓰려고 처음 세운 기준이에요. 정답이 정해진 각도는 없어서, 힘이 새는 움직임(흔들림)과 매번 같은 동작인지를 먼저 봐요. 팀 영상을 모아 보며 숫자를 맞춰 갈게요. 점수는 좋아요 100, 보통이에요 65, 고쳐 봐요 30을 항목 몫만큼 섞은 거예요. 잴 수 없었던 항목은 빼고 계산해요.</p>
    </details>
+  </div>
+
+  <div class="box" id="fitBox" hidden>
+   <h2>크랭크 길이 맞나요?</h2>
+   <h3 id="fitTitle"></h3>
+   <ul id="fitLines"></ul>
+   <p class="note">크랭크가 키에 비해 길면 12시에서 다리가 많이 접히고, 그걸 넘기려고 골반과 상체가 들썩여요. 그래서 크랭크와 다리 길이 비율과 이 신호들을 같이 봐요. 처음 세운 기준(다리 길이의 18~23%가 잘 맞음, 25% 넘으면 긺)이라 팀 영상으로 맞춰 가요. 영상으로 잰 비율은 카메라 각도에 따라 1~2%쯤 틀릴 수 있어요. 크랭크 가운데를 직접 찍으면 더 정확해요.</p>
   </div>
 
   <div class="box" id="poseBox" hidden>
@@ -345,6 +359,14 @@ function updateInfo() {
   if (V.res && id !== 'quality') rerun();
 }));
 $('meterRpm').addEventListener('change', () => { if (V.res) rerun(); });
+// 크랭크 길이·키는 이니셜마다 이 기기에 기억해요
+const K_BODY = 'daese_form_body';
+function bodyLoad() { const b = load(K_BODY, {})[cur] || {}; $('crankMm').value = b.c || ''; $('heightCm').value = b.h || ''; }
+function bodySave() {
+  if (!cur || cur === '-') return;
+  const all = load(K_BODY, {}); all[cur] = { c: +$('crankMm').value || 0, h: +$('heightCm').value || 0 }; store(K_BODY, all);
+}
+['crankMm', 'heightCm'].forEach(id => $(id).addEventListener('change', () => { bodySave(); if (V.res) { rerun(); } }));
 
 // ---------- 돌려 보기 ----------
 const step = () => 1 / (V.fileFps || 30);
@@ -516,7 +538,7 @@ function endRun() { V.busy = false; V.stop = false; $('goBtn').textContent = '�
 function rerun() {
   if (!V.frames.length) return;
   let f = factor();
-  const res = F.analyze(V.frames, { W: vid.videoWidth, H: vid.videoHeight, factor: f, bb: V.bb });
+  const res = F.analyze(V.frames, { W: vid.videoWidth, H: vid.videoHeight, factor: f, bb: V.bb, crankMm: +$('crankMm').value || 0, heightCm: +$('heightCm').value || 0 });
   const meter = +$('meterRpm').value;
   if (res.rpm && meter >= 20) { const ff = meter / res.rpm * f; res.factorFromMeter = ff; f = ff; res.rpm = meter; }
   res.factorUsed = f;
@@ -529,9 +551,9 @@ function rerun() {
 // ---------- 결과 보여 주기 ----------
 const LEVEL = { high: '높음', mid: '보통', low: '낮음' };
 function showResults(r) {
-  ['verdict', 'gradeBox', 'poseBox', 'whyBox'].forEach(id => $(id).hidden = !r);
+  ['verdict', 'gradeBox', 'fitBox', 'poseBox', 'whyBox'].forEach(id => $(id).hidden = !r);
   if (!r) return;
-  if (!r.ok) { $('gradeBox').hidden = true; $('verdict').hidden = false; $('vTitle').textContent = '분석하지 못했어요'; $('vLines').innerHTML = `<li>${esc(r.why)}</li>`; $('relBadge').innerHTML = ''; $('clockWrap').hidden = true; $('poseBox').hidden = true; return; }
+  if (!r.ok) { $('gradeBox').hidden = true; $('fitBox').hidden = true; $('verdict').hidden = false; $('vTitle').textContent = '분석하지 못했어요'; $('vLines').innerHTML = `<li>${esc(r.why)}</li>`; $('relBadge').innerHTML = ''; $('clockWrap').hidden = true; $('poseBox').hidden = true; return; }
   const rel = r.reliability;
   $('relBadge').innerHTML = `<span class="badge ${rel.level}">믿을 만한 정도 ${LEVEL[rel.level]} ${Math.round(rel.phase * 100)}%</span>`;
   $('vTitle').textContent = r.verdict.title;
@@ -541,7 +563,7 @@ function showResults(r) {
   $('vLines').innerHTML = lines.map(l => `<li>${l.includes('<b>') ? l : esc(l)}</li>`).join('');
   $('clockWrap').hidden = !r.profile;
   if (r.profile) drawClock(r);
-  drawGrade(r);
+  drawGrade(r); drawFit(r);
   // 자세
   const p = r.pose, REF = F.REF, row = (name, v, ref, note) => {
     const val = Number.isFinite(v) ? Math.round(v) + '°' : '–';
@@ -573,6 +595,21 @@ const GTXT = {
   ankle: ['한 바퀴에 발목이 움직이는 폭이에요. 너무 적으면 6시에서 긁는 힘이 약하고, 너무 많으면 힘이 발목에서 새요.', '6시 근처에서 신발 바닥의 진흙을 긁어내듯 뒤로 당겨 봐요.']
 };
 function fmtStd(c) { return c.low ? `${c.good}${c.unit} 아래 좋아요, ${c.ok}${c.unit} 아래 보통이에요` : `${c.good[0]}~${c.good[1]}${c.unit} 좋아요, ${c.ok[0]}~${c.ok[1]}${c.unit} 보통이에요`; }
+function drawFit(r) {
+  const f = r.fit;
+  if (!f) { $('fitBox').hidden = true; return; }
+  $('fitTitle').textContent = f.title;
+  const L = [];
+  if (Number.isFinite(f.ratioV)) L.push(`영상으로 잰 크랭크 길이: 다리 길이(엉덩이 관절~발목)의 <b>${f.ratioV.toFixed(1)}%</b>${f.fromBB ? ' (크랭크 가운데 직접 찍음)' : ''}`);
+  if (Number.isFinite(f.ratioH)) L.push(`키 ${f.heightCm}cm, 크랭크 ${f.crankMm}mm로 어림한 비율: <b>${f.ratioH.toFixed(1)}%</b>`);
+  if (Number.isFinite(f.legMm)) L.push(`다리 길이는 약 ${Math.round(f.legMm / 10)}cm예요${Number.isFinite(f.ratioV) && f.crankMm > 0 ? ' (영상 속 크랭크 길이로 잼)' : ' (키로 어림)'}.`);
+  if (f.suggest) L.push(`이 다리에 맞는 크랭크는 약 <b>${f.suggest[0]}~${f.suggest[1]}mm</b>예요.`);
+  else if (!(f.crankMm > 0)) L.push('크랭크 길이와 키를 넣으면 맞는 크랭크 길이(mm)도 알려 줘요.');
+  f.signs.forEach(s => L.push(esc(s.text)));
+  if (!f.signs.length && Number.isFinite(f.ratio)) L.push('12시 무릎 굽힘, 골반·상체 들썩임 모두 괜찮아요.');
+  $('fitLines').innerHTML = L.map(l => `<li>${l}</li>`).join('');
+}
+
 function drawGrade(r) {
   const g = r.grade;
   if (!g) { $('gradeBox').hidden = true; return; }
@@ -639,8 +676,8 @@ $('riders').addEventListener('click', e => {
   const b = e.target.closest('button[data-r]'); if (!b) return;
   cur = b.dataset.r;
   if (cur !== '-') DS.setRider(cur);
-  drawRiders();
-  if (V.res) saveResult();
+  drawRiders(); bodyLoad();
+  if (V.res) rerun(); // 선수가 바뀌면 크랭크·키도 바뀌어요
 });
 async function loadRiders() {
   if (!DS.configured || !DS.code()) { drawRiders(); return; }
@@ -652,8 +689,8 @@ async function addRider() {
   const before = DS.rider();
   const r = await DS.pick({ title: '누구 영상이에요?', note: '팀 코드는 이 기기에서 한 번만 넣으면 돼요. 기록은 이니셜로만 저장돼요.' });
   if (r) cur = r; else if (before) DS.setRider(before);
-  await loadRiders();
-  if (V.res) saveResult();
+  await loadRiders(); bodyLoad();
+  if (V.res) rerun();
 }
 
 const r1 = v => Number.isFinite(v) ? Math.round(v * 10) / 10 : undefined;
@@ -672,6 +709,8 @@ async function saveResult() {
     '믿을 만한 정도(%)': r0(r.reliability.phase * 100), '분석 바퀴': r1(r.revs),
     '대세 점수': r.grade ? r0(r.grade.score) : undefined,
     '골반 흔들림(%)': r.sway ? r1(r.sway.hip) : undefined, '상체 흔들림(%)': r.sway ? r1(r.sway.sh) : undefined,
+    '크랭크/다리(%)': r.fit ? r1(r.fit.ratio) : undefined,
+    '크랭크 길이(mm)': +$('crankMm').value || undefined, '키(cm)': +$('heightCm').value || undefined,
     '판정': r.verdict.title,
     '측정': `${capFps()}fps ×${Math.round(r.factorUsed * 10) / 10} · ${QNAME[$('quality').value]}${V.bb ? ' · BB 찍음' : ''}`
   };
@@ -691,6 +730,7 @@ async function saveResult() {
   $('fpsTable').innerHTML = `<tr><th></th>${cads.map(c => `<th>${c}rpm</th>`).join('')}</tr>` + fpss.map(f => `<tr><th>초당 ${f}장</th>${cads.map(c => `<td>${cell(f, c)}</td>`).join('')}</tr>`).join('');
 })();
 
+bodyLoad();
 loadRiders();
 </script>
 </body>
