@@ -6,7 +6,7 @@
   // ▼ 구글 시트에서 [배포] 후 받은 웹 앱 주소 (https://script.google.com/macros/s/…/exec)
   const API = 'https://script.google.com/macros/s/AKfycbxF9KP80PyLSl6dAAreB_DLxTww6Ii69cRc0ONbJqyuuAfegeVQ815-H5767rNiuWK6Dg/exec';
 
-  const K_RIDER = 'daese_rider', K_CODE = 'daese_code';
+  const K_RIDER = 'daese_rider', K_CODE = 'daese_code', K_ADMIN = 'daese_admin';
   const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +15,10 @@
     code: '팀 코드가 맞지 않아요.',
     setup: '기록장 스크립트에 팀 코드가 아직 안 들어갔어요.',
     net: '기록장에 연결하지 못했어요. 인터넷을 확인해 주세요.',
-    noapi: '기록장 주소가 아직 연결되지 않았어요.'
+    noapi: '기록장 주소가 아직 연결되지 않았어요.',
+    admin: '관리자 코드가 맞지 않아요.',
+    adminSetup: '기록장 스크립트에 관리자 코드가 아직 안 들어갔어요.',
+    adminSame: '관리자 코드가 팀 코드와 같아요. 기록장 스크립트에서 다르게 바꿔 주세요.'
   };
   const fail = (e, msg) => { const x = new Error(msg || ERR[e] || '기록장에서 오류가 났어요.'); x.kind = e; return x; };
 
@@ -54,6 +57,13 @@
       const body = JSON.stringify({ code: get(K_CODE), action: 'save', app, rider: get(K_RIDER), id, at: new Date().toISOString(), values });
       try { return navigator.sendBeacon(API, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e) { return false; }
     },
+    /** 관리자 (지우기). 관리자 코드는 이 기기에만 저장돼요. */
+    admin: () => get(K_ADMIN),
+    setAdmin: c => set(K_ADMIN, c),
+    checkAdmin: c => call({ action: 'admin', admin: c }, true),
+    del: (app, id) => call({ action: 'delete', app, id, admin: get(K_ADMIN) }, true),
+    delRider: r => call({ action: 'deleteRider', rider: r, admin: get(K_ADMIN) }, true),
+    adminLogin,
     pick,
     toast
   };
@@ -98,6 +108,37 @@
     }
     document.body.appendChild(toastEl);
     if (!action) toastTimer = setTimeout(() => { if (toastEl) { toastEl.remove(); toastEl = null; } }, 3500);
+  }
+
+  /** 관리자 코드 넣는 창. 맞으면 true, 닫으면 false. */
+  function adminLogin() {
+    style();
+    return new Promise(resolve => {
+      const back = document.createElement('div'); back.className = 'ds-back';
+      back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsAT">
+  <h2 id="dsAT">관리자 모드</h2>
+  <p>관리자 코드를 넣으면 이 기기에서 기록을 지울 수 있어요. 팀 코드와는 다른 코드예요.</p>
+  <label>관리자 코드<input class="ds-code" id="dsAdmin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <p class="ds-err" id="dsAErr"></p>
+  <div class="ds-row"><button id="dsACancel">닫기</button><button class="ds-go" id="dsAOk">확인</button></div>
+</div>`;
+      document.body.appendChild(back);
+      const q = id => back.querySelector('#' + id);
+      const input = q('dsAdmin'), err = q('dsAErr'), ok = q('dsAOk');
+      const close = v => { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = e => { if (e.key === 'Escape') close(false); if (e.key === 'Enter' && document.activeElement === input) ok.click(); };
+      document.addEventListener('keydown', onKey);
+      q('dsACancel').onclick = () => close(false);
+      back.addEventListener('click', e => { if (e.target === back) close(false); });
+      ok.onclick = async () => {
+        const c = input.value.trim();
+        if (!c) { err.textContent = '관리자 코드를 넣어 주세요.'; input.focus(); return; }
+        ok.disabled = true; err.textContent = '확인하는 중…';
+        try { await D.checkAdmin(c); set(K_ADMIN, c); close(true); }
+        catch (e) { err.textContent = e.message; ok.disabled = false; input.select(); }
+      };
+      input.focus();
+    });
   }
 
   /**
