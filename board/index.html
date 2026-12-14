@@ -29,6 +29,8 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 #msg[hidden],#demoNote[hidden]{display:none}
 #msg p{margin:6px 0}
 #msg .bad{color:#ffb08a}
+.raceNote{margin:10px 0 0;color:var(--dim);font-size:13px;line-height:1.5}
+.raceNote[hidden]{display:none}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
 .tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
@@ -101,6 +103,7 @@ header{padding-left:8px}
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요. 기록장을 연결하면 팀 기록이 나와요.</div>
  <div id="board" hidden>
   <div class="tabs" id="tabs" role="tablist" aria-label="도구"></div>
+  <p id="raceNote" class="raceNote" hidden></p>
   <div class="card" style="margin-top:10px">
    <div class="chips" id="riders" aria-label="선수"></div>
    <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
@@ -136,17 +139,37 @@ const META = {
   '미터': { label: '대세 미터', main: '평균 파워(W)', low: [] },
   '힐타임': { label: '대세 힐타임', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
-  '폼': { label: '대세 폼', main: '페달 고르기(%)', low: [] }
+  '폼': { label: '대세 폼', main: '페달 고르기(%)', low: [] },
+  '대회': { label: '대회', main: '순위(위)', low: ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)', '순위(위)'] }
 };
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
 
 const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best' };
+
+// ---------- 대회 기록 (연맹 경기실적에서 가져와 races.json에 넣어 둔 것. 기록장과 따로예요) ----------
+const RACE = '대회';
+const isRace = () => V.app === RACE;
+const W = () => isRace() ? '대회' : '훈련';
+const rides = n => isRace() ? `대회 ${n}번` : `${n}번 탐`;
+let races = null;
+async function loadRaces() {
+  if (races) return races;
+  try {
+    const res = await fetch('races.json', { cache: 'no-cache' });
+    const j = await res.json();
+    races = { name: RACE, updated: j.updated, headers: ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)],
+      rows: j.rows.map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) };
+  } catch (e) { races = { name: RACE, headers: [], rows: [] }; }
+  return races;
+}
+const withRaces = apps => (!V.demo && races && races.rows.length) ? apps.filter(a => a.name !== RACE).concat([races]) : apps;
 
 // ---------- 불러오기 ----------
 function message(html) { $('msg').innerHTML = html; $('msg').hidden = !html; }
 async function load() {
   meLabel();
   if (V.demo) return;
+  await loadRaces();
   if (!D.configured) {
     message('<p><b>대세 기록장이 아직 연결되지 않았어요.</b></p><p>구글 시트에 스크립트를 배포하고 받은 주소를 <code>daese.js</code> 맨 위 API에 넣으면 팀 기록이 여기에 나와요.</p><p><button class="go" id="demoBtn">예시 데이터로 둘러보기</button></p>');
     $('demoBtn').onclick = () => { V.demo = true; message(''); $('demoNote').hidden = false; useApps(demoData()); };
@@ -172,7 +195,7 @@ async function load() {
 }
 
 function useApps(apps) {
-  V.apps = apps.map(a => {
+  V.apps = withRaces(apps).map(a => {
     const recs = a.rows.map(r => {
       const o = { at: new Date(r[0]), rider: String(r[1] || ''), id: r[2], v: {} };
       a.headers.forEach((h, i) => { if (i > 2) o.v[h] = r[i]; });
@@ -196,13 +219,13 @@ const app = () => V.apps.find(a => a.name === V.app);
 const fmt = (k, v) => {
   if (v === '' || v == null) return '–';
   if (typeof v !== 'number') return String(v);
-  const d = /\(초\)/.test(k) ? 2 : /km|kJ|분\)/.test(k) ? (/거리/.test(k) ? 2 : 1) : 0;
+  const d = /\(초\)/.test(k) ? (isRace() ? 3 : 2) : /km|kJ|분\)/.test(k) ? (/거리/.test(k) ? 2 : 1) : 0;
   return v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
 };
 const unit = k => (k.match(/\(([^)]+)\)\s*$/) || [])[1] || '';
 const bare = k => k.replace(/\s*\([^)]+\)\s*$/, '');
-const day = d => `${d.getMonth() + 1}/${d.getDate()}`;
-const when = d => `${day(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const day = d => isRace() ? `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}.${d.getDate()}` : `${d.getMonth() + 1}/${d.getDate()}`;
+const when = d => isRace() ? `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` : `${day(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const better = (k, a, b) => lowBetter(V.app, k) ? a < b : a > b;
 // 훈련한 날 단위로 묶기: 하루에 여러 번 타도 그날 가장 좋은 기록 하나가 그날의 기록이에요.
 const pad = n => String(n).padStart(2, '0');
@@ -238,6 +261,8 @@ function bestOf(recs, k) { let b = null; for (const o of recs) { const v = o.v[k
 
 function drawAll() {
   const A = app();
+  $('raceNote').hidden = !isRace();
+  if (isRace()) $('raceNote').textContent = `대한자전거연맹 BMX 대회 경기실적에서 가져온 2025년부터의 대회 기록이에요 (${races.updated} 기준). 표에 모토 1·2·3, 준결승, 결승 기록이 차례로 나와요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요. 대회마다 코스가 달라서 기록은 같은 대회끼리 비교해요. 예선·준결승에서 끝난 경기는 순위 없이 비고에 적었어요.`;
   $('tabs').innerHTML = V.apps.map(a => `<button role="tab" data-app="${esc(a.name)}" aria-selected="${a.name === V.app}">${esc((META[a.name] || {}).label || a.name)}</button>`).join('');
   const riders = [...new Set(A.recs.map(o => o.rider))].sort();
   if (V.rider && !riders.includes(V.rider)) V.rider = '';
@@ -286,7 +311,7 @@ function drawRanking(A, k, recs, low) {
     cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, 22, y + rowH / 2);
-    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)} 기록 · 모두 ${A.recs.filter(r => r.rider === o.rider).length}번 탐` });
+    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
   });
   $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${ACC}"></i>팀원</span>` : '';
 }
@@ -302,14 +327,14 @@ function drawGrowth(A, k, recs, low) {
     list.push({ r, f, l, c, n: ss.length, score: low ? -c.d : c.d });
   }
   list.sort((a, b) => b.score - a.score);
-  $('chartTitle').textContent = `처음 훈련한 날보다 늘어난 ${bare(k)}`;
+  $('chartTitle').textContent = `처음 ${W()}보다 ${isRace() ? '좋아진' : '늘어난'} ${bare(k)}`;
   const rowH = 34, gap = 8;
   $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
   marks = [];
   if (!list.length) {
     cx.fillStyle = DIM; cx.font = '400 14px "Noto Sans KR",sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    cx.fillText('두 번 넘게 훈련한 선수가 생기면 보여요', w / 2, 60);
+    cx.fillText(isRace() ? '대회에 두 번 넘게 나간 선수가 생기면 보여요' : '두 번 넘게 훈련한 선수가 생기면 보여요', w / 2, 60);
     $('legend').innerHTML = ''; return;
   }
   const mine = D.rider(), left = 62, right = 150, max = Math.max(...list.map(o => Math.abs(o.c.d))) || 1;
@@ -323,7 +348,7 @@ function drawGrowth(A, k, recs, low) {
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, 22, y + rowH / 2);
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y,
-      html: `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · 훈련 ${o.n}번` });
+      html: `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · ${W()} ${o.n}번` });
   });
   $('legend').innerHTML = `<span><i style="background:${ACC}"></i>좋아짐</span><span><i style="background:#4a4a4a"></i>아직 처음보다 낮음</span>` + (mine ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span>` : '');
 }
@@ -332,7 +357,7 @@ function drawGrowth(A, k, recs, low) {
 function drawTrend(A, k, recs, low) {
   $('chartWrap').style.height = '';
   const ss = sessions(recs, k);
-  $('chartTitle').textContent = `${V.rider}의 훈련일별 ${bare(k)}${low ? ' (작을수록 좋아요)' : ''}`;
+  $('chartTitle').textContent = `${V.rider}의 ${W()}별 ${bare(k)}${low ? ' (작을수록 좋아요)' : ''}`;
   const [w, h] = fit(); cx.clearRect(0, 0, w, h);
   marks = [];
   if (!ss.length) { $('legend').innerHTML = ''; return; }
@@ -360,7 +385,7 @@ function drawTrend(A, k, recs, low) {
     cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4.5, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : ACC; cx.fill();
     cx.lineWidth = 2; cx.strokeStyle = SURF; cx.stroke();
     const c = i ? change(k, s.best.v[k], ss[i - 1].best.v[k]) : null;
-    marks.push({ px: x, py: y, tx: x, ty: y, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)} · ${s.n}번 탐${c ? ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
+    marks.push({ px: x, py: y, tx: x, ty: y, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)}${isRace() ? ' ' + esc(s.best.v['대회'] || '') + ' · ' + esc(s.best.v['종목'] || '') : ' · ' + rides(s.n)}${c ? ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
   });
   // 이름표: 최고 기록, 그리고 마지막 날의 지난번 대비
   const label = (i, text) => {
@@ -372,7 +397,7 @@ function drawTrend(A, k, recs, low) {
   const bi = ss.indexOf(best), li = ss.length - 1;
   label(bi, '최고 ' + fmt(k, best.best.v[k]));
   if (li !== bi && li > 0) { const c = change(k, ss[li].best.v[k], ss[li - 1].best.v[k]); cx.fillStyle = c.good ? ACC : DIM; label(li, changeText(k, c)); }
-  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>훈련한 날의 최고 기록</span><span><i style="background:${INK};border-radius:50%"></i>지금까지 최고</span>`;
+  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>${isRace() ? '대회마다 기록' : '훈련한 날의 최고 기록'}</span><span><i style="background:${INK};border-radius:50%"></i>지금까지 최고</span>`;
 }
 
 // 마우스·손가락 위치에 가까운 기록 보여 주기
@@ -409,8 +434,8 @@ function drawStats() {
     $('statTitle').textContent = `팀 전체 · ${bare(k)}`;
     $('stats').innerHTML = [
       tile('팀 최고 기록', val(teamBest.v[k]), `${esc(teamBest.rider)} · ${day(teamBest.at)}`),
-      tile('훈련한 날', days.length + '<small>일</small>', `처음 ${day(days[0].at)} · 마지막 ${day(last.at)}`),
-      tile('선수', riders.size + '<small>명</small>', `마지막 훈련 ${lastRiders}명 참여`),
+      tile(isRace() ? '나간 대회' : '훈련한 날', days.length + (isRace() ? '<small>날</small>' : '<small>일</small>'), `처음 ${day(days[0].at)} · 마지막 ${day(last.at)}`),
+      tile('선수', riders.size + '<small>명</small>', `마지막 ${W()} ${lastRiders}명 참여`),
       tile('모든 기록', all.length + '<small>번</small>', '')
     ].join('');
     $('statCard').hidden = false; return;
@@ -427,11 +452,11 @@ function drawStats() {
   const cls = c => !c || c.same ? '' : c.good ? 'up' : 'down';
   $('statTitle').textContent = `${V.rider} · ${bare(k)}`;
   $('stats').innerHTML = [
-    tile('최근 훈련', val(last.best.v[k]), `${day(last.at)} · ${last.n}번 탐`),
-    tile('지난번보다', esc(changeText(k, cPrev, true)), prev ? `${day(prev.at)} ${esc(fmt(k, prev.best.v[k]))} ${esc(unit(k))}` : '훈련 두 번째부터 나와요', cls(cPrev)),
-    tile('처음보다', esc(changeText(k, cFirst, true)), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : '훈련 두 번째부터 나와요', cls(cFirst)),
+    tile('최근 ' + W(), val(last.best.v[k]), `${day(last.at)} · ${isRace() ? esc(last.best.v['대회'] || '') : rides(last.n)}`),
+    tile('지난번보다', esc(changeText(k, cPrev, true)), prev ? `${day(prev.at)} ${esc(fmt(k, prev.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cPrev)),
+    tile('처음보다', esc(changeText(k, cFirst, true)), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cFirst)),
     tile('최고 기록', val(best.v[k]), day(best.at)),
-    tile('평균', val(Math.round(avg * 10) / 10), `훈련한 날 ${ss.length}일 기준`),
+    tile('평균', val(Math.round(avg * 10) / 10), isRace() ? `대회 ${ss.length}번 기준` : `훈련한 날 ${ss.length}일 기준`),
     tile('팀 순위', rank + '<small>위</small>', `팀 최고 ${esc(fmt(k, teamBest.v[k]))} ${esc(unit(k))} (${esc(teamBest.rider)})`)
   ].join('');
   $('statCard').hidden = false;
@@ -446,12 +471,12 @@ function drawDays() {
   if (V.rider) {
     const ss = sessions(all.filter(o => o.rider === V.rider), k);
     if (!ss.length) { $('dayCard').hidden = true; return; }
-    $('dayTitle').textContent = `${V.rider}의 훈련일별 ${bare(k)}`;
-    const rows = ss.map((s, i) => `<tr><td>${dayKey(s.at).replace(/-/g, '.')}</td><td>${esc(fmt(k, s.best.v[k]))}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[i - 1].best.v[k])) : '–'}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[0].best.v[k]), true) : '첫 기록'}</td><td>${s.n}</td></tr>`).reverse().join('');
-    $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>그날 최고${esc(u)}</th><th>지난번보다</th><th>처음보다</th><th>탄 횟수</th></tr></thead><tbody>${rows}</tbody>`;
+    $('dayTitle').textContent = `${V.rider}의 ${W()}별 ${bare(k)}`;
+    const rows = ss.map((s, i) => `<tr><td>${dayKey(s.at).replace(/-/g, '.')}</td><td>${esc(fmt(k, s.best.v[k]))}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[i - 1].best.v[k])) : '–'}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[0].best.v[k]), true) : '첫 기록'}</td><td${isRace() ? ' class="txt"' : ''}>${isRace() ? esc(s.best.v['대회'] || '') : s.n}</td></tr>`).reverse().join('');
+    $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>그날 최고${esc(u)}</th><th>지난번보다</th><th>처음보다</th><th>${isRace() ? '대회' : '탄 횟수'}</th></tr></thead><tbody>${rows}</tbody>`;
   } else {
     const days = sessions(all, k);
-    $('dayTitle').textContent = `훈련일별 팀 ${bare(k)}`;
+    $('dayTitle').textContent = `${W()}별 팀 ${bare(k)}`;
     let prevAvg = null;
     const rows = days.map(d => {
       const recs = all.filter(o => dayKey(o.at) === d.key);
@@ -474,7 +499,7 @@ function drawTable() {
   if (k) for (const r of riders) { const b = bestOf(A.recs.filter(o => o.rider === r), k); if (b) pbIds.add(b.id); }
   const cols = A.keys;
   $('tableTitle').textContent = V.rider ? `${V.rider}의 모든 기록` : '모든 기록 (최근 순)';
-  const adm = isAdmin();
+  const adm = isAdmin() && !isRace();
   const head = '<tr>' + (adm ? '<th class="txt">지우기</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
   const body = recs.slice(0, V.shown).map(o => '<tr>' + (adm ? `<td class="del"><button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
     cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}</td>`).join('') + '</tr>').join('');
@@ -491,7 +516,7 @@ async function loadOrphans() {
   orphans = [];
   if (!isAdmin()) return;
   try {
-    const all = await D.riders(), used = new Set(V.apps.flatMap(a => a.recs.map(o => o.rider)));
+    const all = await D.riders(), used = new Set(V.apps.filter(a => a.name !== RACE).flatMap(a => a.recs.map(o => o.rider)));
     orphans = all.filter(r => !used.has(r));
   } catch (e) {}
   drawAdminBar();
@@ -501,7 +526,7 @@ function drawAdminBar() {
   $('adminBtn').hidden = V.demo;
   $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
-  const n = V.rider ? V.apps.reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
+  const n = V.rider ? V.apps.filter(a => a.name !== RACE).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
   bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요.</b>' +
     (V.rider ? `<button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">기록 없는 이니셜: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 명단에서 빼기">${esc(r)} ✕</button>`).join('')}</span>` : '');
@@ -527,7 +552,7 @@ $('table').addEventListener('click', async e => {
 $('adminBar').addEventListener('click', async e => {
   const b = e.target.closest('button[data-delrider]'); if (!b || !isAdmin()) return;
   const r = b.dataset.delrider;
-  const n = V.apps.reduce((t, a) => t + a.recs.filter(o => o.rider === r).length, 0);
+  const n = V.apps.filter(a => a.name !== RACE).reduce((t, a) => t + a.recs.filter(o => o.rider === r).length, 0);
   const q = n ? `${r}의 기록 ${n}개를 모든 도구에서 지우고 명단에서도 뺄까요?\n지우면 되돌릴 수 없어요.` : `${r}을(를) 선수 명단에서 뺄까요?`;
   if (!confirm(q)) return;
   b.disabled = true;
