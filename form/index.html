@@ -250,7 +250,7 @@ details table{margin-top:6px}
  </div>
 </main>
 
-<script src="../daese.js"></script>
+<script src="../daese.js?v=21"></script>
 <script src="analysis.js"></script>
 <script>
 'use strict';
@@ -288,6 +288,7 @@ async function openVideo(file) {
   bbLabel(); $('goBtn').textContent = '분석하기'; $('prog').hidden = true; $('progText').textContent = '';
   showResults(null);
   $('prec').textContent = '영상 여는 중…';
+  if (DS.fileId) V.id = await DS.fileId(file, APP);   // 같은 영상이면 같은 줄을 고쳐 써요
   vid.src = V.url;
   try {
     await new Promise((ok, no) => { vid.onloadedmetadata = ok; vid.onerror = () => no(new Error('이 영상을 열지 못했어요. 다른 형식으로 저장해 보세요.')); });
@@ -728,7 +729,7 @@ async function saveResult() {
   const keep = DS.rider(); DS.setRider(cur);
   const pr = DS.save(APP, vals, V.id);
   DS.setRider(keep);
-  try { await pr; note.textContent = `${cur} 기록으로 보드에 저장했어요. 다시 분석하면 같은 줄을 고쳐 써요.`; note.className = 'ok'; }
+  try { const res = await pr; note.textContent = res && res.updated ? `${cur} 기록으로 보드에 고쳐 저장했어요 (전에 올린 같은 영상이라 새 줄을 만들지 않았어요).` : `${cur} 기록으로 보드에 저장했어요. 같은 영상을 다시 분석하면 같은 줄을 고쳐 써요.`; note.className = 'ok'; }
   catch (e) { note.textContent = e.message + ' (다시 분석하면 또 저장해 봐요)'; note.className = 'err'; }
 }
 
