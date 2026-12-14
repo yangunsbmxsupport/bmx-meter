@@ -147,7 +147,11 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .hg .hc .ic img{width:17px;height:17px}
 .scr .hg .hc b{font-size:10px}
 .scr .harr{text-align:center;color:var(--acc);font-size:9px;font-weight:700}
-.scr .band{position:absolute;top:0;bottom:0;width:7%;margin-left:-3.5%;background:rgba(255,61,154,.28);border-left:2px solid var(--acc);border-right:2px solid var(--acc);transition:left .6s ease}
+.scr .band{position:absolute;top:0;bottom:0;width:7%;margin-left:-3.5%;background:rgba(43,255,106,.22);border-left:2px solid #2bff6a;border-right:2px solid #2bff6a;transition:left .6s ease}
+.scr .cam.steady{box-shadow:inset 0 0 0 3px #2bff6a}
+.scr .cam.shaky{box-shadow:inset 0 0 0 3px #ff2d2d}
+.scr .cam .stp{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-size:9px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap}
+.scr .cam.steady .stp{background:#2bff6a;color:#000}.scr .cam.shaky .stp{background:#ff2d2d;color:#fff}
 .scr .hg .hc:last-child:nth-child(odd){grid-column:span 2}
 .scr .hc.hb{border:1px solid var(--acc);background:#2e0d1d}
 .scr .hc.hb b{color:var(--acc);font-size:14px}
@@ -242,7 +246,7 @@ const gateScr = o => `${hd('대세 게이트', 'gate', '설정')}<div class="bd"
 
 // 대세 랩타임
 const ltScr = o => `${hd('대세 랩타임', 'laptime', '설정')}<div class="bd">
- <div class="cam" id="cam"><span class="tag">${o.camTag || '카메라 · 초당 60장'}</span>${o.band !== undefined ? `<div class="band" id="band" style="left:${o.band}%"></div>` : ''}<div class="rider" id="rider" style="left:110%;top:58px">🚴</div>${bubble}</div>
+ <div class="cam${o.on ? (o.shaky ? ' shaky' : ' steady') : ''}" id="cam"><span class="tag">${o.camTag || '카메라 · 초당 60장'}</span>${o.on ? `<span class="stp" id="stp">${o.shaky ? '흔들려요 · 폰을 고정하면 시작할 수 있어요' : '멈췄어요 · 시작할 수 있어요'}</span>` : ''}${o.band !== undefined ? `<div class="band" id="band" style="left:${o.band}%"></div>` : ''}<div class="rider" id="rider" style="left:110%;top:58px">🚴</div>${bubble}</div>
  ${o.clock !== undefined ? `<div class="giant" id="clock">${o.clock}</div>` : ''}
  ${o.on ? `<div class="row">${bt(o.main || '준비', 'main', 'go wide')}${bt(o.stop || '취소', 'stop', 'wide')}</div>` : bt('카메라 켜기', 'start', 'go wide')}
  ${o.laps !== undefined ? `<div class="bx"><h4>바퀴 기록 <i id="best">${o.best || ''}</i></h4><div class="list" id="laps">${o.laps || '<span class="dim">아직 바퀴가 없어요.</span>'}</div></div>` : `<div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>`}
@@ -337,10 +341,11 @@ const G = {
   tab: '랩타임', ic: 'laptime', title: '대세 랩타임', href: '../laptime/',
   what: '라이더가 결승선을 지날 때마다 한 바퀴 시간을 재요. 첫 통과에 시계가 시작되고, 바퀴마다 보드에 저절로 저장돼요.',
   need: ['폰이나 패드 1대와 세워 둘 받침', '결승선 (트랙 한 바퀴를 도는 곳)'],
-  tips: ['폰은 결승선 옆에 <b>세워서 고정</b>해요. 라이더가 화면을 가로질러 지나가게 두어요.', '분홍 <b>띠</b>에 다른 사람이나 그림자가 지나가면 바퀴로 셀 수 있어요. 필요 없는 바퀴는 <b>빼기</b>를 눌러요.', '멀리서 지나가는 사람까지 잡히면 <b>설정 › 크기 맞추기</b>를 눌러요. 라이더가 결승선을 한 번 지나가면 그 크기보다 작은 건 안 세요.', '<b>설정 › 한 바퀴 최소 시간</b>보다 빨리 다시 지나가면 바퀴로 세지 않아요. 트랙에 맞게 바꿔요.', '출발 신호 없이 바로 재려면 <b>설정 › 출발 신호</b>를 꺼요. 카메라가 안 맞으면 <b>손으로 시작</b>·<b>손으로 한 바퀴</b>를 눌러요.', '다 돌았으면 <b>끝내기</b>를 눌러요. 15분 동안 아무도 안 지나가면 저절로 끝나요.'],
+  tips: ['폰은 결승선 옆에 <b>세워서 고정</b>해요. 라이더가 화면을 가로질러 지나가게 두어요.', '폰이 흔들리면 띠와 화면 테두리가 <b>빨강</b>이 되고 <b>준비</b>가 안 눌려요. 받침에 고정해서 <b>초록</b>이 되면 시작해요.', '<b>띠</b>에 다른 사람이나 그림자가 지나가면 바퀴로 셀 수 있어요. 필요 없는 바퀴는 <b>빼기</b>를 눌러요.', '멀리서 지나가는 사람까지 잡히면 <b>설정 › 크기 맞추기</b>를 눌러요. 라이더가 결승선을 한 번 지나가면 그 크기보다 작은 건 안 세요.', '<b>설정 › 한 바퀴 최소 시간</b>보다 빨리 다시 지나가면 바퀴로 세지 않아요. 트랙에 맞게 바꿔요.', '출발 신호 없이 바로 재려면 <b>설정 › 출발 신호</b>를 꺼요. 카메라가 안 맞으면 <b>손으로 시작</b>·<b>손으로 한 바퀴</b>를 눌러요.', '다 돌았으면 <b>끝내기</b>를 눌러요. 15분 동안 아무도 안 지나가면 저절로 끝나요.'],
   steps: [
    { say: '결승선 옆에 폰을 세우고 <b>카메라 켜기</b>를 눌러요.', s: ltScr({}), tap: '#start' },
-   { say: '화면을 눌러 분홍 <b>띠</b>를 결승선에 맞춰요.', s: ltScr({ on: 1, band: 75 }), tapXY: ['#cam', .45, .5], fx: c => c.later(() => { c.$('#band').style.left = '45%'; }, 100) },
+   { say: '폰이 흔들리면 테두리가 <b>빨강</b>, 받침에 고정해서 멈추면 <b>초록</b>이 돼요. 초록이어야 시작할 수 있어요.', s: ltScr({ on: 1, band: 75, shaky: 1 }), fx: c => c.later(() => { const m = c.$('#cam'); m.classList.remove('shaky'); m.classList.add('steady'); c.$('#stp').textContent = '멈췄어요 · 시작할 수 있어요'; }, 1600), ms: 3600 },
+   { say: '화면을 눌러 <b>띠</b>를 결승선에 맞춰요.', s: ltScr({ on: 1, band: 75 }), tapXY: ['#cam', .45, .5], fx: c => c.later(() => { c.$('#band').style.left = '45%'; }, 100) },
    { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: ltScr({ on: 1, band: 45 }), tap: '#rAB', fx: c => c.on('#rAB') },
    { say: '<b>준비</b>를 누르면 출발 신호가 나와요. 초록불에 출발!', s: ltScr({ on: 1, band: 45, who: 'AB', clock: '0.00' }).replace('<div class="giant"', '<div class="lights" id="lights"><i></i><i></i><i></i><i></i></div><div class="giant"'), tap: '#main', fx: c => { [500, 1000, 1500, 2000].forEach((ms, j) => c.later(() => c.lights(j + 1), ms)); }, ms: 3400 },
    { say: '라이더가 <b>띠를 처음 지나면</b> 시계가 시작되고, 다시 지날 때마다 한 바퀴가 쌓여요.', s: ltScr({ on: 1, band: 45, who: 'AB', clock: '0.00', laps: '', main: '손으로 한 바퀴', stop: '끝내기', camTag: '결승선 기다리는 중…' }), fx: c => c.lapRun(), ms: 7200 },
