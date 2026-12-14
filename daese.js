@@ -4,7 +4,7 @@
  */
 (function () {
   // ▼ 구글 시트에서 [배포] 후 받은 웹 앱 주소 (https://script.google.com/macros/s/…/exec)
-  const API = '';
+  const API = 'https://script.google.com/macros/s/AKfycbxF9KP80PyLSl6dAAreB_DLxTww6Ii69cRc0ONbJqyuuAfegeVQ815-H5767rNiuWK6Dg/exec';
 
   const K_RIDER = 'daese_rider', K_CODE = 'daese_code';
   const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
