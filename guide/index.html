@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 사용법</title>
-<meta name="claude:search" content="대세 사용법: 대전BMX유소년팀 훈련 도구(대세 미터, 대세 힐타임, 대세 게이트, 찍어 둔 영상으로 재기, 대세 폼(360도 힘 지도), 대세 보드)와 처음 한 번 하는 팀 코드·이니셜 고르기를, 실제 화면을 본뜬 움직이는 그림으로 한 단계씩 보여 주는 안내 페이지예요. 분홍 동그라미가 누를 곳을 가리키고, 단계를 눌러 그 장면으로 가거나 멈출 수 있어요. 도구마다 준비물과 알아 두기가 있고, 실제 영상을 넣으면 실제 영상 보기 버튼이 생겨요.">
+<meta name="claude:search" content="대세 사용법: 대전BMX유소년팀 훈련 도구(대세 미터, 대세 힐타임, 대세 게이트, 대세 랩타임(한 바퀴 시간), 찍어 둔 영상으로 재기, 대세 폼(360도 힘 지도), 대세 보드)와 처음 한 번 하는 팀 코드·이니셜 고르기를, 실제 화면을 본뜬 움직이는 그림으로 한 단계씩 보여 주는 안내 페이지예요. 분홍 동그라미가 누를 곳을 가리키고, 단계를 눌러 그 장면으로 가거나 멈출 수 있어요. 도구마다 준비물과 알아 두기가 있고, 실제 영상을 넣으면 실제 영상 보기 버튼이 생겨요.">
 <meta name="theme-color" content="#ff3d9a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -147,6 +147,8 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .hg .hc .ic img{width:17px;height:17px}
 .scr .hg .hc b{font-size:10px}
 .scr .harr{text-align:center;color:var(--acc);font-size:9px;font-weight:700}
+.scr .band{position:absolute;top:0;bottom:0;width:7%;margin-left:-3.5%;background:rgba(255,61,154,.28);border-left:2px solid var(--acc);border-right:2px solid var(--acc);transition:left .6s ease}
+.scr .hg .hc:last-child:nth-child(odd){grid-column:span 2}
 .scr .hc.hb{border:1px solid var(--acc);background:#2e0d1d}
 .scr .hc.hb b{color:var(--acc);font-size:14px}
 .scr .me{margin-left:auto;border:1px solid #444;background:#222;border-radius:8px;padding:5px 8px;font-weight:700;transition:.3s}
@@ -198,7 +200,7 @@ const crankSvg = `<svg viewBox="0 0 120 70" width="100%" height="70"><circle cx=
 
 // 첫 화면 (대세)
 const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div><h1>대세</h1><div class="dim" style="font-size:9px">대전BMX유소년팀 훈련 연구소</div></div><span class="me${me ? ' set' : ''}" id="me">${me || '내 이니셜'}</span></div>
- <div class="hg">${[['meter', '대세 미터'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['form', '대세 폼']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
+ <div class="hg">${[['meter', '대세 미터'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['laptime', '대세 랩타임'], ['form', '대세 폼']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
  <div class="harr">▼ 기록이 저절로 모여요 ▼</div><div class="hc hb"><span class="ic">${IC('board')}</span><b>대세 보드</b></div></div>`;
 const pickPop = (code, list, on, typed) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
  <div class="dim" style="font-size:9px">한 번 고르면 모든 대세 도구에 똑같이 적용돼요.</div>
@@ -238,6 +240,15 @@ const gateScr = o => `${hd('대세 게이트', 'gate', '설정')}<div class="bd"
  <div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>
 </div>`;
 
+// 대세 랩타임
+const ltScr = o => `${hd('대세 랩타임', 'laptime', '설정')}<div class="bd">
+ <div class="cam" id="cam"><span class="tag">${o.camTag || '카메라 · 초당 60장'}</span>${o.band !== undefined ? `<div class="band" id="band" style="left:${o.band}%"></div>` : ''}<div class="rider" id="rider" style="left:110%;top:58px">🚴</div>${bubble}</div>
+ ${o.clock !== undefined ? `<div class="giant" id="clock">${o.clock}</div>` : ''}
+ ${o.on ? `<div class="row">${bt(o.main || '준비', 'main', 'go wide')}${bt(o.stop || '취소', 'stop', 'wide')}</div>` : bt('카메라 켜기', 'start', 'go wide')}
+ ${o.laps !== undefined ? `<div class="bx"><h4>바퀴 기록 <i id="best">${o.best || ''}</i></h4><div class="list" id="laps">${o.laps || '<span class="dim">아직 바퀴가 없어요.</span>'}</div></div>` : `<div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>`}
+</div>`;
+const lapRow = (n, t) => `<div><span>${n}바퀴</span><b>${t}</b></div>`;
+
 // 찍어 둔 영상으로 재기
 const clipScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('gate')}<span>대세 게이트 분석</span></div><div class="bd">${o.body}</div>`;
 const thumb = (t, c) => `<div style="flex:1"><div style="height:62px;border-radius:7px;background:linear-gradient(#243443 0 58%,#4a3c2a 58%);display:grid;place-items:center;font-size:28px;border:2px solid ${c}">🚴</div><div class="dim" style="text-align:center;font-size:9px">${t}</div></div>`;
@@ -249,7 +260,7 @@ const tline = (a, b) => `<div class="tl"><div class="sel" id="sel" style="left:$
 
 // 대세 보드
 const boardScr = o => `${hd('대세 보드', 'board', 'AB')}<div class="bd">
- <div class="ch" id="tabsB">${['미터', '힐타임', '게이트', '폼'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
+ <div class="ch" id="tabsB">${['미터', '힐타임', '게이트', '랩타임', '폼'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
  <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['AB', 'CD', 'EF'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
  <div style="margin-top:6px">${fld('항목', o.metric || '힐 타임(초)', 'metric')}</div></div>
  <div class="bx" style="min-height:120px">${o.chart}</div>
@@ -322,6 +333,20 @@ const G = {
    { say: '긴 삐보다 0.10초 넘게 <b>먼저 움직이면 부정 출발</b>! 저장하지 않아요.', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%', res: '&nbsp;' }), fx: c => c.gateRun(true), ms: 5600 }
   ]
  },
+ laptime: {
+  tab: '랩타임', ic: 'laptime', title: '대세 랩타임', href: '../laptime/',
+  what: '라이더가 결승선을 지날 때마다 한 바퀴 시간을 재요. 첫 통과에 시계가 시작되고, 바퀴마다 보드에 저절로 저장돼요.',
+  need: ['폰이나 패드 1대와 세워 둘 받침', '결승선 (트랙 한 바퀴를 도는 곳)'],
+  tips: ['폰은 결승선 옆에 <b>세워서 고정</b>해요. 라이더가 화면을 가로질러 지나가게 두어요.', '분홍 <b>띠</b>에 다른 사람이나 그림자가 지나가면 바퀴로 셀 수 있어요. 필요 없는 바퀴는 <b>빼기</b>를 눌러요.', '멀리서 지나가는 사람까지 잡히면 <b>설정 › 크기 맞추기</b>를 눌러요. 라이더가 결승선을 한 번 지나가면 그 크기보다 작은 건 안 세요.', '<b>설정 › 한 바퀴 최소 시간</b>보다 빨리 다시 지나가면 바퀴로 세지 않아요. 트랙에 맞게 바꿔요.', '출발 신호 없이 바로 재려면 <b>설정 › 출발 신호</b>를 꺼요. 카메라가 안 맞으면 <b>손으로 시작</b>·<b>손으로 한 바퀴</b>를 눌러요.', '다 돌았으면 <b>끝내기</b>를 눌러요. 15분 동안 아무도 안 지나가면 저절로 끝나요.'],
+  steps: [
+   { say: '결승선 옆에 폰을 세우고 <b>카메라 켜기</b>를 눌러요.', s: ltScr({}), tap: '#start' },
+   { say: '화면을 눌러 분홍 <b>띠</b>를 결승선에 맞춰요.', s: ltScr({ on: 1, band: 75 }), tapXY: ['#cam', .45, .5], fx: c => c.later(() => { c.$('#band').style.left = '45%'; }, 100) },
+   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: ltScr({ on: 1, band: 45 }), tap: '#rAB', fx: c => c.on('#rAB') },
+   { say: '<b>준비</b>를 누르면 출발 신호가 나와요. 초록불에 출발!', s: ltScr({ on: 1, band: 45, who: 'AB', clock: '0.00' }).replace('<div class="giant"', '<div class="lights" id="lights"><i></i><i></i><i></i><i></i></div><div class="giant"'), tap: '#main', fx: c => { [500, 1000, 1500, 2000].forEach((ms, j) => c.later(() => c.lights(j + 1), ms)); }, ms: 3400 },
+   { say: '라이더가 <b>띠를 처음 지나면</b> 시계가 시작되고, 다시 지날 때마다 한 바퀴가 쌓여요.', s: ltScr({ on: 1, band: 45, who: 'AB', clock: '0.00', laps: '', main: '손으로 한 바퀴', stop: '끝내기', camTag: '결승선 기다리는 중…' }), fx: c => c.lapRun(), ms: 7200 },
+   { say: '<b>끝내기</b>를 눌러요. 바퀴마다 보드에 저장돼서 대세 보드 <b>랩타임</b> 탭에서 봐요.', s: ltScr({ on: 1, band: 45, who: 'AB', clock: '1:37.10', laps: lapRow(3, '32.80초') + lapRow(2, '31.89초') + lapRow(1, '32.41초'), best: '가장 빠른 랩 31.89', main: '손으로 한 바퀴', stop: '끝내기' }) + toast('AB 가장 빠른 랩 31.89초 · 보드에 저장했어요 ✓'), tap: '#stop', fx: c => c.later(() => c.show('#toast'), 400), ms: 3600 }
+  ]
+ },
  clip: {
   tab: '영상으로 재기', ti: '▶', title: '찍어 둔 영상으로 재기 (게이트·힐타임)', href: '../clip/?t=gate',
   what: '슬로모션으로 찍어 둔 영상을 올리면, 영상 소리에서 출발 신호를 찾고 화면에서 움직임을 찾아 기록을 재요. 누르는 건 세 가지: 영상 올리기 → 이니셜 → 분석하기.',
@@ -363,7 +388,7 @@ const G = {
   ]
  }
 };
-const ORDER = ['setup', 'meter', 'hilltime', 'gate', 'clip', 'form', 'board'];
+const ORDER = ['setup', 'meter', 'hilltime', 'gate', 'laptime', 'clip', 'form', 'board'];
 
 // ---------- 재생기 ----------
 const $ = id => document.getElementById(id);
@@ -413,6 +438,13 @@ function ctx() {
     const beeps = [600, 1600, 2600]; beeps.forEach(t => later(() => c.bub('삐', 400), t));
     later(() => { c.bub('삐———', 1400); q('#cam .tag').textContent = '재는 중'; c.count('#timer', 0, 2.43, 2430, 2); }, 3600);
     later(() => { const r = q('#rider'); r.style.left = '-30%'; }, 5350);
+   },
+   lapRun() {
+    const laps = ['32.41', '31.89', '32.80'];
+    let el = 0; const tick = () => { el = Math.min(97.1, el + .53); q('#clock').textContent = el < 60 ? el.toFixed(2) : '1:' + (el - 60).toFixed(2).padStart(5, '0'); if (el < 97.1) later(tick, 25); };
+    const pass = (ms, fn) => { later(() => { const r = q('#rider'); r.style.transition = 'none'; r.style.left = '110%'; void r.offsetWidth; r.style.transition = ''; r.style.left = '-30%'; }, ms - 700); later(fn, ms); };
+    pass(900, () => { c.bub('출발!', 700); q('#cam .tag').textContent = '재는 중'; tick(); });
+    laps.forEach((t, j) => pass(2300 + j * 1500, () => { c.bub(t + '초', 800); const L = q('#laps'); if (!j) L.innerHTML = ''; L.insertAdjacentHTML('afterbegin', lapRow(j + 1, t + '초')); q('#best').textContent = '가장 빠른 랩 ' + (j ? '31.89' : '32.41'); }));
    },
    gateRun(foul) {
     later(() => c.bub('Riders ready. Watch the gate.', 1500), 200);

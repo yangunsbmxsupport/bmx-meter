@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 · 대전BMX유소년팀 훈련 연구소</title>
-<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 위쪽 점선 상자에 재는 도구 4개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 페달 360도 힘을 영상으로 보는 대세 폼)가 있고, 분홍 선이 아래로 모여 큰 카드인 팀 기록판 대세 보드로 이어져요. 4개 도구 기록이 모두 대세 보드로 저절로 모인다는 구조를 보여 줘요. 기기마다 라이더 이니셜을 한 번 고르면 모든 도구가 그 이니셜로 기록을 저장해요. 처음 쓰는 사람을 위한 움직이는 사용법(guide/)으로 가는 버튼도 있어요.">
+<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 위쪽 점선 상자에 재는 도구 5개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 결승선을 지날 때마다 한 바퀴 시간을 재는 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼)가 있고, 분홍 선이 아래로 모여 큰 카드인 팀 기록판 대세 보드로 이어져요. 5개 도구 기록이 모두 대세 보드로 저절로 모인다는 구조를 보여 줘요. 기기마다 라이더 이니셜을 한 번 고르면 모든 도구가 그 이니셜로 기록을 저장해요. 처음 쓰는 사람을 위한 움직이는 사용법(guide/)으로 가는 버튼도 있어요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,8 @@ h1{margin:0;font:400 64px/1 "Black Han Sans","Noto Sans KR",sans-serif;color:var
 #me.none{font:700 14px "Noto Sans KR",sans-serif;border-color:#444;background:#222;color:var(--ink)}
 .flow{margin-top:22px}
 .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:8px;border:2px dashed #5a2340;border-radius:18px}
-@media (min-width:600px){.tools{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:600px){.tools{grid-template-columns:repeat(5,1fr)}}
+@media (max-width:599px){a.tool.wide{grid-column:span 2;flex-direction:row;min-height:84px;gap:12px;text-align:left;justify-content:flex-start;padding:12px 14px}a.tool.wide .ic{flex:none}}
 a.tool{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-height:132px;justify-content:center;padding:12px 6px;border-radius:14px;background:var(--tile);color:inherit;text-decoration:none;border:2px solid transparent}
 a.tool:hover,a.tool:focus-visible{border-color:var(--acc);outline:none}
 .tool .ic{width:56px;height:56px;border-radius:14px;background:var(--acc);display:grid;place-items:center}
@@ -70,14 +71,15 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
    <a class="tool" href="meter/"><span class="ic"><img src="icons/meter.svg" alt="" width="40" height="40"></span><h2>대세 미터</h2><p>평로라 파워·케이던스</p></a>
    <a class="tool" href="hilltime/"><span class="ic"><img src="icons/hilltime.svg" alt="" width="40" height="40"></span><h2>대세 힐타임</h2><p>스타트 언덕 시간</p></a>
    <a class="tool" href="gate/"><span class="ic"><img src="icons/gate.svg" alt="" width="40" height="40"></span><h2>대세 게이트</h2><p>출발 반응 시간</p></a>
-   <a class="tool" href="form/"><span class="ic"><img src="icons/form.svg" alt="" width="40" height="40"></span><h2>대세 폼</h2><p>페달 360도 힘 영상 분석</p></a>
+   <a class="tool" href="laptime/"><span class="ic"><img src="icons/laptime.svg" alt="" width="40" height="40"></span><h2>대세 랩타임</h2><p>한 바퀴 시간</p></a>
+   <a class="tool wide" href="form/"><span class="ic"><img src="icons/form.svg" alt="" width="40" height="40"></span><div><h2>대세 폼</h2><p>페달 360도 힘 영상 분석</p></div></a>
   </div>
   <div class="pipe" aria-hidden="true">
-   <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="ln" d="M12.5 0 C12.5 55 50 45 50 100 M37.5 0 C37.5 50 50 50 50 100 M62.5 0 C62.5 50 50 50 50 100 M87.5 0 C87.5 55 50 45 50 100"/><path class="dot" pathLength="100" d="M12.5 0 C12.5 55 50 45 50 100"/><path class="dot d2" pathLength="100" d="M87.5 0 C87.5 55 50 45 50 100"/></svg>
+   <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="ln" d="M10 0 C10 55 50 45 50 100 M30 0 C30 50 50 50 50 100 M50 0 L50 100 M70 0 C70 50 50 50 50 100 M90 0 C90 55 50 45 50 100"/><path class="dot" pathLength="100" d="M10 0 C10 55 50 45 50 100"/><path class="dot d2" pathLength="100" d="M90 0 C90 55 50 45 50 100"/></svg>
    <span class="lbl">기록이 저절로 모여요</span>
    <span class="head"></span>
   </div>
-  <a class="board" href="board/"><span class="ic"><img src="icons/board.svg" alt="" width="52" height="52"></span><div><h2>대세 보드 <span class="tag">팀 기록판</span></h2><p>4개 도구 기록이 내 이니셜로 다 여기 모여요. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p></div><span class="go" aria-hidden="true">›</span></a>
+  <a class="board" href="board/"><span class="ic"><img src="icons/board.svg" alt="" width="52" height="52"></span><div><h2>대세 보드 <span class="tag">팀 기록판</span></h2><p>5개 도구 기록이 내 이니셜로 다 여기 모여요. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p></div><span class="go" aria-hidden="true">›</span></a>
  </section>
  <div class="how">
   <b>처음 쓰는 기기라면</b>
