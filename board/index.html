@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 보드 · 팀 기록판</title>
-<meta name="claude:search" content="대세 보드: 대전BMX유소년팀 팀 기록판 웹페이지예요. 대세 미터 같은 훈련 도구가 라이더 이니셜로 구글 시트(대세 기록장)에 저장한 기록을 불러와, 선수별 최고 기록 순위 막대그래프, 한 선수의 기록 변화 꺾은선 그래프, 최근 기록 표로 보여 줘요. 검은 화면에 노란색 포인트예요.">
+<meta name="claude:search" content="대세 보드: 대전BMX유소년팀 팀 기록판 웹페이지예요. 대세 미터 같은 훈련 도구가 라이더 이니셜로 구글 시트(대세 기록장)에 저장한 기록을 불러와, 훈련한 날짜별로 묶어 선수별 최고 기록 순위와 처음보다 늘어난 만큼 순위 막대그래프, 한 선수의 훈련일별 꺾은선 그래프, 지난번·처음 대비 증가값과 평균 통계, 훈련일별 표로 보여 줘요. 검은 화면에 노란색 포인트예요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,6 +62,12 @@ td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
 td.pb{color:var(--acc);font-weight:700}
 .more{margin-top:10px;width:100%}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg[hidden]{display:none}
+.seg button{min-height:38px;font-size:14px;padding:0 12px}
+.seg button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.up{color:var(--acc);font-weight:700}.down{color:var(--dim)}
+.st b.up,.st b.down{font-size:26px}
 .foot{color:var(--dim);font-size:13px;text-align:center}
 </style>
 </head>
@@ -81,12 +87,14 @@ td.pb{color:var(--acc);font-weight:700}
    <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
   </div>
   <div class="card" style="margin-top:10px">
+   <div class="seg" id="modeSeg" hidden><button data-m="best" aria-pressed="true">최고 기록 순위</button><button data-m="grow" aria-pressed="false">늘어난 만큼 순위</button></div>
    <h2 id="chartTitle"></h2>
    <div id="chartWrap"><canvas id="chart" aria-describedby="chartTitle"></canvas><div id="tip" hidden></div></div>
    <div id="empty" hidden>아직 기록이 없어요.</div>
    <div class="legend" id="legend"></div>
   </div>
   <div class="card" id="statCard" style="margin-top:10px" hidden><h2 id="statTitle"></h2><div class="stats" id="stats"></div></div>
+  <div class="card" id="dayCard" style="margin-top:10px" hidden><h2 id="dayTitle"></h2><div class="tbl"><table id="dayTable"></table></div></div>
   <div class="card" style="margin-top:10px">
    <h2 id="tableTitle">최근 기록</h2>
    <div class="tbl"><table id="table"></table></div>
@@ -112,7 +120,7 @@ const META = {
 };
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
 
-const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false };
+const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best' };
 
 // ---------- 불러오기 ----------
 function message(html) { $('msg').innerHTML = html; $('msg').hidden = !html; }
@@ -176,6 +184,36 @@ const bare = k => k.replace(/\s*\([^)]+\)\s*$/, '');
 const day = d => `${d.getMonth() + 1}/${d.getDate()}`;
 const when = d => `${day(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const better = (k, a, b) => lowBetter(V.app, k) ? a < b : a > b;
+// 훈련한 날 단위로 묶기: 하루에 여러 번 타도 그날 가장 좋은 기록 하나가 그날의 기록이에요.
+const pad = n => String(n).padStart(2, '0');
+const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function sessions(recs, k) {
+  const m = new Map();
+  for (const o of recs) {
+    if (typeof o.v[k] !== 'number') continue;
+    const key = dayKey(o.at); let s = m.get(key);
+    if (!s) { s = { key, at: o.at, best: o, n: 0, sum: 0 }; m.set(key, s); }
+    s.n++; s.sum += o.v[k];
+    if (better(k, o.v[k], s.best.v[k])) s.best = o;
+  }
+  return [...m.values()].sort((a, b) => a.at - b.at);
+}
+// 늘어난 값: 좋아진 쪽이면 ▲, 나빠진 쪽이면 ▼ (작을수록 좋은 항목은 줄어든 게 ▲)
+function change(k, now, before) {
+  if (typeof now !== 'number' || typeof before !== 'number') return null;
+  const d = now - before, good = lowBetter(V.app, k) ? d < 0 : d > 0;
+  const pct = before ? d / Math.abs(before) * 100 : null;
+  return { d, good, same: Math.abs(d) < 1e-9, pct };
+}
+function changeText(k, c, withPct) {
+  if (!c) return '–';
+  if (c.same) return '그대로';
+  const sign = c.d > 0 ? '+' : '−';
+  const p = withPct && c.pct != null && isFinite(c.pct) ? ` (${sign}${Math.abs(c.pct).toFixed(0)}%)` : '';
+  return `${c.good ? '▲' : '▼'} ${sign}${fmt(k, Math.abs(c.d))}${unit(k) ? ' ' + unit(k) : ''}${p}`;
+}
+const changeHtml = (k, c, withPct) => `<span class="${!c || c.same ? '' : c.good ? 'up' : 'down'}">${esc(changeText(k, c, withPct))}</span>`;
+
 function bestOf(recs, k) { let b = null; for (const o of recs) { const v = o.v[k]; if (typeof v === 'number' && (!b || better(k, v, b.v[k]))) b = o; } return b; }
 
 function drawAll() {
@@ -188,7 +226,7 @@ function drawAll() {
     riders.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
-  drawChart(); drawStats(); drawTable();
+  drawChart(); drawStats(); drawDays(); drawTable();
 }
 
 // ---------- 그래프 ----------
@@ -203,8 +241,10 @@ function drawChart() {
   const A = app(), k = V.metric, recs = A.recs.filter(o => typeof o.v[k] === 'number');
   const low = lowBetter(A.name, k);
   $('empty').hidden = true; $('chartWrap').hidden = false;
-  if (!k || !recs.length) { $('chartWrap').hidden = true; $('empty').hidden = false; $('legend').innerHTML = ''; $('chartTitle').textContent = k || '그래프'; return; }
-  if (!V.rider) drawRanking(A, k, recs, low); else drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
+  if (!k || !recs.length) { $('modeSeg').hidden = true; $('chartWrap').hidden = true; $('empty').hidden = false; $('legend').innerHTML = ''; $('chartTitle').textContent = k || '그래프'; return; }
+  $('modeSeg').hidden = !!V.rider;
+  $('modeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === V.mode));
+  if (!V.rider) (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low); else drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
 }
 
 // 전체: 선수별 최고 기록 가로 막대 (좋은 순)
@@ -216,7 +256,7 @@ function drawRanking(A, k, recs, low) {
   const rowH = 34, gap = 8;
   $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
-  const mine = D.rider(), left = 62, right = 86, max = niceMax(Math.max(...list.map(o => o.v[k])));
+  const mine = D.rider(), left = 62, right = 96, max = niceMax(Math.max(...list.map(o => o.v[k])));
   marks = [];
   list.forEach((o, i) => {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
@@ -231,47 +271,88 @@ function drawRanking(A, k, recs, low) {
   $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${ACC}"></i>팀원</span>` : '';
 }
 
-// 한 선수: 날짜별 기록 변화 꺾은선
+// 전체: 처음 훈련한 날보다 마지막 훈련한 날 기록이 얼마나 좋아졌는지
+function drawGrowth(A, k, recs, low) {
+  const riders = [...new Set(recs.map(o => o.rider))];
+  const list = [];
+  for (const r of riders) {
+    const ss = sessions(recs.filter(o => o.rider === r), k);
+    if (ss.length < 2) continue;
+    const f = ss[0], l = ss[ss.length - 1], c = change(k, l.best.v[k], f.best.v[k]);
+    list.push({ r, f, l, c, n: ss.length, score: low ? -c.d : c.d });
+  }
+  list.sort((a, b) => b.score - a.score);
+  $('chartTitle').textContent = `처음 훈련한 날보다 늘어난 ${bare(k)}`;
+  const rowH = 34, gap = 8;
+  $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
+  const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
+  marks = [];
+  if (!list.length) {
+    cx.fillStyle = DIM; cx.font = '400 14px "Noto Sans KR",sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText('두 번 넘게 훈련한 선수가 생기면 보여요', w / 2, 60);
+    $('legend').innerHTML = ''; return;
+  }
+  const mine = D.rider(), left = 62, right = 150, max = Math.max(...list.map(o => Math.abs(o.c.d))) || 1;
+  list.forEach((o, i) => {
+    const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * Math.abs(o.c.d) / max);
+    cx.fillStyle = !o.c.good ? '#4a4a4a' : o.r === mine ? ME : ACC; rrect(left, y, bw, rowH, 4); cx.fill();
+    cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
+    cx.fillText(o.r, left - 10, y + rowH / 2);
+    cx.textAlign = 'left'; cx.font = '700 15px "Noto Sans KR",sans-serif'; cx.fillStyle = o.c.good ? INK : DIM;
+    cx.fillText(changeText(k, o.c, true), left + bw + 8, y + rowH / 2);
+    cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
+    cx.fillText(`${i + 1}위`, 22, y + rowH / 2);
+    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y,
+      html: `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · 훈련 ${o.n}번` });
+  });
+  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>좋아짐</span><span><i style="background:#4a4a4a"></i>아직 처음보다 낮음</span>` + (mine ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span>` : '');
+}
+
+// 한 선수: 훈련한 날마다 그날 최고 기록 꺾은선 (일주일에 한 번이라 날짜 간격은 고르게)
 function drawTrend(A, k, recs, low) {
   $('chartWrap').style.height = '';
-  $('chartTitle').textContent = `${V.rider}의 ${bare(k)} 변화${low ? ' (작을수록 좋아요)' : ''}`;
+  const ss = sessions(recs, k);
+  $('chartTitle').textContent = `${V.rider}의 훈련일별 ${bare(k)}${low ? ' (작을수록 좋아요)' : ''}`;
   const [w, h] = fit(); cx.clearRect(0, 0, w, h);
   marks = [];
-  if (!recs.length) { $('legend').innerHTML = ''; return; }
-  const L = 46, R = 16, T = 14, B = 28, pw = w - L - R, ph = h - T - B;
-  const vals = recs.map(o => o.v[k]);
+  if (!ss.length) { $('legend').innerHTML = ''; return; }
+  const L = 46, R = 22, T = 26, B = 28, pw = w - L - R, ph = h - T - B;
+  const vals = ss.map(s => s.best.v[k]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
-  const pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1; lo = Math.max(0, lo - pad); hi = hi + pad;
+  const pad0 = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1; lo = Math.max(0, lo - pad0); hi = hi + pad0;
   const step = niceMax((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
-  const t0 = recs[0].at.getTime(), t1 = recs[recs.length - 1].at.getTime();
-  const X = t => recs.length === 1 ? L + pw / 2 : L + (t - t0) / (t1 - t0) * pw;
+  const X = i => ss.length === 1 ? L + pw / 2 : L + i / (ss.length - 1) * pw;
   const Y = v => T + ph - (v - lo) / (hi - lo) * ph;
-  // 눈금
   cx.font = '400 12px "Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
   for (let v = lo; v <= hi + step / 2; v += step) {
     const y = Y(v); cx.strokeStyle = GRID; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(L, y); cx.lineTo(w - R, y); cx.stroke();
     cx.fillStyle = DIM; cx.fillText(fmt(k, Math.round(v * 100) / 100), L - 8, y);
   }
   cx.textAlign = 'center'; cx.textBaseline = 'top';
-  const days = []; let lastX = -99;
-  for (const o of recs) { const x = X(o.at.getTime()), s = day(o.at); if (x - lastX > 44 && !days.includes(s)) { days.push(s); cx.fillText(s, x, h - B + 8); lastX = x; } }
-  // 선과 점
-  const best = bestOf(recs, k);
+  const every = Math.max(1, Math.ceil(ss.length / Math.max(1, Math.floor(pw / 46))));
+  ss.forEach((s, i) => { if (i % every === 0 || i === ss.length - 1) cx.fillText(day(s.at), X(i), h - B + 8); });
+  const best = ss.reduce((b, s) => better(k, s.best.v[k], b.best.v[k]) ? s : b, ss[0]);
   cx.strokeStyle = ACC; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
-  recs.forEach((o, i) => { const x = X(o.at.getTime()), y = Y(o.v[k]); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+  ss.forEach((s, i) => { const x = X(i), y = Y(s.best.v[k]); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
   cx.stroke();
-  for (const o of recs) {
-    const x = X(o.at.getTime()), y = Y(o.v[k]), isBest = o === best;
-    cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : ACC; cx.fill();
+  ss.forEach((s, i) => {
+    const x = X(i), y = Y(s.best.v[k]), isBest = s === best;
+    cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4.5, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : ACC; cx.fill();
     cx.lineWidth = 2; cx.strokeStyle = SURF; cx.stroke();
-    marks.push({ px: x, py: y, tx: x, ty: y, html: `<b>${esc(fmt(k, o.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${when(o.at)}` });
-  }
-  // 최고 기록 이름표
-  const bx = X(best.at.getTime()), by = Y(best.v[k]);
-  cx.font = '700 13px "Noto Sans KR",sans-serif'; cx.fillStyle = INK; cx.textBaseline = 'bottom';
-  cx.textAlign = bx > w - 80 ? 'right' : bx < L + 40 ? 'left' : 'center';
-  cx.fillText('최고 ' + fmt(k, best.v[k]), bx, by - 10);
-  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>${esc(V.rider)} 기록</span><span><i style="background:${INK};border-radius:50%"></i>최고 기록</span>`;
+    const c = i ? change(k, s.best.v[k], ss[i - 1].best.v[k]) : null;
+    marks.push({ px: x, py: y, tx: x, ty: y, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)} · ${s.n}번 탐${c ? ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
+  });
+  // 이름표: 최고 기록, 그리고 마지막 날의 지난번 대비
+  const label = (i, text) => {
+    const x = X(i), y = Y(ss[i].best.v[k]);
+    cx.textAlign = x > w - 90 ? 'right' : x < L + 50 ? 'left' : 'center'; cx.textBaseline = 'bottom';
+    cx.fillText(text, x, y - 10);
+  };
+  cx.font = '700 13px "Noto Sans KR",sans-serif'; cx.fillStyle = INK;
+  const bi = ss.indexOf(best), li = ss.length - 1;
+  label(bi, '최고 ' + fmt(k, best.best.v[k]));
+  if (li !== bi && li > 0) { const c = change(k, ss[li].best.v[k], ss[li - 1].best.v[k]); cx.fillStyle = c.good ? ACC : DIM; label(li, changeText(k, c)); }
+  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>훈련한 날의 최고 기록</span><span><i style="background:${INK};border-radius:50%"></i>지금까지 최고</span>`;
 }
 
 // 마우스·손가락 위치에 가까운 기록 보여 주기
@@ -292,26 +373,76 @@ cv.addEventListener('pointermove', onPoint);
 cv.addEventListener('pointerdown', onPoint);
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
 
-// ---------- 숫자 요약 (한 선수) ----------
+// ---------- 숫자 요약 ----------
 function drawStats() {
   const A = app(), k = V.metric;
-  if (!V.rider || !k) { $('statCard').hidden = true; return; }
-  const recs = A.recs.filter(o => o.rider === V.rider && typeof o.v[k] === 'number');
-  if (!recs.length) { $('statCard').hidden = true; return; }
-  const best = bestOf(recs, k), last = recs[recs.length - 1], u = unit(k);
+  if (!k) { $('statCard').hidden = true; return; }
   const all = A.recs.filter(o => typeof o.v[k] === 'number');
-  const teamBest = bestOf(all, k);
+  const tile = (a, b, c, cls) => `<div class="st"><span>${a}</span><b class="${cls || ''}">${b}</b>${c ? `<small>${c}</small>` : ''}</div>`;
+  const val = v => esc(fmt(k, v)) + ' <small>' + esc(unit(k)) + '</small>';
+  if (!V.rider) {
+    // 팀 전체 통계
+    const days = sessions(all, k), riders = new Set(all.map(o => o.rider)), teamBest = bestOf(all, k);
+    if (!all.length) { $('statCard').hidden = true; return; }
+    const last = days[days.length - 1];
+    const lastRiders = new Set(all.filter(o => dayKey(o.at) === last.key).map(o => o.rider)).size;
+    $('statTitle').textContent = `팀 전체 · ${bare(k)}`;
+    $('stats').innerHTML = [
+      tile('팀 최고 기록', val(teamBest.v[k]), `${esc(teamBest.rider)} · ${day(teamBest.at)}`),
+      tile('훈련한 날', days.length + '<small>일</small>', `처음 ${day(days[0].at)} · 마지막 ${day(last.at)}`),
+      tile('선수', riders.size + '<small>명</small>', `마지막 훈련 ${lastRiders}명 참여`),
+      tile('모든 기록', all.length + '<small>번</small>', '')
+    ].join('');
+    $('statCard').hidden = false; return;
+  }
+  const recs = all.filter(o => o.rider === V.rider);
+  if (!recs.length) { $('statCard').hidden = true; return; }
+  const ss = sessions(recs, k), first = ss[0], last = ss[ss.length - 1], prev = ss[ss.length - 2];
+  const best = bestOf(recs, k), teamBest = bestOf(all, k);
+  const avg = ss.reduce((a, s) => a + s.best.v[k], 0) / ss.length;
   const rank = [...new Set(all.map(o => o.rider))].map(r => bestOf(all.filter(o => o.rider === r), k).v[k])
     .sort((a, b) => lowBetter(A.name, k) ? a - b : b - a).indexOf(best.v[k]) + 1;
+  const cPrev = prev ? change(k, last.best.v[k], prev.best.v[k]) : null;
+  const cFirst = ss.length > 1 ? change(k, last.best.v[k], first.best.v[k]) : null;
+  const cls = c => !c || c.same ? '' : c.good ? 'up' : 'down';
   $('statTitle').textContent = `${V.rider} · ${bare(k)}`;
-  const tile = (a, b, c) => `<div class="st"><span>${a}</span><b>${b}</b>${c ? `<small>${c}</small>` : ''}</div>`;
   $('stats').innerHTML = [
-    tile('최고 기록', esc(fmt(k, best.v[k])) + ' <small>' + esc(u) + '</small>', when(best.at)),
-    tile('최근 기록', esc(fmt(k, last.v[k])) + ' <small>' + esc(u) + '</small>', when(last.at)),
-    tile('팀 순위', rank + '<small>위</small>', '팀 최고 ' + esc(fmt(k, teamBest.v[k])) + ' ' + esc(u) + ' (' + esc(teamBest.rider) + ')'),
-    tile('기록 수', A.recs.filter(o => o.rider === V.rider).length + '<small>번</small>', '')
+    tile('최근 훈련', val(last.best.v[k]), `${day(last.at)} · ${last.n}번 탐`),
+    tile('지난번보다', esc(changeText(k, cPrev, true)), prev ? `${day(prev.at)} ${esc(fmt(k, prev.best.v[k]))} ${esc(unit(k))}` : '훈련 두 번째부터 나와요', cls(cPrev)),
+    tile('처음보다', esc(changeText(k, cFirst, true)), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : '훈련 두 번째부터 나와요', cls(cFirst)),
+    tile('최고 기록', val(best.v[k]), day(best.at)),
+    tile('평균', val(Math.round(avg * 10) / 10), `훈련한 날 ${ss.length}일 기준`),
+    tile('팀 순위', rank + '<small>위</small>', `팀 최고 ${esc(fmt(k, teamBest.v[k]))} ${esc(unit(k))} (${esc(teamBest.rider)})`)
   ].join('');
   $('statCard').hidden = false;
+}
+
+// ---------- 훈련일별 표 ----------
+function drawDays() {
+  const A = app(), k = V.metric;
+  const all = A.recs.filter(o => typeof o.v[k] === 'number');
+  if (!k || !all.length) { $('dayCard').hidden = true; return; }
+  const u = unit(k) ? ` (${unit(k)})` : '';
+  if (V.rider) {
+    const ss = sessions(all.filter(o => o.rider === V.rider), k);
+    if (!ss.length) { $('dayCard').hidden = true; return; }
+    $('dayTitle').textContent = `${V.rider}의 훈련일별 ${bare(k)}`;
+    const rows = ss.map((s, i) => `<tr><td>${dayKey(s.at).replace(/-/g, '.')}</td><td>${esc(fmt(k, s.best.v[k]))}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[i - 1].best.v[k])) : '–'}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[0].best.v[k]), true) : '첫 기록'}</td><td>${s.n}</td></tr>`).reverse().join('');
+    $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>그날 최고${esc(u)}</th><th>지난번보다</th><th>처음보다</th><th>탄 횟수</th></tr></thead><tbody>${rows}</tbody>`;
+  } else {
+    const days = sessions(all, k);
+    $('dayTitle').textContent = `훈련일별 팀 ${bare(k)}`;
+    let prevAvg = null;
+    const rows = days.map(d => {
+      const recs = all.filter(o => dayKey(o.at) === d.key);
+      const per = [...new Set(recs.map(o => o.rider))].map(r => bestOf(recs.filter(o => o.rider === r), k).v[k]);
+      const avg = per.reduce((a, v) => a + v, 0) / per.length;
+      const c = prevAvg == null ? null : change(k, avg, prevAvg); prevAvg = avg;
+      return `<tr><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, Math.round(avg * 10) / 10))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${esc(d.best.rider)}</span></td></tr>`;
+    }).reverse().join('');
+    $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>선수</th><th>팀 평균${esc(u)}</th><th>지난번보다</th><th class="txt">그날 최고</th></tr></thead><tbody>${rows}</tbody>`;
+  }
+  $('dayCard').hidden = false;
 }
 
 // ---------- 표 ----------
@@ -322,7 +453,7 @@ function drawTable() {
   const riders = [...new Set(recs.map(o => o.rider))];
   if (k) for (const r of riders) { const b = bestOf(A.recs.filter(o => o.rider === r), k); if (b) pbIds.add(b.id); }
   const cols = A.keys;
-  $('tableTitle').textContent = V.rider ? `${V.rider}의 기록` : '최근 기록 (모든 선수)';
+  $('tableTitle').textContent = V.rider ? `${V.rider}의 모든 기록` : '모든 기록 (최근 순)';
   const head = '<tr><th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
   const body = recs.slice(0, V.shown).map(o => '<tr><td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
     cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}</td>`).join('') + '</tr>').join('');
@@ -334,7 +465,8 @@ function drawTable() {
 // ---------- 고르기 ----------
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-app]'); if (!b) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
 $('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; V.shown = 30; drawAll(); });
-$('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawStats(); drawTable(); });
+$('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawStats(); drawDays(); drawTable(); });
+$('modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; V.mode = b.dataset.m; drawChart(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
@@ -346,12 +478,16 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function demoData() {
   const riders = { HD: 1, JW: 1.25, SY: 0.85, MK: 1.1, YJ: 0.95 }, rows = [];
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  const now = Date.now();
+  const sat = new Date(); sat.setHours(10, 0, 0, 0); sat.setDate(sat.getDate() - ((sat.getDay() + 1) % 7)); // 지난 토요일
   Object.entries(riders).forEach(([r, f]) => {
-    for (let i = 0; i < 9; i++) {
-      const at = new Date(now - (28 - i * 3.2 + rnd()) * 864e5), grow = 1 + i * 0.02;
-      const avgP = Math.round(150 * f * grow * (0.9 + rnd() * 0.2)), avgC = Math.round(95 + 20 * f * grow * rnd());
-      rows.push([at.toISOString(), r, r + i, Math.round((8 + rnd() * 12) * 10) / 10, avgC, Math.round(avgC * 1.6), avgP, Math.round(avgP * 2.6), Math.round((30 + 10 * f * grow) * 10) / 10, Math.round((3 + rnd() * 4) * 100) / 100, Math.round(avgP * 0.6 * 10) / 10, '예상(평로라)']);
+    for (let wk = 0; wk < 8; wk++) {
+      if (rnd() < 0.15) continue; // 빠진 주
+      const grow = 1 + wk * 0.025, rides = 1 + Math.floor(rnd() * 3);
+      for (let j = 0; j < rides; j++) {
+        const at = new Date(sat.getTime() - (7 - wk) * 7 * 864e5 + j * 25 * 60e3);
+        const avgP = Math.round(150 * f * grow * (0.9 + rnd() * 0.15)), avgC = Math.round(95 + 20 * f * grow * rnd());
+        rows.push([at.toISOString(), r, r + wk + '-' + j, Math.round((8 + rnd() * 12) * 10) / 10, avgC, Math.round(avgC * 1.6), avgP, Math.round(avgP * 2.6), Math.round((30 + 10 * f * grow) * 10) / 10, Math.round((3 + rnd() * 4) * 100) / 100, Math.round(avgP * 0.6 * 10) / 10, '예상(평로라)']);
+      }
     }
   });
   return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows }];
