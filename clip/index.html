@@ -200,9 +200,9 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </main>
 
-<script src="../daese.js"></script>
-<script src="motion.js"></script>
-<script src="auto.js"></script>
+<script src="../daese.js?v=19"></script>
+<script src="motion.js?v=19"></script>
+<script src="auto.js?v=19"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -460,15 +460,20 @@ async function findSignal(f) {
   const sc = A.scan(x, sr, Math.max(0, (V.a - 0.5 * f) / k), Math.min(buf.duration, V.b / k), { n, hop: n / 4 });
   const segs = sc.tone.length ? A.toneSegments(sc) : [];
   const top = segs.slice().sort((a, b) => b.dur - a.dur).slice(0, 3).map(s => `${Math.round(s.f)}Hz ${(s.dur / af).toFixed(2)}초`).join(', ');
-  const info = `소리 ${buf.duration.toFixed(1)}초 · ${buf.numberOfChannels}채널 · 가장 큰 소리 ${(20 * Math.log10(peak || 1e-9)).toFixed(0)}dB · 삐 같은 소리 ${segs.length}개${top ? ` (${top})` : ''}`;
+  const info = `소리 ${buf.duration.toFixed(1)}초 · ${buf.numberOfChannels}채널 · 가장 큰 소리 ${(20 * Math.log10(peak || 1e-9)).toFixed(0)}dB · 삐 같은 소리 ${segs.length}개${top ? ` (${top})` : ''} · 분석 버전 19`;
   if (peak < 1e-4) return { kind: 'none', why: '영상에 소리가 들어 있지 않아요', info };
   // 게이트 분석: 규정 신호가 없으면 목소리("준비, 출발") 같은 다른 소리 덩어리를 써요
-  const events = HILL ? [] : A.soundEvents(x, sr, Math.max(0, V.a / k - 0.2), Math.min(buf.duration, V.b / k), af).map(e => ({ t: e.t * k, t1: e.t1 * k, db: e.db }));
-  if (!sc.tone.length) return { kind: 'none', why: '소리가 너무 짧아요', info, events };
+  const events = A.soundEvents(x, sr, Math.max(0, V.a / k - 0.2), Math.min(buf.duration, V.b / k), af).map(e => ({ t: e.t * k, t1: e.t1 * k, db: e.db }));
+  // 힐타임: 삐도 쾅도 없으면 "준비"(첫 소리) 다음 소리("출발")를 출발로 써요
+  const hv = HILL && events.length >= 2 && events[1].t - events[0].t < 6 * f
+    ? { kind: 'voice', t: events[1].t, info, why: '"준비" 다음 "출발" 소리를 출발로 봤어요' } : null;
+  if (!sc.tone.length) return hv || { kind: 'none', why: '소리가 너무 짧아요', info, events };
   const st = A.startTone(segs, af);
   if (st) return { kind: 'beep', t: A.refineTone(x, sr, st.t, st.f, af) * k, shorts: st.shorts, info };
+  if (hv && HT.start === 'voice') return hv; // 대세 힐타임을 "준비, 출발"로 맞춰 두었으면 그걸 먼저 봐요
   const sl = HILL ? A.slam(sc) : null; // 게이트 분석은 게이트 없이도 되게 삐 소리로만 재요
   if (sl) return { kind: 'slam', t: sl.t * k - GATE_FALL * f, info };
+  if (hv) return hv;
   return { kind: 'none', why: '소리는 있는데 출발 신호(긴 삐)를 찾지 못했어요', info, events };
 }
 /** 소리로 찾은 신호에서 출발 시각 정하기 (힐타임은 소리가 늦게 온 만큼 앞당겨요) */
@@ -614,7 +619,10 @@ async function gateFind(f, sig, P) {
   if (m.shake) V.shake = true;
   else if (m.i >= 0) { V.tE = await refineAt(sw, m.i, m.ref, m.rg.top, m.thr); V.hE = '화면으로 찾음'; }
   const miss = [];
-  if (V.tS == null) miss.push(`출발 신호를 찾지 못했어요 (${sig.why || '소리 없음'}). 출발 신호 소리(삐 삐 삐 삐- 나 "준비, 출발")가 영상에 들어가야 잴 수 있어요.`);
+  if (V.tS == null) {
+    if (!beep && ev.length && !(m && !m.shake && m.i >= 0)) miss.push(`소리는 ${ev.length}번 들렸는데, 라이더가 움직이기 시작한 곳을 못 찾아서 어느 소리가 출발 신호인지 못 정했어요.`);
+    else miss.push(`출발 신호를 찾지 못했어요 (${sig.why || '소리 없음'}). 출발 신호 소리(삐 삐 삐 삐- 나 "준비, 출발")가 영상에 들어가야 잴 수 있어요.`);
+  }
   if (m.shake) miss.push('화면 전체가 같이 움직여서(휴대폰이 흔들려서) 라이더 움직임을 잴 수 없어요. 휴대폰을 바닥이나 가방 위에 내려놓고 찍어 주세요.');
   else if (V.tE == null) miss.push('라이더가 움직인 장면을 찾지 못했어요.');
   if (miss.length) return miss.join(' ') + ' 결과 아래 고치기에서 장면을 직접 골라도 돼요.';
