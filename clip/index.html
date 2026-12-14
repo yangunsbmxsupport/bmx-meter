@@ -200,9 +200,10 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </main>
 
-<script src="../daese.js?v=19"></script>
-<script src="motion.js?v=19"></script>
-<script src="auto.js?v=19"></script>
+<script src="../daese.js?v=20"></script>
+<script src="motion.js?v=20"></script>
+<script src="auto.js?v=20"></script>
+<script src="mp4audio.js?v=20"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -441,29 +442,39 @@ function lineOn(c) { if (!HILL) return; const x = S.line * c.canvas.width; c.str
 
 // ---------- 소리에서 출발 신호 찾기 ----------
 async function findSignal(f) {
-  let buf;
+  let buf, skip = 0, how = '';
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const decode = (ac, data) => new Promise((ok, no) => { const p = ac.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); });
+  let err1 = '';
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
     const ac = new AC();
-    const data = await V.file.arrayBuffer();
-    buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); });
+    try { buf = await decode(ac, await V.file.arrayBuffer()); }
+    catch (e) {
+      // 영상 파일째로 못 읽으면(.MOV 등) 파일에서 소리만 꺼내서 읽어요
+      err1 = (e && (e.name || e.message)) || '알 수 없음';
+      const m = window.Mp4Audio && Mp4Audio.extract(await V.file.arrayBuffer());
+      if (!m) throw new Error(`${err1}, 소리 꺼내기도 안 됨`);
+      buf = await decode(ac, m.adts.slice().buffer);
+      skip = m.skip; how = ' · 소리만 꺼내서 읽음';
+    }
     if (ac.close) ac.close();
-  } catch (e) { return { kind: 'none', why: '이 기기에서 영상 소리를 읽지 못했어요', info: `소리 읽기 실패: ${(e && (e.name || e.message)) || '알 수 없음'}` }; }
-  const sr = buf.sampleRate, ch0 = buf.getChannelData(0);
-  let x = ch0;
-  if (buf.numberOfChannels > 1) { const c1 = buf.getChannelData(1); x = new Float32Array(ch0.length); for (let i = 0; i < x.length; i++) x[i] = (ch0[i] + c1[i]) / 2; }
+  } catch (e) { return { kind: 'none', why: '이 기기에서 영상 소리를 읽지 못했어요', info: `소리 읽기 실패: ${(e && (e.name || e.message)) || err1 || '알 수 없음'} · 분석 버전 20` }; }
+  const sr = buf.sampleRate, ch0 = buf.getChannelData(0), s0 = Math.min(ch0.length - 1, Math.max(0, Math.round(skip * sr)));
+  let x = ch0.subarray(s0);
+  if (buf.numberOfChannels > 1) { const c1 = buf.getChannelData(1); x = new Float32Array(ch0.length - s0); for (let i = 0; i < x.length; i++) x[i] = (ch0[i + s0] + c1[i + s0]) / 2; }
+  const adur = x.length / sr;
   let peak = 0; for (let i = 0; i < x.length; i += 7) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
   // 보통은 소리도 영상처럼 느리게 저장돼요. 소리만 실제 길이면(영상보다 배율만큼 짧으면) 시간을 늘려 맞춰요
-  const ratio = V.dur / (buf.duration || V.dur), k = Math.abs(ratio - 1) < 0.15 ? 1 : ratio;
+  const ratio = V.dur / (adur || V.dur), k = Math.abs(ratio - 1) < 0.15 ? 1 : ratio;
   const af = Math.max(1, f / k); // 소리 1초가 실제 몇 초인지의 반대
   const n = Math.min(8192, 1024 * Math.pow(2, Math.round(Math.log2(af))));
-  const sc = A.scan(x, sr, Math.max(0, (V.a - 0.5 * f) / k), Math.min(buf.duration, V.b / k), { n, hop: n / 4 });
+  const sc = A.scan(x, sr, Math.max(0, (V.a - 0.5 * f) / k), Math.min(adur, V.b / k), { n, hop: n / 4 });
   const segs = sc.tone.length ? A.toneSegments(sc) : [];
   const top = segs.slice().sort((a, b) => b.dur - a.dur).slice(0, 3).map(s => `${Math.round(s.f)}Hz ${(s.dur / af).toFixed(2)}초`).join(', ');
-  const info = `소리 ${buf.duration.toFixed(1)}초 · ${buf.numberOfChannels}채널 · 가장 큰 소리 ${(20 * Math.log10(peak || 1e-9)).toFixed(0)}dB · 삐 같은 소리 ${segs.length}개${top ? ` (${top})` : ''} · 분석 버전 19`;
+  const info = `소리 ${adur.toFixed(1)}초 · ${buf.numberOfChannels}채널 · 가장 큰 소리 ${(20 * Math.log10(peak || 1e-9)).toFixed(0)}dB · 삐 같은 소리 ${segs.length}개${top ? ` (${top})` : ''}${how} · 분석 버전 20`;
   if (peak < 1e-4) return { kind: 'none', why: '영상에 소리가 들어 있지 않아요', info };
   // 게이트 분석: 규정 신호가 없으면 목소리("준비, 출발") 같은 다른 소리 덩어리를 써요
-  const events = A.soundEvents(x, sr, Math.max(0, V.a / k - 0.2), Math.min(buf.duration, V.b / k), af).map(e => ({ t: e.t * k, t1: e.t1 * k, db: e.db }));
+  const events = A.soundEvents(x, sr, Math.max(0, V.a / k - 0.2), Math.min(adur, V.b / k), af).map(e => ({ t: e.t * k, t1: e.t1 * k, db: e.db }));
   // 힐타임: 삐도 쾅도 없으면 "준비"(첫 소리) 다음 소리("출발")를 출발로 써요
   const hv = HILL && events.length >= 2 && events[1].t - events[0].t < 6 * f
     ? { kind: 'voice', t: events[1].t, info, why: '"준비" 다음 "출발" 소리를 출발로 봤어요' } : null;
