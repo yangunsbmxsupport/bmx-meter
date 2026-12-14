@@ -117,6 +117,10 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
     <div class="rules">
      <p><b>이런 영상만 올려 주세요</b></p>
      <ul id="rules"></ul>
+     <div id="sigWrap" hidden>
+      <button type="button" id="sigBtn">출발 신호 틀기</button>
+      <p class="note" id="sigNote">게이트 없이 찍을 때, 찍는 휴대폰 말고 <b>다른 휴대폰</b>에서 이 페이지를 열고 누르세요. "Riders ready. Watch the gate." 뒤 잠깐 있다가 삐 삐 삐 삐- 가 나와요. 아이폰은 무음 모드를 꺼야 소리가 나요.</p>
+     </div>
     </div>
     <label class="btn go" for="file">영상 올리기</label>
     <p class="priv">"올리기"는 이 기기 안에서 영상을 여는 거예요. 영상은 어디에도 올라가지 않고, 결과 숫자만 이니셜로 보드에 저장돼요.</p>
@@ -209,12 +213,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const TOOLS = {
   gate: {
     app: '게이트', field: '반응 시간(초)', name: '게이트', icon: 'gate', limit: 5, foul: 0.1,
-    desc: '혼자 출발한 슬로모션 영상을 올리면, 마지막 긴 삐부터 라이더가 움직일 때까지 반응 시간을 재서 보드에 올려요',
+    desc: '혼자 출발한 슬로모션 영상을 올리면, 마지막 긴 삐부터 라이더가 움직일 때까지 반응 시간을 재서 보드에 올려요. 게이트 없이 평지에서 찍어도 돼요',
     title: '게이트 출발 영상 올리기', resName: '반응 시간',
     rules: [
       '<b>혼자 출발한 영상</b>만 분석할 수 있어요. 반응 시간은 한 명만 재요. 옆에 다른 라이더가 같이 있으면 누가 움직였는지 헷갈려요.',
       '<b>슬로모션</b>(초당 240장이나 120장)으로 찍은 영상만 돼요.',
-      '<b>소리를 켜고</b> 찍어요. 출발 신호(삐 삐 삐 삐-)의 마지막 긴 삐부터 재요.',
+      '<b>출발 신호 소리</b>(삐 삐 삐 삐-)가 <b>영상에 들어가야</b> 해요. 마지막 긴 삐부터 움직이기 시작할 때까지 재요.',
+      '<b>게이트가 없어도</b> 돼요. 집 앞 평지 어디서든, 다른 휴대폰으로 아래 <b>출발 신호 틀기</b>를 누르고 그 소리가 들어가게 찍으면 돼요.',
       '<b>옆에서</b>, 라이더 머리부터 바퀴까지 다 보이게 찍고, 휴대폰은 <b>고정</b>해요.',
       '신호 전부터 출발 뒤 2초까지, 실제 <b>5초 이내</b>면 충분해요.'
     ],
@@ -460,7 +465,7 @@ async function findSignal(f) {
   if (!sc.tone.length) return { kind: 'none', why: '소리가 너무 짧아요', info };
   const st = A.startTone(segs, af);
   if (st) return { kind: 'beep', t: A.refineTone(x, sr, st.t, st.f, af) * k, shorts: st.shorts, info };
-  const sl = A.slam(sc);
+  const sl = HILL ? A.slam(sc) : null; // 게이트 분석은 게이트 없이도 되게 삐 소리로만 재요
   if (sl) return { kind: 'slam', t: sl.t * k - GATE_FALL * f, info };
   return { kind: 'none', why: '소리는 있는데 출발 신호(긴 삐)를 찾지 못했어요', info };
 }
@@ -470,6 +475,43 @@ function applyStart() {
   const lag = HILL ? (HT.dist || 0) / SOUND * factor() : 0;
   V.tS = a.sig.t - lag; V.hS = a.sig.kind === 'beep' ? '소리로 찾음' : '쾅 소리로 찾음';
 }
+
+// ---------- 출발 신호 틀기 (게이트 없이 찍을 때, 다른 휴대폰에서) ----------
+// 대세 게이트와 같은 규정 신호: 632Hz 짧은 삐 0.06초 3번(0.12초 간격) 뒤 긴 삐 2.25초
+if (!HILL) $('sigWrap').hidden = false;
+let sigCtx = null, sigBusy = false;
+function sayReady() {
+  return new Promise(res => {
+    if (!('speechSynthesis' in window)) { setTimeout(res, 1800); return; }
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    const u = new SpeechSynthesisUtterance('Riders ready. Watch the gate.'); u.lang = 'en-US'; u.rate = 1;
+    u.onend = fin; u.onerror = fin; setTimeout(fin, 4000);
+    try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
+  });
+}
+$('sigBtn').addEventListener('click', async () => {
+  if (sigBusy) return;
+  sigBusy = true; $('sigBtn').disabled = true;
+  try {
+    sigCtx = sigCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (sigCtx.state !== 'running') await sigCtx.resume();
+    $('sigBtn').textContent = 'Riders ready…';
+    await sayReady();
+    $('sigBtn').textContent = 'Watch the gate…';
+    const T0 = sigCtx.currentTime + 0.15 + 0.1 + Math.random() * 2.6;
+    const tone = (t, dur) => {
+      const o = sigCtx.createOscillator(), g = sigCtx.createGain();
+      o.type = 'square'; o.frequency.value = 632;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.003);
+      g.gain.setValueAtTime(0.5, t + dur - 0.004); g.gain.linearRampToValueAtTime(0, t + dur);
+      o.connect(g); g.connect(sigCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+    };
+    for (let i = 0; i < 3; i++) tone(T0 + i * 0.12, 0.06);
+    tone(T0 + 0.36, 2.25);
+    await new Promise(r => setTimeout(r, (T0 + 0.36 + 2.3 - sigCtx.currentTime) * 1000));
+  } catch (e) { DS.toast('소리를 내지 못했어요. 휴대폰 소리를 켜고 다시 눌러 주세요.', 'bad'); }
+  sigBusy = false; $('sigBtn').disabled = false; $('sigBtn').textContent = '출발 신호 틀기';
+});
 
 // ---------- 분석하기 ----------
 $('goBtn').addEventListener('click', () => { if (V.busy) { V.stop = true; return; } analyze(); });
@@ -539,19 +581,14 @@ async function gateFind(f, sig, P) {
   const rg = A.riderGate(diffs, cols, rows, noiseN);
   if (!rg) throw new Error('라이더가 움직인 곳을 찾지 못했어요. 라이더가 다 보이게, 휴대폰을 고정하고 찍은 영상인지 확인해 주세요.');
   if (has) applyStart();
-  else {
-    // 소리가 없으면 화면 아래쪽(게이트)이 처음 움직인 곳을 출발로 봐요. 덜 정확해요
-    const oG = M.onset(rg.gate, { base: noiseN });
-    if (oG.i >= 0) { V.tS = await refineAt(sw, oG.i, ref, rg.low, oG.thr); V.hS = '화면으로 찾음'; V.auto.sig = { kind: 'video', t: V.tS }; }
-  }
   const oR = M.onset(rg.rider, { base: noiseN });
   P(90, '움직인 장면을 한 장씩 맞추는 중…');
   if (oR.i >= 0) { V.tE = await refineAt(sw, oR.i, ref, rg.top, oR.thr); V.hE = '화면으로 찾음'; }
   const miss = [];
-  if (V.tS == null) miss.push(`출발 신호를 찾지 못했어요 (${sig.why || '소리 없음'}).`);
+  if (V.tS == null) miss.push(`출발 신호를 찾지 못했어요 (${sig.why || '소리 없음'}). 출발 신호 삐가 영상에 들어가야 잴 수 있어요.`);
   if (V.tE == null) miss.push('라이더가 움직인 장면을 찾지 못했어요.');
   if (miss.length) return miss.join(' ') + ' 결과 아래 고치기에서 장면을 직접 골라 주세요.';
-  return sig.kind === 'beep' ? '다 됐어요.' : sig.kind === 'slam' ? '삐 소리를 못 찾아서 게이트 쾅 소리로 맞췄어요.' : `${sig.why || '출발 신호 소리를 못 찾았어요'}. 그래서 게이트가 넘어가는 장면을 화면으로 찾았어요. 덜 정확할 수 있어요.`;
+  return '다 됐어요.';
 }
 
 async function hillFind(f, sig, P) {
@@ -634,8 +671,7 @@ async function showResult(fromFix) {
   $('capS').textContent = V.tS == null ? '출발 신호를 못 찾았어요'
     : V.hS === '직접 고침' ? '직접 고른 출발 장면'
     : sk === 'beep' ? '마지막 긴 삐가 울린 때'
-    : sk === 'slam' ? '게이트가 넘어가기 시작한 때 (쾅 소리로 계산)'
-    : '게이트가 넘어가기 시작한 때 (화면으로 찾음)';
+    : '게이트가 넘어가기 시작한 때 (쾅 소리로 계산)';
   $('capE').textContent = V.tE == null ? (V.crossings && V.crossings.length > 1 ? '위에서 라이더를 골라요' : '못 찾았어요') : (HILL ? '앞바퀴가 결승선에 닿은 때' : '라이더가 움직이기 시작한 때');
   drawPick();
   if (!shown && !$('resBox').hidden) $('resBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
