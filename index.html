@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 · 대전BMX유소년팀 훈련 연구소</title>
-<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 팀 기록판 대세 보드, 평로라 파워·케이던스 미터 대세 미터, 스타트 언덕 시간을 재는 대세 힐타임, 무작위 출발 신호로 반응 시간을 재는 대세 게이트, 슬로모션 영상으로 자세 각도와 페달 구간을 보는 대세 폼으로 가는 큰 버튼이 있어요. 기기마다 라이더 이니셜을 한 번 고르면 모든 도구가 그 이니셜로 기록을 저장해요.">
+<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 팀 기록판 대세 보드, 평로라 파워·케이던스 미터 대세 미터, 스타트 언덕 시간을 재는 대세 힐타임, 무작위 출발 신호로 반응 시간을 재는 대세 게이트, 슬로모션 영상으로 자세 각도와 페달 구간을 보는 대세 폼으로 가는 큰 버튼이 있어요. 기기마다 라이더 이니셜을 한 번 고르면 모든 도구가 그 이니셜로 기록을 저장해요. 처음 쓰는 사람을 위한 움직이는 사용법(guide/)으로 가는 버튼도 있어요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,6 +33,12 @@ a.card:hover,a.card:focus-visible{border-color:var(--acc);outline:none}
 .how b{color:var(--ink)}
 .how ol{margin:6px 0 0;padding-left:20px}
 .card .ic img{display:block;width:48px;height:48px}
+a.guide{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:16px;border:2px solid var(--acc);background:#1f0a14;color:var(--ink);text-decoration:none}
+a.guide:hover,a.guide:focus-visible{background:#2e0d1d;outline:none}
+a.guide .play{flex:none;width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
+a.guide b{display:block;font:400 19px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+a.guide span{color:var(--dim);font-size:14px}
+a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
 </style>
 </head>
 <body>
@@ -41,6 +47,7 @@ a.card:hover,a.card:focus-visible{border-color:var(--acc);outline:none}
   <div><h1>대세</h1><p class="sub">대전BMX유소년팀 훈련 연구소</p></div>
   <button id="me" title="이 기기로 타는 라이더 고르기">내 이니셜</button>
  </div>
+ <a class="guide" href="guide/"><span class="play"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="#000"/></svg></span><div><b>처음이에요? 사용법 보기</b><span>화면을 따라 움직이는 그림으로 도구마다 누르는 순서를 보여 줘요</span></div><span class="go" aria-hidden="true">›</span></a>
  <div class="grid">
   <a class="card" href="board/"><span class="ic"><img src="icons/board.svg" alt="" width="48" height="48"></span><div><h2>대세 보드</h2><p>팀 기록판. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p></div></a>
   <a class="card" href="meter/"><span class="ic"><img src="icons/meter.svg" alt="" width="48" height="48"></span><div><h2>대세 미터</h2><p>평로라 파워·케이던스. 30초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p></div></a>
@@ -55,6 +62,7 @@ a.card:hover,a.card:focus-visible{border-color:var(--acc);outline:none}
    <li>코치님께 받은 <b>팀 코드</b>를 넣고, 내 이니셜을 고르거나 처음이면 써요.</li>
    <li>그다음부터는 모든 대세 도구가 이 이니셜로 기록을 저장해요. 기록장에는 이니셜만 남아요.</li>
   </ol>
+  <p style="margin:8px 0 0">움직이는 그림으로 보려면 <a href="guide/#setup" style="color:var(--acc)">사용법 › 처음 한 번</a>을 봐요.</p>
  </div>
 </main>
 <script src="daese.js"></script>

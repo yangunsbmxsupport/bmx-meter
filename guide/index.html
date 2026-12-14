@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대세 사용법</title>
+<meta name="claude:search" content="대세 사용법: 대전BMX유소년팀 훈련 도구(대세 미터, 대세 힐타임, 대세 게이트, 찍어 둔 영상으로 재기, 대세 폼, 대세 보드)와 처음 한 번 하는 팀 코드·이니셜 고르기를, 실제 화면을 본뜬 움직이는 그림으로 한 단계씩 보여 주는 안내 페이지예요. 분홍 동그라미가 누를 곳을 가리키고, 단계를 눌러 그 장면으로 가거나 멈출 수 있어요. 도구마다 준비물과 알아 두기가 있고, 실제 영상을 넣으면 실제 영상 보기 버튼이 생겨요.">
+<meta name="theme-color" content="#ff3d9a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--num:"Barlow Condensed","Noto Sans KR",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#000;color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,-apple-system,sans-serif}
+a{color:var(--acc)}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px 8px;background:var(--acc);color:#000}
+header h1{margin:0;font:400 24px/1 "Black Han Sans","Noto Sans KR",sans-serif}
+header h1 a{color:#000;text-decoration:none}
+.home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#000;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
+main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
+.lead{margin:2px 0 12px;color:var(--dim)}
+.lead b{color:var(--ink)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px var(--acc);background:rgba(255,61,154,.4);vertical-align:-2px;margin:0 2px}
+/* 도구 고르기 */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 14px 0 6px;border-radius:14px;border:2px solid #333;background:var(--tile);color:var(--ink);font:400 16px "Black Han Sans","Noto Sans KR",sans-serif;cursor:pointer}
+.tabs button .ti{width:34px;height:34px;border-radius:10px;background:#333;display:grid;place-items:center;font:800 17px var(--num);color:var(--dim)}
+.tabs button .ti img{width:24px;height:24px;display:block}
+.tabs button[aria-selected=true]{border-color:var(--acc)}
+.tabs button[aria-selected=true] .ti{background:var(--acc);color:#000}
+/* 무대 */
+.stage{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
+@media (max-width:700px){.stage{grid-template-columns:1fr}}
+.left{display:flex;flex-direction:column;align-items:center;gap:10px}
+.mode{display:flex;gap:6px}
+.mode[hidden]{display:none}
+.mode button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #444;background:#222;color:var(--ink);font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
+.mode button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.phone{position:relative;width:280px;height:560px;border-radius:38px;background:#0c0c0c;border:3px solid #2c2c2c;box-shadow:0 12px 40px rgba(255,61,154,.12),inset 0 0 0 2px #000;flex:none}
+.phone::before{content:"";position:absolute;top:14px;left:50%;width:70px;height:6px;margin-left:-35px;border-radius:3px;background:#222;z-index:3}
+.scr{position:absolute;inset:28px 10px 14px;border-radius:22px;overflow:hidden;background:#000;color:var(--ink);font:11px/1.4 "Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none}
+.finger{position:absolute;left:230px;top:470px;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(255,61,154,.38);border:3px solid #fff;box-shadow:0 0 0 3px var(--acc),0 4px 14px rgba(0,0,0,.6);pointer-events:none;z-index:9;opacity:0;transition:left .75s cubic-bezier(.4,.1,.2,1),top .75s cubic-bezier(.4,.1,.2,1),opacity .3s}
+.finger.tap{animation:press .45s ease}
+.finger.tap::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid var(--acc);animation:ring .6s ease-out forwards}
+@keyframes press{50%{transform:scale(.78)}}
+@keyframes ring{from{transform:scale(1);opacity:1}to{transform:scale(2.3);opacity:0}}
+.cap{width:280px;min-height:64px;background:var(--tile);border-radius:14px;padding:9px 12px;font-size:15px;line-height:1.45}
+.cap .n{display:inline-block;min-width:38px;font:800 17px var(--num);color:var(--acc)}
+.ctl{display:flex;gap:6px;width:280px}
+.ctl button{flex:1;min-height:44px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}
+.ctl button.go{background:var(--acc);color:#000;border-color:var(--acc)}
+.vid{width:min(340px,92vw);border-radius:18px;overflow:hidden;background:#111}
+.vid video,.vid iframe{display:block;width:100%;aspect-ratio:9/16;border:0;background:#000}
+.vid[hidden],.phone[hidden],.cap[hidden],.ctl[hidden]{display:none}
+.right h2{margin:0;font:400 28px/1.15 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+.right .what{margin:4px 0 12px;color:var(--dim)}
+.card{background:var(--tile);border-radius:16px;padding:12px 14px;margin-top:10px}
+.card h3{margin:0 0 6px;font-size:15px;color:var(--dim)}
+.card ul{margin:0;padding-left:20px}
+.card li{margin:3px 0}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;margin:0}
+.steps button{display:flex;gap:10px;width:100%;text-align:left;align-items:flex-start;background:none;border:0;border-radius:10px;padding:7px 8px;color:var(--dim);font:15px/1.45 "Noto Sans KR",sans-serif;cursor:pointer}
+.steps button::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:#2a2a2a;color:var(--dim);display:grid;place-items:center;font:800 15px var(--num);margin-top:1px}
+.steps button[aria-current=step]{background:#2a0d1b;color:var(--ink)}
+.steps button[aria-current=step]::before{background:var(--acc);color:#000}
+.steps button.done::before{background:#4a2036;color:#ffb3d6}
+.open{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:48px;padding:0 18px;border-radius:14px;background:var(--acc);color:#000;text-decoration:none;font:700 16px "Noto Sans KR",sans-serif}
+.more{margin-top:28px;color:var(--dim);font-size:14px}
+
+/* ===== 폰 화면 안 (실제 화면을 본뜬 그림) ===== */
+.scr .hd{display:flex;align-items:center;gap:5px;background:var(--acc);color:#000;padding:7px 7px;font:400 14px/1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
+.scr .hd .hm{background:#000;color:var(--acc);border-radius:7px;padding:3px 6px;font:700 9px "Noto Sans KR",sans-serif}
+.scr .hd img{width:17px;height:17px}
+.scr .hd .r{margin-left:auto;background:#000;color:var(--acc);border-radius:7px;padding:5px 8px;font:700 10px "Noto Sans KR",sans-serif}
+.scr .bd{padding:8px;display:flex;flex-direction:column;gap:7px}
+.scr .bt{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:0 10px;border-radius:8px;border:1px solid #444;background:#262626;color:var(--ink);font:700 11px "Noto Sans KR",sans-serif;white-space:nowrap;transition:filter .2s,transform .2s}
+.scr .bt.go{background:var(--acc);color:#000;border-color:var(--acc)}
+.scr .bt.wide{width:100%;min-height:36px;font-size:13px}
+.scr .pressed{filter:brightness(1.5);transform:scale(.96)}
+.scr .bx{background:#161616;border-radius:9px;padding:7px}
+.scr .bx h4{margin:0 0 5px;color:var(--dim);font-size:10px;display:flex;gap:6px}
+.scr .bx h4 i{margin-left:auto;font-style:normal;font-weight:400}
+.scr .ch{display:flex;gap:5px;flex-wrap:wrap}
+.scr .ch span{border:1px solid #444;background:#262626;border-radius:8px;padding:3px 9px;font:800 13px var(--num);transition:.25s}
+.scr .ch span.on{background:var(--acc);color:#000;border-color:var(--acc)}
+.scr .ch span.all{font:700 10px "Noto Sans KR",sans-serif;padding:5px 8px}
+.scr .dim{color:var(--dim)}
+.scr .num{font:800 30px/1 var(--num)}
+.scr .giant{font:800 58px/1 var(--num);text-align:center;transition:color .3s}
+.scr .tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.scr .tile{background:#161616;border-radius:9px;padding:6px 8px}
+.scr .tile b{display:block;font-size:9px;color:var(--dim)}
+.scr .tile i{font-style:normal;color:var(--dim);margin-left:3px}
+.scr .fld{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#222;border:1px solid #444;border-radius:7px;padding:5px 7px;transition:border-color .3s}
+.scr .fld b{font-weight:700}
+.scr .fld.hot{border-color:var(--acc)}
+.scr .cam{position:relative;height:160px;border-radius:9px;overflow:hidden;background:linear-gradient(#243443 0 58%,#4a3c2a 58%)}
+.scr .cam .tag{position:absolute;left:6px;top:5px;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:5px;font-size:9px}
+.scr .pline{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--acc);box-shadow:0 0 8px var(--acc);transition:left .6s ease}
+.scr .rider{position:absolute;font-size:44px;line-height:1;transition:left 1.4s linear,transform .3s}
+.scr .roi{position:absolute;border:2px dashed var(--acc);border-radius:4px;transition:all .9s ease;background:rgba(255,61,154,.08)}
+.scr .toast{position:absolute;left:8px;right:8px;bottom:10px;background:#222;border:1px solid var(--acc);border-radius:9px;padding:8px;font-weight:700;opacity:0;transform:translateY(12px);transition:.35s;z-index:4}
+.scr .toast.show{opacity:1;transform:none}
+.scr .shade{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:3}
+.scr .sheet{position:absolute;left:0;right:0;bottom:0;top:16%;z-index:4;background:#111;border-radius:14px 14px 0 0;padding:9px;display:flex;flex-direction:column;gap:7px;border-top:2px solid #333;animation:up .35s ease}
+.scr .pop{position:absolute;left:10px;right:10px;top:20%;z-index:4;background:#141414;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 30px #000;animation:up .3s ease}
+.scr .pop h3,.scr .sheet h3{margin:0;font:400 14px "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.scr .row{display:flex;gap:6px;align-items:center}
+.scr .row .bt{flex:1}
+.scr .lights{display:flex;justify-content:center;gap:8px;padding:6px 0}
+.scr .lights i{width:26px;height:26px;border-radius:50%;border:2px solid #444;background:#1a1a1a;transition:.12s}
+.scr .lights i.r{background:#ff2d2d;border-color:#ff2d2d;box-shadow:0 0 14px #ff2d2d}
+.scr .lights i.y{background:#ffd400;border-color:#ffd400;box-shadow:0 0 14px #ffd400}
+.scr .lights i.g{background:#2bff6a;border-color:#2bff6a;box-shadow:0 0 18px #2bff6a}
+.scr .bubble{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);background:#fff;color:#000;border-radius:12px;padding:6px 10px;font:800 14px/1.3 "Noto Sans KR",sans-serif;opacity:0;transition:.25s;max-width:90%;width:max-content;text-align:center;z-index:3}
+.scr .bubble.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.scr .bar{height:8px;border-radius:4px;background:#2a2a2a;overflow:hidden}
+.scr .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width 2.2s linear}
+.scr .list div{display:flex;justify-content:space-between;align-items:center;padding:5px 2px;border-bottom:1px solid #262626}
+.scr .list b{font:800 15px var(--num)}
+.scr .warn{background:#3a1500;color:#ffd9c7;border-left:3px solid #ff520d;padding:6px 7px;border-radius:6px;font-size:10px}
+.scr .vbars{display:flex;flex-direction:column;gap:4px}
+.scr .vbars div{display:flex;align-items:center;gap:5px}
+.scr .vbars b{width:22px;font:800 12px var(--num)}
+.scr .vbars span{height:12px;border-radius:3px;background:#555;transition:width .8s}
+.scr .vbars span.me{background:var(--acc)}
+.scr .vbars em{font:800 11px var(--num);font-style:normal;color:var(--dim)}
+.scr .tbl{width:100%;border-collapse:collapse;font-size:10px}
+.scr .tbl td,.scr .tbl th{padding:3px 2px;border-bottom:1px solid #262626;text-align:left}
+.scr .tbl th{color:var(--dim);font-weight:400}
+.scr .badge{display:inline-block;padding:0 5px;border-radius:5px;font-size:9px;font-weight:700}
+.scr .ok{background:#163d24;color:#8af0ad}.scr .mid{background:#3a3214;color:#ffe08a}.scr .fix{background:#3d1616;color:#ff9c9c}
+.scr .tl{position:relative;height:16px;border-radius:4px;background:#2a2a2a}
+.scr .tl .sel{position:absolute;top:0;bottom:0;background:rgba(255,61,154,.4);border-left:2px solid var(--acc);border-right:2px solid var(--acc);transition:all .8s}
+.scr .home h1{margin:0;font:400 34px/1 "Black Han Sans",sans-serif;color:var(--acc)}
+.scr .hc{display:flex;align-items:center;gap:7px;background:#161616;border-radius:10px;padding:6px}
+.scr .hc .ic{width:30px;height:30px;border-radius:8px;background:var(--acc);display:grid;place-items:center;flex:none}
+.scr .hc .ic img{width:21px;height:21px}
+.scr .hc b{font:400 12px "Black Han Sans",sans-serif}
+.scr .me{margin-left:auto;border:1px solid #444;background:#222;border-radius:8px;padding:5px 8px;font-weight:700;transition:.3s}
+.scr .me.set{border-color:#40d9ff;background:#0d2730;color:#40d9ff;font:800 15px var(--num)}
+.scr .typed::after{content:"|";animation:blink .8s steps(1) infinite;color:var(--acc)}
+@keyframes blink{50%{opacity:0}}
+.scr .spin{display:inline-block;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.scr .crank{transform-origin:50% 50%}
+@media (prefers-reduced-motion:reduce){.finger,.scr *{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><h1><a href="../">대세</a> 사용법</h1></header>
+<main>
+ <p class="lead">보고 그대로 따라 하면 돼요. <span class="dot"></span> <b>분홍 동그라미</b>가 누르는 곳이에요. 단계를 누르면 그 장면으로 가요.</p>
+ <div class="tabs" id="tabs" role="tablist" aria-label="무엇을 배울까요?"></div>
+ <div class="stage">
+  <div class="left">
+   <div class="mode" id="mode" hidden><button data-v="anim" aria-pressed="true">움직이는 안내</button><button data-v="video" aria-pressed="false">실제 영상</button></div>
+   <div class="phone" id="phone" aria-hidden="true"><div class="scr" id="scr"></div><div class="finger" id="finger"></div></div>
+   <div class="vid" id="vid" hidden></div>
+   <div class="cap" id="cap" aria-live="polite"></div>
+   <div class="ctl" id="ctl"><button id="prevB" aria-label="이전 단계">◀ 이전</button><button class="go" id="playB">멈춤</button><button id="nextB" aria-label="다음 단계">다음 ▶</button></div>
+  </div>
+  <div class="right">
+   <h2 id="gTitle"></h2>
+   <p class="what" id="gWhat"></p>
+   <div class="card"><h3>순서</h3><ol class="steps" id="steps"></ol></div>
+   <div class="card" id="needCard"><h3>준비물</h3><ul id="need"></ul></div>
+   <div class="card" id="tipCard"><h3>알아 두기</h3><ul id="tips"></ul></div>
+   <a class="open" id="openA" href="../">이 도구 열기 →</a>
+  </div>
+ </div>
+ <p class="more">더 자세한 설명은 <a href="https://github.com/yangunsbmxsupport/daese#readme">대세 설명서(깃허브)</a>에 있어요.</p>
+</main>
+<script src="videos.js"></script>
+<script>
+{
+// ---------- 화면 조각 ----------
+const IC = n => `<img src="../icons/${n}.svg" alt="">`;
+const hd = (t, ic, r) => `<div class="hd"><span class="hm">⌂ 처음</span>${ic ? IC(ic) : ''}<span>${t}</span>${r ? `<span class="r" id="hdR">${r}</span>` : ''}</div>`;
+const bt = (label, id, cls) => `<span class="bt ${cls || ''}" id="${id}">${label}</span>`;
+const chips = (on, id) => `<div class="ch" id="${id || 'chips'}">${['AB', 'CD', 'EF', 'GH'].map(r => `<span id="r${r}"${r === on ? ' class="on"' : ''}>${r}</span>`).join('')}</div>`;
+const fld = (k, v, id) => `<div class="fld"${id ? ` id="${id}"` : ''}><span class="dim">${k}</span><b>${v}</b></div>`;
+const bubble = `<div class="bubble" id="bub"></div>`;
+const toast = (t) => `<div class="toast" id="toast">${t}</div>`;
+const crankSvg = `<svg viewBox="0 0 120 70" width="100%" height="70"><circle cx="30" cy="50" r="17" fill="none" stroke="#666" stroke-width="3"/><circle cx="92" cy="50" r="17" fill="none" stroke="#666" stroke-width="3"/><path d="M30 50 L58 50 L72 24 L46 24 Z M58 50 L92 50" stroke="#888" stroke-width="3" fill="none"/><g class="crank" id="crank" style="transform-box:fill-box"><circle cx="58" cy="50" r="12" fill="none" stroke="#ff3d9a" stroke-width="3"/><path d="M58 50 L58 38 M58 50 L58 62" stroke="#ff3d9a" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+
+// 첫 화면 (대세)
+const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div><h1>대세</h1><div class="dim" style="font-size:9px">대전BMX유소년팀 훈련 연구소</div></div><span class="me${me ? ' set' : ''}" id="me">${me || '내 이니셜'}</span></div>
+ ${[['board', '대세 보드'], ['meter', '대세 미터'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['form', '대세 폼']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>`;
+const pickPop = (code, list, on, typed) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
+ <div class="dim" style="font-size:9px">한 번 고르면 모든 대세 도구에 똑같이 적용돼요.</div>
+ <div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}
+ <div class="dim">이니셜 고르기</div>${list ? chips(on) : '<div class="dim" style="font-size:9px">팀 코드를 넣고 확인을 누르면 명단이 나와요.</div>'}
+ <div class="dim">처음이면 이니셜 쓰기</div>${fld('', '<span class="dim">예: AB</span>')}
+ <div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">닫기</span><span class="bt go" id="ok" style="flex:none">확인</span></div></div>`;
+
+// 대세 미터
+const meterScr = o => `${hd('대세 미터', 'meter', '센서·설정')}<div class="bd">
+ <div class="tiles"><div class="tile"><b>케이던스</b><span class="num" id="cad">${o.cad || '--'}</span><i>rpm</i></div><div class="tile"><b>예상 파워 3초</b><span class="num" id="pow">${o.pow || '--'}</span><i>W</i></div></div>
+ <div class="bx" style="text-align:center">${crankSvg}<div class="dim" id="pace">${o.pace || '멈춤'}</div></div>
+ <div class="bx" style="height:54px;position:relative;overflow:hidden"><h4>최근 1분 <i style="color:var(--acc)">파워</i></h4><svg viewBox="0 0 200 30" width="100%" height="30" preserveAspectRatio="none"><path id="graph" d="M0 30" stroke="#ff3d9a" stroke-width="2" fill="none"/></svg></div>
+ <div class="row" style="background:#161616;border-radius:9px;padding:6px"><span class="bt" id="who" style="flex:none">${o.who || '누구?'}</span><span class="dim" id="recst">${o.st || '기록 전'}</span><b class="num" style="font-size:18px;margin-left:auto" id="clock">${o.clock || '00:00'}</b><span class="bt go" id="rec" style="flex:none">${o.rec || '시작'}</span></div>
+</div>`;
+const meterSheet = connected => `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">센서·설정</h3><span class="bt" id="close" style="flex:none">닫기</span></div>
+ <div class="bx"><h4>센서 <i></i></h4>${connected ? `<div class="list"><div><span>CADENCE 2134</span><span style="color:#8af0ad">● 연결됨</span></div><div><span>SPEED 8812</span><span style="color:#8af0ad">● 연결됨</span></div></div>` : '<div class="dim">아직 연결한 센서가 없어요.</div>'}
+ <div style="margin-top:6px">${bt('센서 추가', 'add', 'go wide')}</div></div>
+ <div class="bx"><h4>라이더와 자전거</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('라이더 몸무게 (kg)', connected ? '32' : '', 'kg')}${fld('자전거 무게 (kg)', connected ? '8.5' : '')}${fld('체인링 · 코그', connected ? '40 · 16' : '')}${fld('타이어 크기', connected ? '20 x 1.75 (406)' : '')}</div></div></div>`;
+
+// 대세 힐타임
+const htScr = o => `${hd('대세 힐타임', 'hilltime', '설정')}<div class="bd">
+ <div class="cam" id="cam"><span class="tag">${o.camTag || '카메라 · 초당 60장'}</span><div class="pline" id="line" style="left:${o.line || 70}%"></div><div class="rider" id="rider" style="left:110%;top:58px">🚴</div>${bubble}</div>
+ ${o.timer !== undefined ? `<div class="giant" id="timer">${o.timer}</div>` : ''}
+ ${o.on ? `<div class="row">${bt('준비', 'arm', 'go wide')}${bt('손으로 출발', 'hand', 'wide')}</div>` : bt('카메라·마이크 켜기', 'start', 'go wide')}
+ <div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>
+ <div class="bx"><h4>오늘 기록 <i>보드에 저절로 올라가요</i></h4><div class="list" id="runs">${o.runs || '<span class="dim">아직 기록이 없어요.</span>'}</div></div>
+</div>`;
+const hill = `<svg viewBox="0 0 240 200" width="100%" height="100%"><rect width="240" height="200" fill="#0d1620"/><path d="M0 60 L60 60 L170 150 L240 150 L240 200 L0 200 Z" fill="#4a3c2a"/><rect x="40" y="42" width="24" height="18" fill="#ff3d9a"/><text x="52" y="36" fill="#fff" font-size="11" text-anchor="middle" font-family="Noto Sans KR">게이트</text><path d="M200 112 L200 150" stroke="#ff3d9a" stroke-width="3" stroke-dasharray="4 3"/><text x="200" y="104" fill="#ff3d9a" font-size="11" text-anchor="middle" font-family="Noto Sans KR">결승선</text><rect x="214" y="124" width="12" height="20" rx="3" fill="#fff"/><text x="220" y="170" fill="#fff" font-size="11" text-anchor="middle" font-family="Noto Sans KR">📱 폰</text><text x="110" y="92" font-size="26">🚴</text></svg>`;
+
+// 대세 게이트
+const gateScr = o => `${hd('대세 게이트', 'gate', '설정')}<div class="bd">
+ <div class="cam" id="cam" style="height:150px"><span class="tag">카메라 · 초당 60장</span>${o.roi ? `<div class="roi" id="roi" style="${o.roi}"></div>` : ''}<div class="rider" id="rider" style="left:44%;top:64px;transform:scaleX(-1)">🚴</div>${bubble}</div>
+ <div class="lights" id="lights"><i></i><i></i><i></i><i></i></div>
+ ${o.res ? `<div class="giant" id="res">${o.res}</div>` : ''}
+ ${o.on ? bt('출발 신호', 'go', 'go wide') : bt('켜기', 'on', 'go wide')}
+ <div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>
+</div>`;
+
+// 찍어 둔 영상으로 재기
+const clipScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('gate')}<span>대세 게이트 분석</span></div><div class="bd">${o.body}</div>`;
+const thumb = (t, c) => `<div style="flex:1"><div style="height:62px;border-radius:7px;background:linear-gradient(#243443 0 58%,#4a3c2a 58%);display:grid;place-items:center;font-size:28px;border:2px solid ${c}">🚴</div><div class="dim" style="text-align:center;font-size:9px">${t}</div></div>`;
+
+// 대세 폼
+const formScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('form')}<span>대세 폼</span></div><div class="bd">${o.body}</div>`;
+const sideVid = `<div class="cam" style="height:120px;display:grid;place-items:center"><span class="tag">슬로모션 240</span><span style="font-size:58px">🚴</span></div>`;
+const tline = (a, b) => `<div class="tl"><div class="sel" id="sel" style="left:${a}%;right:${100 - b}%"></div></div><div class="row" style="justify-content:space-between"><span class="dim" style="font-size:9px">보통 속도</span><span class="dim" style="font-size:9px">느린 부분</span><span class="dim" style="font-size:9px">보통 속도</span></div>`;
+
+// 대세 보드
+const boardScr = o => `${hd('대세 보드', 'board', 'AB')}<div class="bd">
+ <div class="ch" id="tabsB">${['미터', '힐타임', '게이트', '폼'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
+ <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['AB', 'CD', 'EF'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
+ <div style="margin-top:6px">${fld('항목', o.metric || '힐 타임(초)', 'metric')}</div></div>
+ <div class="bx" style="min-height:120px">${o.chart}</div>
+ ${o.table ? `<div class="bx"><h4>최근 기록</h4><table class="tbl"><tr><th>날짜</th><th>이니셜</th><th>힐 타임(초)</th></tr><tr><td>12/14</td><td>AB</td><td>2.43</td></tr><tr><td>12/14</td><td>CD</td><td>2.51</td></tr><tr><td>12/13</td><td>AB</td><td>2.49</td></tr></table></div>` : ''}
+ ${o.admin ? `<div class="row" style="justify-content:flex-end"><span class="dim" style="font-size:9px">기록장과 연결됨</span><span class="bt" id="admin" style="flex:none">관리</span></div>` : ''}
+</div>`;
+const rank = (grow) => `<div class="row" style="margin-bottom:6px"><span class="bt${grow ? '' : ' go'}" id="best" style="flex:1;min-height:22px;font-size:9px">최고 기록 순위</span><span class="bt${grow ? ' go' : ''}" id="grow" style="flex:1;min-height:22px;font-size:9px">늘어난 만큼 순위</span></div>
+ <div class="vbars">${(grow ? [['CD', 90, '−0.12'], ['AB', 66, '−0.08'], ['EF', 30, '−0.03']] : [['AB', 92, '2.43'], ['CD', 84, '2.51'], ['EF', 70, '2.66']]).map(([r, w, v]) => `<div><b>${r}</b><span style="width:${w}%"${r === 'AB' ? ' class="me"' : ''}></span><em>${v}</em></div>`).join('')}</div>`;
+const lineChart = `<h4>AB · 힐 타임(초) 변화 <i>작을수록 좋아요</i></h4><svg viewBox="0 0 200 80" width="100%" height="86"><path d="M0 20 H200 M0 50 H200" stroke="#262626"/><path id="ln" d="M10 18 L50 26 L90 30 L130 44 L170 52 L190 62" stroke="#ff3d9a" stroke-width="3" fill="none" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 1.6s ease"/><g fill="#ff3d9a">${[[10, 18], [50, 26], [90, 30], [130, 44], [170, 52], [190, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g></svg>`;
+
+// ---------- 안내 내용 ----------
+const G = {
+ setup: {
+  tab: '처음 한 번', ti: '1', title: '처음 한 번: 팀 코드와 내 이니셜', href: '../',
+  what: '기기마다 딱 한 번만 하면, 그다음부터는 모든 대세 도구가 내 이니셜로 기록을 저장해요.',
+  need: ['코치님께 받은 <b>팀 코드</b>', '내 <b>이니셜</b> (영어나 한글 1~6글자, 예: AB)'],
+  tips: ['기록장에는 이니셜과 기록 숫자만 들어가요. 이름·생일·몸무게는 안 올라가요.', '한 기기로 여러 명이 탈 때는 대세 힐타임·게이트 화면의 <b>다음 라이더</b>에서 그때그때 골라요.'],
+  steps: [
+   { say: '첫 화면 오른쪽 위 <b>내 이니셜</b>을 눌러요.', s: homeScr(), tap: '#me' },
+   { say: '코치님께 받은 <b>팀 코드</b>를 넣어요.', s: homeScr() + pickPop('', false, '', true), tap: '#code', fx: c => c.type('#codeV', '••••••') },
+   { say: '<b>확인</b>을 누르면 우리 팀 명단이 나와요.', s: homeScr() + pickPop('••••••', false), tap: '#ok', fx: c => c.later(() => c.swap(homeScr() + pickPop('••••••', true)), 500) },
+   { say: '명단에서 <b>내 이니셜</b>을 눌러요. 처음이면 아래 칸에 써요.', s: homeScr() + pickPop('••••••', true), tap: '#rAB', fx: c => c.on('#rAB') },
+   { say: '<b>확인</b>을 눌러요.', s: homeScr() + pickPop('••••••', true, 'AB'), tap: '#ok' },
+   { say: '끝! 오른쪽 위에 내 이니셜이 보이면 준비 완료예요.', s: homeScr('AB'), ms: 3400 }
+  ]
+ },
+ meter: {
+  tab: '미터', ic: 'meter', title: '대세 미터', href: '../meter/',
+  what: '평로라에서 페달을 밟으면 케이던스(1분에 몇 바퀴)와 예상 파워를 보여 줘요. 30초 넘게 타고 끝·저장을 누르면 보드에 올라가요.',
+  need: ['평로라에 올린 자전거', '블루투스 <b>케이던스·속도 센서</b>', '안드로이드는 <b>크롬</b>, 아이폰·아이패드는 <b>Bluefy</b> 앱 (사파리는 블루투스가 안 돼요)'],
+  tips: ['30초보다 짧게 타면 저장하지 않고 초기화돼요.', '파워는 진짜 파워미터가 아니라 케이던스·속도로 계산한 <b>예상값</b>이에요. 같은 로라·같은 기어끼리 비교해요.', '센서 없이 둘러보려면 <b>센서·설정 › 체험 모드</b>를 켜요.'],
+  steps: [
+   { say: '오른쪽 위 <b>센서·설정</b>을 눌러요.', s: meterScr({}), tap: '#hdR' },
+   { say: '<b>센서 추가</b>를 눌러요. 페달을 한 바퀴 돌려 센서를 깨워요.', s: meterScr({}) + meterSheet(false), tap: '#add' },
+   { say: '목록에서 내 센서를 골라 <b>페어링</b>을 눌러요. 센서가 두 개면 한 번 더 해요.', s: meterScr({}) + meterSheet(false) + `<div class="pop" style="top:26%"><h3>기기 선택</h3><div class="list"><div id="sen" style="padding:7px 3px">CADENCE 2134</div><div style="padding:7px 3px">SPEED 8812</div></div><div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">취소</span><span class="bt go" id="pair" style="flex:none">페어링</span></div></div>`, tap: '#sen', fx: c => { c.$('#sen').style.background = '#2a0d1b'; c.later(() => c.tapAt('#pair'), 900); }, ms: 3600 },
+   { say: '몸무게·자전거 무게·기어·타이어를 넣고 <b>닫기</b>. 처음 한 번만 해요.', s: meterScr({}) + meterSheet(true), tap: '#close', ms: 3600 },
+   { say: '<b>누구?</b>를 눌러 타는 사람 이니셜을 골라요.', s: meterScr({}), tap: '#who', fx: c => c.later(() => { c.$('#who').textContent = 'AB'; }, 500) },
+   { say: '<b>시작</b>을 누르고 페달을 힘껏 밟아요.', s: meterScr({ who: 'AB' }), tap: '#rec', fx: c => c.ride(), ms: 5200 },
+   { say: '30초 넘게 탔으면 <b>끝·저장</b>! 기록이 보드에 올라가요.', s: meterScr({ who: 'AB', cad: 108, pow: 462, clock: '00:41', st: '기록 중', rec: '끝·저장', pace: '108 rpm' }) + toast('AB 기록을 보드에 저장했어요 ✓'), tap: '#rec', fx: c => c.later(() => c.show('#toast'), 500), ms: 3400 }
+  ]
+ },
+ hilltime: {
+  tab: '힐타임', ic: 'hilltime', title: '대세 힐타임', href: '../hilltime/',
+  what: '출발 신호부터 언덕 아래 결승선까지 걸린 시간을 재요. 라이더가 선을 지나면 저절로 멈추고 보드에 저장해요.',
+  need: ['폰이나 패드 1대와 세워 둘 받침', '출발 신호: 게이트 박스의 <b>삐 소리</b>, 또는 "준비, 출발" 외치기'],
+  tips: ['게이트·스피커가 없으면 <b>설정 › 출발 소리</b>에서 <b>준비, 출발</b>을 골라요. 조금 덜 정확해요.', '기기마다 한 번 <b>설정 › 소리·카메라 맞추기</b>를 해 두면 더 정확해요. 선 아래 탁자를 손바닥으로 5번 세게 쳐요.', '다른 앱에 다녀오면 카메라가 꺼져서 다시 켜야 해요.', '기록 옆 이니셜을 눌러 기록 주인을 바꿀 수 있어요.'],
+  steps: [
+   { say: '언덕 아래 <b>결승선 옆</b>에 폰을 세워요. 라이더가 화면을 가로질러 지나가게요.', s: `<div style="height:100%;display:grid;place-items:center">${hill}</div>`, ms: 3600 },
+   { say: '<b>카메라·마이크 켜기</b>를 눌러요.', s: htScr({}), tap: '#start' },
+   { say: '화면을 눌러 <b>분홍 선</b>을 결승선에 맞춰요.', s: htScr({ on: 1, line: 78 }), tapXY: ['#cam', .45, .5], fx: c => c.later(() => { c.$('#line').style.left = '45%'; }, 100) },
+   { say: '<b>설정</b>에 게이트에서 폰까지 거리(m)를 넣어요. 한 번만 하면 돼요.', s: htScr({ on: 1, line: 45 }) + `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">설정</h3><span class="bt" style="flex:none">닫기</span></div><div class="bx"><h4>출발 소리</h4>${fld('출발 소리', '삐 소리 (기본)')}<div style="height:5px"></div>${fld('게이트에서 이 기기까지 거리', '<span id="distV">0</span> m', 'dist')}</div><div class="bx"><h4>소리·카메라 맞추기</h4>${bt('맞추기 시작', 'cal', 'wide')}</div></div>`, tap: '#dist', fx: c => { c.$('#dist').classList.add('hot'); c.later(() => { c.$('#distV').textContent = '30'; }, 500); }, ms: 3400 },
+   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: htScr({ on: 1, line: 45 }), tap: '#rAB', fx: c => c.on('#rAB') },
+   { say: '<b>준비</b>를 누르고 출발 신호를 기다려요.', s: htScr({ on: 1, line: 45, who: 'AB', timer: '0.00' }), tap: '#arm', ms: 2400 },
+   { say: '삐 삐 삐 삐— <b>마지막 긴 삐</b>에 시계가 시작되고, 라이더가 <b>선을 지나면</b> 멈춰요.', s: htScr({ on: 1, line: 45, who: 'AB', timer: '0.00', camTag: '출발 소리 기다리는 중…' }), fx: c => c.hillRun(), ms: 6800 },
+   { say: '기록이 보드에 저장돼요. 3초 뒤 저절로 다시 준비해요.', s: htScr({ on: 1, line: 45, who: 'AB', timer: '2.43', runs: '<div><span>AB</span><b>2.43초</b></div>' }) + toast('AB 2.43초 · 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 300), ms: 3600 }
+  ]
+ },
+ gate: {
+  tab: '게이트', ic: 'gate', title: '대세 게이트', href: '../gate/',
+  what: '진짜 출발처럼 무작위로 신호를 내고, 긴 삐(게이트가 떨어지는 순간)부터 움직이기 시작할 때까지 반응 시간을 0.01초까지 재요.',
+  need: ['폰이나 패드 1대와 세워 둘 받침', '출발대 (진짜 게이트가 없어도 돼요)'],
+  tips: ['아이폰은 <b>무음 스위치</b>를 꺼야 신호 소리가 나요.', '<b>설정 › 말소리</b>에서 <b>준비, 출발</b>을 고르면 삐 없이 목소리로 출발해요.', '집에서는 <b>설정 › 반응 재는 방법</b>에서 <b>손가락</b>을 고르면 초록불에 화면을 누르는 연습이 돼요.', '기기마다 한 번 <b>설정 › 맞추기</b>를 해 두면 숫자가 더 정확해요.'],
+  steps: [
+   { say: '출발대 옆에 폰을 <b>세워서 고정</b>하고 <b>켜기</b>를 눌러요.', s: gateScr({}), tap: '#on' },
+   { say: '분홍 <b>네모 칸</b>을 끌어서 앞바퀴에 맞춰요. 다른 사람은 칸에 안 들어가게요.', s: gateScr({ on: 1, roi: 'left:10%;top:10%;width:20%;height:20%' }), tap: '#roi', drag: [.27, .36], fx: c => c.later(() => Object.assign(c.$('#roi').style, { left: '36%', top: '42%', width: '28%', height: '46%' }), 50), ms: 3400 },
+   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: gateScr({ on: 1, roi: 'left:36%;top:42%;width:28%;height:46%' }), tap: '#rAB', fx: c => c.on('#rAB') },
+   { say: '<b>출발 신호</b>를 눌러요.', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%' }), tap: '#go', ms: 2200 },
+   { say: '"Riders ready. Watch the gate." 잠깐 뒤 신호등이 빨강·노랑·노랑·<b>초록</b>. 초록(긴 삐)에 출발!', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%', res: '&nbsp;' }), fx: c => c.gateRun(false), ms: 6600 },
+   { say: '긴 삐부터 <b>움직이기 시작할 때</b>까지가 반응 시간이에요. 보드에 저장돼요.', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%', res: '0.28<span style="font-size:22px">초</span>' }) + toast('AB 0.28초 · 보드에 저장했어요 ✓'), fx: c => { c.lights(4); c.later(() => c.show('#toast'), 300); }, ms: 3400 },
+   { say: '긴 삐보다 0.10초 넘게 <b>먼저 움직이면 부정 출발</b>! 저장하지 않아요.', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%', res: '&nbsp;' }), fx: c => c.gateRun(true), ms: 5600 }
+  ]
+ },
+ clip: {
+  tab: '영상으로 재기', ti: '▶', title: '찍어 둔 영상으로 재기 (게이트·힐타임)', href: '../clip/?t=gate',
+  what: '슬로모션으로 찍어 둔 영상을 올리면, 영상 소리에서 출발 신호를 찾고 화면에서 움직임을 찾아 기록을 재요. 누르는 건 세 가지: 영상 올리기 → 이니셜 → 분석하기.',
+  need: ['<b>슬로모션</b> 영상 (초당 240장이나 120장)', '영상에 <b>출발 소리</b>(삐 소리나 "준비, 출발")가 들어가야 해요'],
+  tips: ['<b>게이트 영상</b>: 혼자 출발한 영상만 돼요. 폰을 <b>바닥이나 가방 위에 내려놓고</b> 찍어요. 들고 찍으면 화면 전체가 흔들려서 못 재요.', '진짜 게이트가 없어도 돼요. 다른 폰으로 분석 화면의 <b>출발 신호 틀기</b>를 누르고 그 소리가 들어가게 찍어요.', '<b>힐타임 영상</b>: 결승선 옆에 두고 결승선이 화면 가운데 오게 찍어요. 여러 명이 지나가면 사진을 보고 잴 라이더를 눌러요.', '갤럭시 <b>슈퍼 슬로모션</b>은 소리가 빠져서 출발을 못 찾아요. 그냥 <b>슬로모션</b>으로 찍어요.', '같은 영상을 다시 올리면 새 줄을 만들지 않고 그 줄을 고쳐 써요.'],
+  steps: [
+   { say: '대세 게이트나 대세 힐타임 맨 아래 <b>영상 올려서 분석</b>을 눌러요.', s: gateScr({ on: 1, who: 'AB' }).replace(/<div class="bx"><h4>다음 라이더[\s\S]*$/, '') + `<div class="bx"><h4>찍어 둔 영상으로 재기</h4><div class="dim" style="font-size:9px;margin-bottom:5px">슬로모션 영상을 올리면 같은 기록을 영상에서 재요.</div>${bt('영상 올려서 분석', 'clipBtn', 'go wide')}</div></div>`, tap: '#clipBtn' },
+   { say: '<b>영상 올리기</b>를 눌러 찍어 둔 영상을 골라요. 영상은 이 기기 밖으로 안 나가요.', s: clipScr({ body: `<div class="bx"><h3 style="margin:0 0 4px;font:400 14px 'Black Han Sans';color:var(--acc)">분석할 영상 올리기</h3><div class="dim" style="font-size:10px">혼자 출발한 슬로모션 영상. 폰은 바닥에 내려놓고 찍어요.</div><div style="margin-top:7px" class="row">${bt('출발 신호 틀기', 'sig', '')}${bt('영상 올리기', 'up', 'go')}</div></div>` }), tap: '#up' },
+   { say: '<b>누구 기록</b>인지 이니셜을 골라요.', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}` }), tap: '#rAB', fx: c => c.on('#rAB') },
+   { say: '<b>분석하기</b>를 눌러요.', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips('AB')}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim" id="progT">소리에서 출발 신호 찾는 중…</div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#goB', fx: c => c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); c.later(() => { c.$('#progT').textContent = '라이더가 움직인 순간 찾는 중…'; }, 1200); }, 300), ms: 3800 },
+   { say: '결과와 <b>사진 두 장</b>(출발·움직임)이 나오고 보드에 저절로 저장돼요. 틀렸으면 아래 <b>고치기</b>를 열어요.', s: clipScr({ body: `<div class="bx"><h4>결과 <i>AB</i></h4><div class="giant">0.31<span style="font-size:22px">초</span></div><div class="row">${thumb('긴 삐 시작', '#ff3d9a')}${thumb('움직이기 시작', '#40d9ff')}</div></div><div class="bx" style="color:#8af0ad;font-weight:700">보드에 저장했어요 ✓</div><div class="bx" id="fix"><span class="dim">▸ 찾은 장면이 틀렸나요? 고치기</span></div>` }), tap: '#fix', ms: 3800 }
+  ]
+ },
+ form: {
+  tab: '폼', ic: 'form', title: '대세 폼', href: '../form/',
+  what: '옆에서 찍은 영상으로 무릎·엉덩이·발목 각도, 페달이 고르게 도는지, 크랭크 길이가 맞는지 보고 100점 만점 대세 점수를 내요.',
+  need: ['평로라에 올린 자전거와 삼각대', '<b>바로 옆에서</b> 찍은 영상 (슬로모션이면 더 자세히, 6바퀴 넘게)', '내 크랭크 길이(mm)와 키(cm)'],
+  tips: ['영상은 그 기기 안에서만 열리고 어디에도 올라가지 않아요.', '보통 영상(초당 30·60장)도 되지만 페달 구간은 참고만 해요.', '같은 로라, 같은 기어로 찍은 영상끼리 비교해요.', '크랭크 가운데가 잘 안 잡히면 <b>크랭크 가운데 찍기</b>를 누르고 화면에서 BB를 눌러요.'],
+  steps: [
+   { say: '자전거 <b>바로 옆</b>에서, 몸 전체와 페달이 다 보이게 찍어요. 밝은 곳에서 6바퀴 넘게 돌려요.', s: `<div style="height:100%;display:grid;place-items:center;text-align:center"><div><div style="font-size:74px">🚴</div><div style="height:4px;background:#555;margin:4px 30px 16px;border-radius:2px"></div><div style="font-size:30px">📱</div><div class="dim" style="margin-top:6px">삼각대 · 옆에서 · 슬로모션</div></div></div>`, ms: 3600 },
+   { say: '<b>영상 올리기</b>를 눌러 영상을 골라요.', s: formScr({ body: `<div class="bx"><h3 style="margin:0 0 4px;font:400 14px 'Black Han Sans';color:var(--acc)">분석할 영상 올리기</h3><div class="dim" style="font-size:10px">옆에서 찍은 영상. 슬로모션이면 더 자세히 봐요.</div><div style="margin-top:7px">${bt('영상 올리기', 'up', 'go wide')}</div></div>` }), tap: '#up' },
+   { say: '아이폰 슬로모션은 처음과 끝이 보통 속도예요. 느린 부분에서 <b>여기부터</b>·<b>여기까지</b>를 눌러요.', s: formScr({ body: `${sideVid}${tline(0, 100)}<div class="row">${bt('◀', 'p')}${bt('재생', 'pl')}${bt('▶', 'n')}</div><div class="row">${bt('여기부터', 'setA')}${bt('여기까지', 'setB')}</div>` }), tap: '#setA', fx: c => { c.later(() => { c.$('#sel').style.left = '18%'; }, 100); c.later(() => c.tapAt('#setB'), 1300); c.later(() => { c.$('#sel').style.right = '16%'; }, 2100); }, ms: 4000 },
+   { say: '<b>찍은 초당 장수</b>를 맞추고, 크랭크 길이와 키를 넣어요.', s: formScr({ body: `<div class="bx"><h4>영상 정보</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('찍은 초당 장수', '240 (슬로모션)', 'fps')}${fld('느리게 저장된 배율', '자동')}${fld('크랭크 길이', '<span id="crk"></span> mm', 'crkF')}${fld('키', '<span id="hgt"></span> cm', 'hgtF')}</div></div>` }), tap: '#fps', fx: c => { c.later(() => c.tapAt('#crkF'), 1000); c.later(() => { c.$('#crk').textContent = '145'; }, 1600); c.later(() => c.tapAt('#hgtF'), 2200); c.later(() => { c.$('#hgt').textContent = '138'; }, 2800); }, ms: 4200 },
+   { say: '<b>누구 영상</b>인지 고르고 <b>분석하기</b>를 눌러요. 조금 걸려요.', s: formScr({ body: `<div class="bx"><h4>누구 영상이에요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim">몸 자세 찾는 중… <span class="spin">◐</span></div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#rAB', fx: c => { c.on('#rAB'); c.later(() => c.tapAt('#goB'), 1000); c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); }, 1600); }, ms: 4400 },
+   { say: '<b>대세 점수</b>와 항목별 평가, 페달 구간, 자세 각도가 나와요. 결과는 보드에 올라가요.', s: formScr({ body: `<div class="bx"><h4>대세 기준 <i>AB</i></h4><div class="giant" style="font-size:46px">82<span style="font-size:18px">점</span></div><div class="list">${[['페달 고르기', 'ok', '좋아요'], ['골반 흔들림', 'ok', '좋아요'], ['상체 흔들림', 'mid', '보통이에요'], ['무릎 펴짐', 'ok', '좋아요'], ['발목 쓰기', 'fix', '고쳐 봐요']].map(([k, c, t]) => `<div><span>${k}</span><span class="badge ${c}">${t}</span></div>`).join('')}</div></div><div class="bx"><h4>크랭크 길이 맞나요?</h4><span>다리 길이의 <b style="color:var(--acc)">21%</b> · 잘 맞아요</span></div>` }) + toast('AB 폼 결과를 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 800), ms: 4200 }
+  ]
+ },
+ board: {
+  tab: '보드', ic: 'board', title: '대세 보드', href: '../board/',
+  what: '모든 도구의 기록이 저절로 모이는 팀 기록판이에요. 순위, 내 기록 변화 그래프, 최근 기록 표를 봐요.',
+  need: ['처음 한 번 넣은 <b>팀 코드</b> (안 넣었으면 <b>처음 한 번</b> 안내를 봐요)'],
+  tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요.'],
+  steps: [
+   { say: '위에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '미터', metric: '평균 파워(W)', chart: rank() }), tap: '#t힐타임' },
+   { say: '<b>항목</b>에서 볼 기록을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
+   { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '힐타임', chart: rank(true) })), 400) },
+   { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '힐타임', chart: rank(true) }), tap: '#bAB', fx: c => c.later(() => { c.swap(boardScr({ tab: '힐타임', r: 'AB', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
+   { say: '아래 <b>최근 기록</b> 표에서 날짜별 기록을 봐요.', s: boardScr({ tab: '힐타임', r: 'AB', chart: lineChart.replace('stroke-dashoffset="260"', 'stroke-dashoffset="0"'), table: 1, admin: 1 }).replace('<div class="bd">', '<div class="bd" id="bd" style="transition:transform 1s ease">'), fx: c => c.later(() => { c.$('#bd').style.transform = 'translateY(-150px)'; }, 400), ms: 3400 }
+  ]
+ }
+};
+const ORDER = ['setup', 'meter', 'hilltime', 'gate', 'clip', 'form', 'board'];
+
+// ---------- 재생기 ----------
+const $ = id => document.getElementById(id);
+const scr = $('scr'), phone = $('phone'), finger = $('finger');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const P = { key: 'setup', i: 0, play: !reduce, timers: [], tok: 0 };
+const VIDS = window.GUIDE_VIDEOS || {};
+
+function clearT() { P.timers.forEach(clearTimeout); P.timers = []; P.tok++; }
+function pointAt(el, fx, fy) {
+  const pr = phone.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return [r.left - pr.left + r.width * (fx ?? .5), r.top - pr.top + r.height * (fy ?? .5)];
+}
+function moveFinger(x, y) { finger.style.left = x + 'px'; finger.style.top = y + 'px'; finger.style.opacity = 1; }
+function tapFx() { finger.classList.remove('tap'); void finger.offsetWidth; finger.classList.add('tap'); }
+
+function ctx() {
+  const tok = P.tok;
+  const later = (fn, ms) => { const t = setTimeout(() => { if (tok === P.tok) fn(); }, reduce ? Math.min(ms, 1) : ms); P.timers.push(t); return t; };
+  const q = s => scr.querySelector(s) || document.createElement('i');
+  const c = {
+   later, $: q,
+   swap: html => { scr.innerHTML = html; },
+   show: s => q(s).classList.add('show'),
+   on: s => { const el = q(s); el.parentElement.querySelectorAll('span').forEach(x => x.classList.remove('on')); later(() => el.classList.add('on'), 250); },
+   tapAt: s => { const el = q(s); const [x, y] = pointAt(el); moveFinger(x, y); later(() => { tapFx(); el.classList.add('pressed'); later(() => el.classList.remove('pressed'), 300); }, 750); },
+   type: (s, text) => { let k = 0; const step = () => { q(s).textContent = text.slice(0, ++k); if (k < text.length) later(step, 140); }; later(step, 300); },
+   count: (s, from, to, ms, dec) => {
+    const t0 = performance.now(); const el = q(s);
+    const f = now => { if (tok !== P.tok) return; const p = Math.min(1, (now - t0) / ms); el.textContent = (from + (to - from) * p).toFixed(dec || 0); if (p < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+   },
+   lights: n => { const ls = scr.querySelectorAll('#lights i'); ['r', 'y', 'y', 'g'].forEach((k, j) => { ls[j].className = j < n ? k : ''; }); },
+   bub: (t, ms) => { const b = q('#bub'); b.textContent = t; b.classList.add('show'); if (ms) later(() => b.classList.remove('show'), ms); },
+   ride() {
+    later(() => {
+     q('#recst').textContent = '기록 중'; q('#rec').textContent = '끝·저장'; q('#pace').textContent = '108 rpm';
+     c.count('#cad', 0, 108, 1500); c.count('#pow', 0, 462, 1500);
+     const cr = q('#crank'); let a = 0; const t0 = performance.now();
+     const spin = now => { if (tok !== P.tok) return; a = (now - t0) * .65; cr.style.transform = `rotate(${a}deg)`; requestAnimationFrame(spin); };
+     requestAnimationFrame(spin);
+     let s = 0; const tick = () => { s += 1; q('#clock').textContent = '00:' + String(s).padStart(2, '0'); if (s < 41) later(tick, 95); }; later(tick, 200);
+     const g = q('#graph'); let d = 'M0 30'; let x = 0; const gr = () => { x += 8; d += ` L${x} ${Math.max(3, 26 - Math.min(x, 60) / 3 + Math.sin(x) * 2)}`; g.setAttribute('d', d); if (x < 200) later(gr, 150); }; later(gr, 200);
+    }, 500);
+   },
+   hillRun() {
+    const beeps = [600, 1600, 2600]; beeps.forEach(t => later(() => c.bub('삐', 400), t));
+    later(() => { c.bub('삐———', 1400); q('#cam .tag').textContent = '재는 중'; c.count('#timer', 0, 2.43, 2430, 2); }, 3600);
+    later(() => { const r = q('#rider'); r.style.left = '-30%'; }, 5350);
+   },
+   gateRun(foul) {
+    later(() => c.bub('Riders ready. Watch the gate.', 1500), 200);
+    const t = [2200, 2700, 3200, 3700]; t.forEach((ms, j) => later(() => c.lights(j + 1), ms));
+    if (foul) {
+     later(() => { q('#rider').style.transition = 'left .9s ease-in'; q('#rider').style.left = '60%'; }, 3550);
+     later(() => { const r = q('#res'); r.innerHTML = '부정 출발'; r.style.color = '#ff6b6b'; r.style.fontSize = '36px'; c.bub('−0.15초', 1600); }, 3900);
+    } else {
+     later(() => { q('#rider').style.transition = 'left .9s ease-in'; q('#rider').style.left = '64%'; }, 3980);
+     later(() => { const r = q('#res'); r.innerHTML = '0.28<span style="font-size:22px">초</span>'; }, 4500);
+    }
+   }
+  };
+  return c;
+}
+
+function show(i) {
+  const g = G[P.key];
+  clearT(); finger.classList.remove('tap');
+  P.i = i = Math.max(0, Math.min(i, g.steps.length - 1));
+  const st = g.steps[i];
+  scr.innerHTML = st.s;
+  $('cap').innerHTML = `<span class="n">${i + 1}/${g.steps.length}</span>${st.say}`;
+  $('steps').querySelectorAll('button').forEach((b, j) => { if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.classList.toggle('done', j < i); });
+  const c = ctx();
+  let wait = st.ms || 2800;
+  const tgt = st.tap ? scr.querySelector(st.tap) : st.tapXY ? scr.querySelector(st.tapXY[0]) : null;
+  if (tgt) {
+   const [x, y] = st.tapXY ? pointAt(tgt, st.tapXY[1], st.tapXY[2]) : pointAt(tgt);
+   if (finger.style.opacity !== '1') { finger.style.transition = 'none'; moveFinger(x + 40, y + 60); void finger.offsetWidth; finger.style.transition = ''; }
+   moveFinger(x, y);
+   c.later(() => {
+    tapFx(); if (st.tap) tgt.classList.add('pressed');
+    c.later(() => tgt.classList.remove('pressed'), 300);
+    if (st.drag) {
+     const sr = scr.getBoundingClientRect();
+     finger.style.transition = 'left .9s ease, top .9s ease';
+     moveFinger(x + st.drag[0] * sr.width, y + st.drag[1] * sr.height);
+     c.later(() => { finger.style.transition = ''; }, 950);
+    }
+    st.fx && st.fx(c);
+   }, reduce ? 0 : 800);
+   wait += 800;
+  } else {
+   finger.style.opacity = 0;
+   st.fx && st.fx(c);
+  }
+  if (P.play) c.later(() => { if (i < g.steps.length - 1) show(i + 1); else { P.play = false; drawPlay(true); } }, wait);
+}
+function drawPlay(ended) { $('playB').textContent = P.play ? '멈춤' : ended ? '다시 보기' : '재생'; }
+
+function pick(key, keepHash) {
+  if (!G[key]) key = 'setup';
+  P.key = key; const g = G[key];
+  $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === key));
+  const sel = $('tabs').querySelector(`[data-k="${key}"]`); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('gTitle').textContent = g.title; $('gWhat').textContent = g.what;
+  $('need').innerHTML = g.need.map(x => `<li>${x}</li>`).join('');
+  $('tips').innerHTML = g.tips.map(x => `<li>${x}</li>`).join('');
+  $('openA').href = g.href; $('openA').textContent = key === 'setup' ? '첫 화면에서 해 보기 →' : `${g.tab === '영상으로 재기' ? '영상 분석' : '대세 ' + g.tab} 열기 →`;
+  $('steps').innerHTML = g.steps.map((s, j) => `<li><button type="button" data-j="${j}">${s.say}</button></li>`).join('');
+  if (!keepHash) history.replaceState(null, '', '#' + key);
+  setVideo(key);
+  P.play = !reduce; drawPlay(); show(0);
+}
+
+// 실제 영상 (videos.js에 넣으면 나와요)
+function ytId(u) { const m = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/.exec(u); return m && m[1]; }
+function setVideo(key) {
+  const v = (VIDS[key] || '').trim(), box = $('vid');
+  $('mode').hidden = !v; box.innerHTML = '';
+  if (v) {
+   const id = ytId(v);
+   if (id) box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" title="${G[key].title} 실제 영상" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+   else if (/^[\w\/.-]+\.(mp4|webm|mov|m4v)$/i.test(v)) box.innerHTML = `<video src="${v}" controls playsinline preload="metadata"></video>`;
+  }
+  setMode('anim');
+}
+function setMode(m) {
+  const anim = m === 'anim';
+  $('mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m));
+  phone.hidden = $('cap').hidden = $('ctl').hidden = !anim; $('vid').hidden = anim;
+  if (anim) { if (!P.play && !reduce && phone.dataset.was === '1') { P.play = true; drawPlay(); show(P.i); } }
+  else { phone.dataset.was = P.play ? '1' : '0'; P.play = false; clearT(); drawPlay(); }
+  if (!anim) { const vv = $('vid').querySelector('video'); vv && vv.play && vv.play().catch(() => {}); }
+  else { const vv = $('vid').querySelector('video'); vv && vv.pause(); }
+}
+
+// ---------- 연결 ----------
+$('tabs').innerHTML = ORDER.map(k => { const g = G[k]; return `<button role="tab" data-k="${k}" aria-selected="false"><span class="ti">${g.ic ? `<img src="../icons/${g.ic}.svg" alt="">` : g.ti}</span>${g.tab}</button>`; }).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(b.dataset.k); });
+$('steps').addEventListener('click', e => { const b = e.target.closest('button[data-j]'); if (!b) return; P.play = false; drawPlay(); show(+b.dataset.j); if (innerWidth <= 700) phone.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
+$('prevB').onclick = () => { P.play = false; drawPlay(); show(P.i - 1); };
+$('nextB').onclick = () => { P.play = false; drawPlay(); show(P.i + 1); };
+$('playB').onclick = () => {
+  const g = G[P.key];
+  if (P.play) { P.play = false; clearT(); drawPlay(); return; }
+  P.play = true; drawPlay(); show(P.i >= g.steps.length - 1 ? 0 : P.i);
+};
+$('mode').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) setMode(b.dataset.v); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && P.play) { P.play = false; clearT(); drawPlay(); } });
+addEventListener('hashchange', () => pick(location.hash.slice(1), true));
+addEventListener('resize', () => { if (!P.play) show(P.i); });
+pick(location.hash.slice(1), true);
+}
+</script>
+</body>
+</html>
