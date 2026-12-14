@@ -146,30 +146,17 @@ const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타�
 
 const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best' };
 
-// ---------- 대회 기록 (연맹 경기실적에서 가져와 races.json에 넣어 둔 것. 기록장과 따로예요) ----------
+// ---------- 대회 기록 (기록장의 "대회" 탭. 연맹 사이트에서 가져와 넣어 둔 것이라 보드에서는 지우지 않아요) ----------
 const RACE = '대회';
 const isRace = () => V.app === RACE;
 const W = () => isRace() ? '대회' : '훈련';
 const rides = n => isRace() ? `대회 ${n}번` : `${n}번 탐`;
-let races = null;
-async function loadRaces() {
-  if (races) return races;
-  try {
-    const res = await fetch('races.json', { cache: 'no-cache' });
-    const j = await res.json();
-    races = { name: RACE, updated: j.updated, headers: ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)],
-      rows: j.rows.map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) };
-  } catch (e) { races = { name: RACE, headers: [], rows: [] }; }
-  return races;
-}
-const withRaces = apps => (!V.demo && races && races.rows.length) ? apps.filter(a => a.name !== RACE).concat([races]) : apps;
 
 // ---------- 불러오기 ----------
 function message(html) { $('msg').innerHTML = html; $('msg').hidden = !html; }
 async function load() {
   meLabel();
   if (V.demo) return;
-  await loadRaces();
   if (!D.configured) {
     message('<p><b>대세 기록장이 아직 연결되지 않았어요.</b></p><p>구글 시트에 스크립트를 배포하고 받은 주소를 <code>daese.js</code> 맨 위 API에 넣으면 팀 기록이 여기에 나와요.</p><p><button class="go" id="demoBtn">예시 데이터로 둘러보기</button></p>');
     $('demoBtn').onclick = () => { V.demo = true; message(''); $('demoNote').hidden = false; useApps(demoData()); };
@@ -178,7 +165,6 @@ async function load() {
   if (!D.code()) {
     message('<p><b>팀 코드를 넣으면 팀 기록이 보여요.</b></p><p><button class="go" id="codeBtn">팀 코드 넣기</button></p>');
     $('codeBtn').onclick = async () => { await D.pick({ title: '팀 코드와 내 이니셜', skipLabel: '이니셜은 나중에' }); load(); };
-    if (races.rows.length) useApps([]);
     return;
   }
   $('reload').disabled = true; $('reload').textContent = '불러오는 중';
@@ -191,13 +177,12 @@ async function load() {
     if (e.kind === 'code') { D.setCode(''); return load(); }
     message(`<p class="bad"><b>${esc(e.message)}</b></p><p><button id="retry">다시 불러오기</button></p>`);
     $('retry').onclick = load;
-    if (races.rows.length && !V.apps.length) useApps([]);
   }
   $('reload').disabled = false; $('reload').textContent = '새로고침';
 }
 
 function useApps(apps) {
-  V.apps = withRaces(apps).map(a => {
+  V.apps = apps.map(a => {
     const recs = a.rows.map(r => {
       const o = { at: new Date(r[0]), rider: String(r[1] || ''), id: r[2], v: {} };
       a.headers.forEach((h, i) => { if (i > 2) o.v[h] = r[i]; });
@@ -264,7 +249,7 @@ function bestOf(recs, k) { let b = null; for (const o of recs) { const v = o.v[k
 function drawAll() {
   const A = app();
   $('raceNote').hidden = !isRace();
-  if (isRace()) $('raceNote').textContent = `대한자전거연맹 BMX 대회 경기실적에서 가져온 2025년부터의 대회 기록이에요 (${races.updated} 기준). 표에 모토 1·2·3, 준결승, 결승 기록이 차례로 나와요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요. 대회마다 코스가 달라서 기록은 같은 대회끼리 비교해요. 예선·준결승에서 끝난 경기는 순위 없이 비고에 적었어요.`;
+  if (isRace()) $('raceNote').textContent = `대한자전거연맹 BMX 사이트에서 가져온 2025년부터의 대회 기록이에요. 표에 모토 1·2·3, 준결승, 결승 기록이 차례로 나와요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요. 대회마다 코스가 달라서 기록은 같은 대회끼리 비교해요. 예선·준결승에서 끝난 경기는 순위 없이 비고에 적었어요.`;
   $('tabs').innerHTML = V.apps.map(a => `<button role="tab" data-app="${esc(a.name)}" aria-selected="${a.name === V.app}">${esc((META[a.name] || {}).label || a.name)}</button>`).join('');
   const riders = [...new Set(A.recs.map(o => o.rider))].sort();
   if (V.rider && !riders.includes(V.rider)) V.rider = '';
