@@ -31,6 +31,23 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 #msg .bad{color:#ffb08a}
 .raceNote{margin:10px 0 0;color:var(--dim);font-size:13px;line-height:1.5}
 .raceNote[hidden]{display:none}
+.sect{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.sect[hidden]{display:none}
+.sect button{min-height:48px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#000;border:2px solid #444}
+.sect button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+#anaView[hidden],#resView[hidden]{display:none}
+.resHead h3{margin:0;font-size:18px;line-height:1.35}
+.resHead p{margin:4px 0 0;color:var(--dim);font-size:14px}
+.resPick{display:flex;gap:6px;align-items:center;margin-bottom:12px}
+.resPick select{flex:1 1 auto;min-width:0}
+.resPick button{flex:none;padding:0 12px}
+.resSum{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.resSum span{background:#1f1f1f;border-radius:10px;padding:6px 10px;font-size:14px;color:var(--dim)}
+.resSum b{color:var(--ink);font:800 20px var(--num);margin-right:2px}
+td.rank{font:800 20px var(--num)}
+td.rank.pod{color:var(--acc)}
+tr.meRow td.rider{color:var(--me)}
+td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
 .tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
@@ -102,8 +119,17 @@ header{padding-left:8px}
  <div id="msg" class="card" hidden></div>
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요. 기록장을 연결하면 팀 기록이 나와요.</div>
  <div id="board" hidden>
+  <div class="sect" id="sect" hidden><button data-s="train" aria-pressed="true">훈련 기록</button><button data-s="race" aria-pressed="false">대회 결과</button></div>
   <div class="tabs" id="tabs" role="tablist" aria-label="도구"></div>
   <p id="raceNote" class="raceNote" hidden></p>
+  <div id="resView" hidden>
+   <div class="card" style="margin-top:10px">
+    <div class="resPick"><button id="resPrev" aria-label="이전 대회">◀</button><select id="resSel" aria-label="대회 고르기"></select><button id="resNext" aria-label="다음 대회">▶</button></div>
+    <div class="resHead" id="resHead"></div>
+   </div>
+   <div class="card" style="margin-top:10px"><h2>우리 팀 결과 (순위 순)</h2><div class="tbl"><table id="resTable"></table></div></div>
+  </div>
+  <div id="anaView">
   <div class="card" style="margin-top:10px">
    <div class="chips" id="riders" aria-label="선수"></div>
    <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
@@ -122,6 +148,7 @@ header{padding-left:8px}
    <h2 id="tableTitle">최근 기록</h2>
    <div class="tbl"><table id="table"></table></div>
    <button class="more" id="more" hidden>더 보기</button>
+  </div>
   </div>
   <div class="footRow"><p class="foot" id="foot"></p><button class="linkBtn" id="adminBtn">관리</button></div>
  </div>
@@ -143,14 +170,16 @@ const META = {
 };
 // 대회 기록은 경기장마다 코스 길이가 달라서 경기장별 탭으로 나눠요.
 const VENUES = ['양양', '세종', '강화'];
-for (const p of VENUES) META['대회 ' + p] = { label: p + ' 대회', main: '가장 빠른 기록(초)', low: ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)', '가장 빠른 기록(초)', '순위(위)'] };
+for (const p of VENUES) META['대회 ' + p] = { label: p + ' 기록 변화', main: '가장 빠른 기록(초)', low: ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)', '가장 빠른 기록(초)', '순위(위)'] };
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
 
 const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best' };
 
 // ---------- 대회 기록 (연맹 경기실적에서 가져와 races.json에 넣어 둔 것. 기록장과 따로예요) ----------
 const isRaceName = n => /^대회 /.test(n);
-const isRace = () => isRaceName(V.app);
+const RES = '대회 결과'; // 대회별 결과 화면 (탭 이름)
+const isRace = () => isRaceName(V.app) || V.app === RES;
+let raceRaw = null;
 const W = () => isRace() ? '대회' : '훈련';
 const rides = n => isRace() ? `대회 ${n}번` : `${n}번 탐`;
 let races = null;
@@ -159,6 +188,7 @@ async function loadRaces() {
   try {
     const res = await fetch('races.json', { cache: 'no-cache' });
     const j = await res.json();
+    raceRaw = j;
     const headers = ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)], vi = j.headers.indexOf('경기장');
     races = VENUES.map(p => ({ name: '대회 ' + p, updated: j.updated, headers,
       rows: j.rows.filter(r => r[vi] === p).map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) }))
@@ -213,7 +243,8 @@ function useApps(apps) {
     message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 미터에서 30초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
     $('board').hidden = true; return;
   }
-  if (!V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
+  if (V.app === RES && !(races && races.length && !V.demo)) V.app = '';
+  if (V.app !== RES && !V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
   $('board').hidden = false;
   drawAll();
 }
@@ -264,10 +295,20 @@ const changeHtml = (k, c, withPct) => `<span class="${!c || c.same ? '' : c.good
 function bestOf(recs, k) { let b = null; for (const o of recs) { const v = o.v[k]; if (typeof v === 'number' && (!b || better(k, v, b.v[k]))) b = o; } return b; }
 
 function drawAll() {
+  const hasRaces = !V.demo && races && races.length, inR = isRace();
+  $('sect').hidden = !hasRaces;
+  $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
+  const tabs = inR ? [{ name: RES, label: '대회별 결과' }].concat(V.apps.filter(a => isRaceName(a.name)).map(a => ({ name: a.name, label: META[a.name].label })))
+    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: (META[a.name] || {}).label || a.name }));
+  $('tabs').innerHTML = tabs.map(t => `<button role="tab" data-app="${esc(t.name)}" aria-selected="${t.name === V.app}">${esc(t.label)}</button>`).join('');
+  $('raceNote').hidden = !inR;
+  $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
+  if (V.app === RES) {
+    $('raceNote').textContent = `대한자전거연맹 BMX 대회 경기실적에서 가져온 2025년부터의 우리 팀 대회 결과예요 (${races[0].updated} 기준). 대회를 고르면 그 대회에 나간 선수 결과가 순위 순으로 나와요. 경기장마다 코스 길이가 달라서, 기록이 얼마나 줄었는지는 같은 경기장 기록끼리 비교해요.`;
+    return drawResults();
+  }
   const A = app();
-  $('raceNote').hidden = !isRace();
-  if (isRace()) $('raceNote').textContent = `대한자전거연맹 BMX 대회 경기실적에서 가져온 2025년부터의 ${V.app.slice(3)} 경기장 대회 기록이에요 (${races[0].updated} 기준). 경기장마다 코스 길이가 달라서 경기장별로 나눴어요. 같은 경기장 안에서는 그래프와 '처음보다' 칸으로 몇 초 줄었는지 볼 수 있어요. '가장 빠른 기록'은 그날 모토 1·2·3, 준결승, 결승 가운데 가장 빠른 기록이에요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요.`;
-  $('tabs').innerHTML = V.apps.map(a => `<button role="tab" data-app="${esc(a.name)}" aria-selected="${a.name === V.app}">${esc((META[a.name] || {}).label || a.name)}</button>`).join('');
+  if (inR) $('raceNote').textContent = `${V.app.slice(3)} 경기장 대회 기록만 모았어요. 그래프와 '처음보다' 칸으로 몇 초 줄었는지 볼 수 있어요. '가장 빠른 기록'은 그날 모토 1·2·3, 준결승, 결승 가운데 가장 빠른 기록이에요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요.`;
   const riders = [...new Set(A.recs.map(o => o.rider))].sort();
   if (V.rider && !riders.includes(V.rider)) V.rider = '';
   const mine = D.rider();
@@ -278,6 +319,53 @@ function drawAll() {
   drawChart(); drawStats(); drawDays(); drawTable();
 }
 
+// ---------- 대회별 결과 ----------
+function raceList() {
+  const h = raceRaw.headers, ix = k => h.indexOf(k), m = new Map();
+  for (const r of raceRaw.rows) {
+    const key = r[0] + '|' + r[ix('대회')];
+    if (!m.has(key)) m.set(key, { key, date: r[0], name: r[ix('대회')], venue: r[ix('경기장')], rows: [] });
+    const v = {}; h.forEach((k, i) => v[k] = r[i]); m.get(key).rows.push(v);
+  }
+  return [...m.values()].sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : (b.name < a.name ? -1 : 1));
+}
+const ymd = s => { const [y, m, d] = s.split('-'); return `${y}.${+m}.${+d}`; };
+function drawResults() {
+  const list = raceList(), FK = '가장 빠른 기록(초)';
+  if (!list.some(x => x.key === V.race)) V.race = list[0].key;
+  const i = list.findIndex(x => x.key === V.race), R = list[i];
+  $('resSel').innerHTML = list.map(x => `<option value="${esc(x.key)}" ${x.key === V.race ? 'selected' : ''}>${esc(ymd(x.date).slice(2) + ' ' + x.venue + ' · ' + x.name)}</option>`).join('');
+  $('resPrev').disabled = i >= list.length - 1; $('resNext').disabled = i <= 0;
+  const rank = v => typeof v['순위(위)'] === 'number' ? v['순위(위)'] : 1e9;
+  const rows = R.rows.slice().sort((a, b) => rank(a) - rank(b) || String(a['이니셜']).localeCompare(b['이니셜']));
+  const pod = rows.filter(v => rank(v) <= 3).length, win = rows.filter(v => rank(v) === 1).length;
+  $('resHead').innerHTML = `<h3>${esc(R.name)}</h3><p>${ymd(R.date)} · ${esc(R.venue)} 경기장</p>` +
+    `<div class="resSum"><span><b>${rows.length}</b>명 출전</span><span><b>${win}</b>명 1위</span><span><b>${pod}</b>명 3위 안</span></div>`;
+  // 같은 선수의 바로 전 같은 경기장 대회 기록
+  const prevOf = v => { let p = null; for (const x of list) if (x.venue === R.venue && x.date < R.date) { const o = x.rows.find(y => y['이니셜'] === v['이니셜'] && typeof y[FK] === 'number'); if (o && (!p || x.date > p.date)) p = { date: x.date, v: o[FK] }; } return p; };
+  const mine = D.rider(), T = ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)'];
+  const head = `<tr><th class="txt">이니셜</th><th>순위</th><th>가장 빠른</th><th>${esc(R.venue)} 지난번보다</th><th class="txt">종목</th>${T.map(k => `<th>${esc(bare(k))}</th>`).join('')}<th class="txt">비고</th></tr>`;
+  const body = rows.map(v => {
+    const p = prevOf(v), now = v[FK];
+    const c = p && typeof now === 'number' ? { d: now - p.v, good: now < p.v, same: Math.abs(now - p.v) < 1e-9 } : null;
+    const rk = rank(v) < 1e9 ? rank(v) + '위' : '–';
+    return `<tr class="${v['이니셜'] === mine ? 'meRow' : ''}"><td class="txt rider">${esc(v['이니셜'])}</td><td class="rank${rank(v) <= 3 ? ' pod' : ''}">${rk}</td><td>${esc(fmt(FK, now))}</td>` +
+      `<td>${c ? changeHtml(FK, c) + `<br><small style="color:var(--dim)">${ymd(p.date).slice(2)} ${esc(fmt(FK, p.v))}</small>` : '<span class="down">첫 기록</span>'}</td>` +
+      `<td class="txt">${esc(v['종목'] || '')}</td>${T.map(k => `<td>${esc(fmt(k, v[k]))}</td>`).join('')}<td class="txt note">${esc(v['비고'] || '')}</td></tr>`;
+  }).join('');
+  $('resTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+}
+$('resSel').addEventListener('change', () => { V.race = $('resSel').value; drawResults(); });
+$('resPrev').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i < l.length - 1) { V.race = l[i + 1].key; drawResults(); } });
+$('resNext').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i > 0) { V.race = l[i - 1].key; drawResults(); } });
+$('sect').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  const toRace = b.dataset.s === 'race'; if (toRace === isRace()) return;
+  if (toRace) { V.lastTrain = V.app; V.app = RES; }
+  else V.app = V.apps.some(a => a.name === V.lastTrain) ? V.lastTrain : (V.apps.find(a => a.name === '미터') || V.apps.find(a => !isRaceName(a.name)) || V.apps[0]).name;
+  V.metric = ''; V.shown = 30; V.rider = ''; drawAll(); window.scrollTo({ top: 0 });
+});
+
 // ---------- 그래프 ----------
 const cv = $('chart'), cx = cv.getContext('2d');
 let marks = []; // 마우스·터치로 고를 수 있는 점·막대
@@ -287,6 +375,7 @@ function rrect(x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); cx.beginPath(); c
 
 function drawChart() {
   hideTip();
+  if (V.app === RES) return;
   const A = app(), k = V.metric, recs = A.recs.filter(o => typeof o.v[k] === 'number');
   const low = lowBetter(A.name, k);
   $('empty').hidden = true; $('chartWrap').hidden = false;
@@ -496,6 +585,7 @@ function drawDays() {
 
 // ---------- 표 ----------
 function drawTable() {
+  if (V.app === RES) return drawAdminBar();
   const A = app(), k = V.metric;
   const recs = A.recs.filter(o => !V.rider || o.rider === V.rider).slice().reverse();
   const pbIds = new Set();
@@ -577,7 +667,7 @@ $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
 $('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); if (V.apps.length) drawAll(); else load(); });
-let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && drawChart(), 120); });
+let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && V.app !== RES && drawChart(), 120); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.configured && D.code() && !V.demo) load(); });
 
 // ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
