@@ -72,6 +72,8 @@
     fileId,
     riders: () => call({ action: 'riders' }).then(j => j.riders),
     list: () => call({ action: 'list' }).then(j => j.apps),
+    /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
+    history: (rider, since, apps) => call({ action: 'history', rider, since: since || '', apps: (apps || []).join(',') }).then(j => j.apps),
     addRider: r => call({ action: 'addRider', rider: r }, true).then(j => j.riders),
     /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. */
     save: (app, values, id) => call({ action: 'save', app, rider: get(K_RIDER), id, at: new Date().toISOString(), values }, true),

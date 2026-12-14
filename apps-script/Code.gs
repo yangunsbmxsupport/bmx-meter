@@ -40,6 +40,7 @@ function handle_(p) {
       case 'riders': return out_({ ok: true, riders: riders_() });
       case 'addRider': return withLock_(() => { touchRider_(cleanRider_(p.rider), null, false); return { ok: true, riders: riders_() }; });
       case 'list': return out_({ ok: true, apps: list_() });
+      case 'history': return out_({ ok: true, apps: history_(p) });
       case 'save': return withLock_(() => save_(p));
       case 'admin': return out_({ ok: true });
       case 'delete': return withLock_(() => delete_(p));
@@ -174,7 +175,40 @@ function list_() {
     const start = Math.max(2, sh.getLastRow() - MAX_ROWS + 1);
     const rows = count > 0 ? sh.getRange(start, 1, sh.getLastRow() - start + 1, headers.length).getValues()
       .map(r => r.map(v => v instanceof Date ? v.toISOString() : v)) : [];
-    return { name: sh.getName(), headers: headers, rows: rows };
+    return { name: sh.getName(), headers: headers, rows: rows, total: Math.max(0, count) };
+  });
+}
+
+// ---------- 한 선수의 옛 기록 (보드에서 이니셜을 고르면) ----------
+// 보드는 탭마다 최근 MAX_ROWS줄만 받아요. 그보다 오래된 기록은 선수 한 명 것만, 날짜와 숫자만 보내서 가볍게 해요.
+// since를 주면 그 시각 뒤에 들어온 줄부터만 봐요 (보드가 한 번 받은 기록은 기기에 넣어 두고 새것만 받아요).
+// 줄 하나: [날짜시간(1970년부터 분), 기록ID, 숫자 값들…]. 숫자가 아닌 값(메모 같은 것)은 null이에요.
+function history_(p) {
+  const rider = cleanRider_(p.rider);
+  const since = p.since ? new Date(p.since) : null;
+  const only = p.apps ? String(p.apps).split(',') : null;
+  return recordSheets_().filter(sh => !only || only.indexOf(sh.getName()) >= 0).map(sh => {
+    const name = sh.getName(), last = sh.getLastRow(), lastCol = sh.getLastColumn();
+    if (last < 2) return { name: name, headers: [], rows: [] };
+    let start = 2;
+    if (since && !isNaN(since)) {
+      // 줄은 거의 시간 순서로 쌓여요. since 뒤 첫 줄부터 끝까지 읽어요
+      const dates = sh.getRange(2, 1, last - 1, 1).getValues();
+      let i = 0;
+      while (i < dates.length && !(dates[i][0] instanceof Date && dates[i][0] >= since)) i++;
+      start = 2 + i;
+      if (start > last) return { name: name, headers: [], rows: [] };
+    }
+    const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+    const mine = sh.getRange(start, 1, last - start + 1, lastCol).getValues()
+      .filter(r => String(r[1]) === rider && r[0] instanceof Date);
+    const cols = [];
+    for (let c = 3; c < lastCol; c++) if (mine.some(r => typeof r[c] === 'number')) cols.push(c);
+    return {
+      name: name,
+      headers: cols.map(c => headers[c]),
+      rows: mine.map(r => [Math.round(r[0].getTime() / 60000), String(r[2])].concat(cols.map(c => typeof r[c] === 'number' ? r[c] : null)))
+    };
   });
 }
 

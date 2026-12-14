@@ -266,12 +266,13 @@ async function load_(seq) {
     writeCache(apps);
     message('');
     useApps(apps);
-    $('foot').textContent = '불러온 시각 ' + hm(Date.now());
+    loadedAt = Date.now();
+    if (!histBusy.has(V.rider)) $('foot').textContent = '불러온 시각 ' + hm(loadedAt);
   } catch (e) {
     fromCache = false;
     if (seq !== loadSeq) return;
     busy(false);
-    if (e.kind === 'code') { clearCache(); V.apps = []; $('board').hidden = true; D.setCode(''); return load(); }
+    if (e.kind === 'code') { clearCache(); forgetHist(); roster = []; rosterAsked = false; V.apps = []; $('board').hidden = true; D.setCode(''); return load(); }
     if (V.apps.length && !V.demo) {
       // 화면에 기록이 있으면 그대로 두고, 새 기록을 못 받았다고만 알려 줘요.
       const c = readCache();
@@ -295,8 +296,11 @@ function useApps(apps) {
     }).filter(o => o.rider && !isNaN(o.at)).sort((x, y) => x.at - y.at);
     const keys = a.headers.slice(3);
     const nums = keys.filter(k => recs.some(o => typeof o.v[k] === 'number'));
-    return { name: a.name, recs, keys, nums };
+    // capped: 기록장에 이 탭 기록이 보드가 받은 것(최근 3,000줄)보다 많아요. 그러면 from보다 오래된 기록은 선수별로 따로 받아요
+    const capped = !isRaceName(a.name) && (typeof a.total === 'number' ? a.total > a.rows.length : a.rows.length >= 3000);
+    return { name: a.name, recs, keys, nums, capped, from: capped && recs.length ? recs[0].at : null };
   });
+  appsVer++;
   if (!V.apps.length) {
     message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 미터에서 30초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
     $('board').hidden = true; return;
@@ -305,10 +309,122 @@ function useApps(apps) {
   if (V.app !== RES && !V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
   $('board').hidden = false;
   drawAll();
+  if (V.rider) ensureHist(V.rider);
+  if (V.apps.some(a => a.capped)) loadRoster();
+}
+
+// ---------- 한 선수의 예전 기록 ----------
+// 보드는 탭마다 최근 3,000줄만 받아요 (전체 순위는 이걸로 그려요).
+// 이니셜을 고르면 그 선수 기록을 처음부터 날짜와 숫자만 따로 받아서 그래프와 표에 이어 붙여요.
+// 받은 것은 이 기기(IndexedDB)에 넣어 두고, 다음에는 새로 생긴 줄만 받아요. 30일마다 한 번은 처음부터 다시 받아요.
+// 기록장에 3,000줄이 넘는 탭이 없으면 아무것도 더 받지 않아요.
+const HIST = new Map(); // 이니셜 → { code, apps: { 탭: { headers, rows: [[분, 기록ID, 숫자…]] } }, sync, full }
+let histVer = 0, appsVer = 0, roster = [], loadedAt = 0;
+const histBusy = new Set();
+const DAY = 864e5;
+const idb = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((ok, no) => {
+    try {
+      const r = indexedDB.open('daese_board', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('hist');
+      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+    } catch (e) { no(e); }
+  }));
+  const run = (mode, f) => open().then(db => new Promise((ok, no) => {
+    const t = db.transaction('hist', mode), q = f(t.objectStore('hist'));
+    t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error);
+  })).catch(() => null);
+  return { get: k => run('readonly', s => s.get(k)), put: (k, v) => run('readwrite', s => s.put(v, k)), del: k => run('readwrite', s => s.delete(k)) };
+})();
+function mergeHist(old, t) {
+  const H = old ? old.headers.slice() : [];
+  t.headers.forEach(k => { if (!H.includes(k)) H.push(k); });
+  const remap = (hs, r) => [r[0], String(r[1])].concat(H.map(k => { const i = hs.indexOf(k); return i < 0 || r[i + 2] == null ? null : r[i + 2]; }));
+  const m = new Map();
+  if (old) old.rows.forEach(r => m.set(String(r[1]), remap(old.headers, r)));
+  t.rows.forEach(r => m.set(String(r[1]), remap(t.headers, r)));
+  return { headers: H, rows: [...m.values()] };
+}
+function histNote(t) { if (V.rider) $('foot').textContent = t; }
+async function ensureHist(rider) {
+  if (!rider || V.demo || !D.configured || !D.code() || histBusy.has(rider)) return;
+  const capped = V.apps.filter(a => a.capped).map(a => a.name);
+  if (!capped.length) return;
+  histBusy.add(rider);
+  try {
+    let h = HIST.get(rider);
+    if (!h) {
+      h = await idb.get(rider);
+      if (h && (h.code !== D.code() || !h.apps)) h = null;
+      if (h) { HIST.set(rider, h); histVer++; if (V.rider === rider) drawAll(); }
+    }
+    const now = Date.now();
+    if (h && now - h.sync < 60e3 && capped.every(n => h.apps[n])) return; // 방금 받았어요
+    histNote(`${rider}의 예전 기록 불러오는 중…`);
+    const fresh = h && now - h.full < 30 * DAY;
+    const known = fresh ? capped.filter(n => h.apps[n]) : [];
+    const missing = capped.filter(n => !known.includes(n));
+    const [a1, a2] = await Promise.all([
+      known.length ? D.history(rider, new Date(h.sync - 14 * DAY).toISOString(), known) : [],
+      missing.length ? D.history(rider, '', missing) : []
+    ]);
+    const next = { code: D.code(), apps: fresh ? Object.assign({}, h.apps) : {}, sync: now, full: fresh ? h.full : now };
+    a1.forEach(t => { next.apps[t.name] = mergeHist(next.apps[t.name], t); });
+    a2.forEach(t => { next.apps[t.name] = mergeHist(null, t); });
+    HIST.set(rider, next); histVer++;
+    idb.put(rider, next);
+    if (V.rider === rider) {
+      drawAll();
+      const A = app(), old = A ? A.recs.filter(o => o.old).length : 0;
+      histNote(old ? `${rider}의 예전 기록 ${old}개도 같이 보여 주고 있어요 (${day(A.recs[0].at)}부터)` : `${rider}의 기록을 처음부터 다 보여 주고 있어요`);
+    }
+  } catch (e) {
+    histNote(e.kind === 'action' ? '예전 기록을 보려면 기록장 스크립트를 새 버전으로 배포해야 해요.' : `${rider}의 예전 기록을 받지 못했어요. 최근 기록만 보여요.`);
+  } finally { histBusy.delete(rider); }
+}
+function forgetHist(rider) { if (rider) { HIST.delete(rider); idb.del(rider); } else { HIST.clear(); } histVer++; }
+function dropHist(rider, name, id) {
+  const h = HIST.get(rider), t = h && h.apps[name];
+  if (!t) return;
+  t.rows = t.rows.filter(r => String(r[1]) !== String(id)); histVer++;
+  idb.put(rider, h);
+}
+// 최근 기록이 없는 선수도 이니셜을 고를 수 있게 선수 명단을 받아 둬요
+let rosterAsked = false;
+async function loadRoster() {
+  if (rosterAsked || V.demo) return; rosterAsked = true;
+  try { roster = (await D.riders()).map(r => typeof r === 'string' ? r : r.rider || r.name || '').filter(Boolean); drawAll(); }
+  catch (e) { rosterAsked = false; }
 }
 
 // ---------- 화면 ----------
-const app = () => V.apps.find(a => a.name === V.app);
+const baseApp = () => V.apps.find(a => a.name === V.app);
+let memo = { key: '', A: null };
+// 선수를 골랐고 이 탭이 3,000줄을 넘으면, 최근 기록에 그 선수의 예전 기록을 앞에 이어 붙여요
+function app() {
+  const A = baseApp();
+  if (!A || !A.capped || !V.rider || V.demo) return A;
+  const h = HIST.get(V.rider), t = h && h.apps[A.name];
+  if (!t || !t.rows.length) return A;
+  const key = [A.name, V.rider, histVer, appsVer].join('|');
+  if (memo.key === key) return memo.A;
+  const seen = new Set(A.recs.map(o => String(o.id)));
+  const extra = [];
+  for (const r of t.rows) {
+    const at = new Date(r[0] * 60000);
+    if (isNaN(at) || (A.from && at >= A.from) || seen.has(String(r[1]))) continue;
+    const v = {}; t.headers.forEach((k, i) => { if (r[i + 2] != null) v[k] = r[i + 2]; });
+    extra.push({ at, rider: V.rider, id: r[1], v, old: true });
+  }
+  if (!extra.length) { memo = { key, A }; return A; }
+  extra.sort((x, y) => x.at - y.at);
+  const keys = A.keys.concat(t.headers.filter(k => !A.keys.includes(k)));
+  const recs = extra.concat(A.recs);
+  const nums = keys.filter(k => A.nums.includes(k) || extra.some(o => typeof o.v[k] === 'number'));
+  memo = { key, A: Object.assign({}, A, { recs, keys, nums }) };
+  return memo.A;
+}
 const fmt = (k, v) => {
   if (v === '' || v == null) return '–';
   if (typeof v !== 'number') return String(v);
@@ -367,7 +483,7 @@ function drawAll() {
   }
   const A = app();
   if (inR) $('raceNote').textContent = `${V.app.slice(3)} 경기장 대회 기록만 모았어요. 그래프와 '처음보다' 칸으로 몇 초 줄었는지 볼 수 있어요. '가장 빠른 기록'은 그날 모토 1·2·3, 준결승, 결승 가운데 가장 빠른 기록이에요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요.`;
-  const riders = [...new Set(A.recs.map(o => o.rider))].sort();
+  const riders = [...new Set(A.recs.map(o => o.rider).concat(A.capped ? roster : []))].sort();
   if (V.rider && !riders.includes(V.rider)) V.rider = '';
   const mine = D.rider();
   $('riders').innerHTML = `<button class="all" data-r="" aria-pressed="${!V.rider}">전체 순위</button>` +
@@ -698,7 +814,7 @@ $('table').addEventListener('click', async e => {
   const o = app().recs.find(x => String(x.id) === b.dataset.del); if (!o) return;
   if (!confirm(`${when(o.at)} ${o.rider} 기록을 지울까요?\n지우면 되돌릴 수 없어요.`)) return;
   b.disabled = true; b.textContent = '지우는 중';
-  try { await D.del(V.app, o.id); await afterDelete(`${o.rider} 기록 1개를 지웠어요`); }
+  try { await D.del(V.app, o.id); dropHist(o.rider, V.app, o.id); await afterDelete(`${o.rider} 기록 1개를 지웠어요`); }
   catch (err) { b.disabled = false; b.textContent = '지우기'; adminFail(err); }
 });
 $('adminBar').addEventListener('click', async e => {
@@ -710,6 +826,7 @@ $('adminBar').addEventListener('click', async e => {
   b.disabled = true;
   try {
     const j = await D.delRider(r);
+    forgetHist(r);
     if (V.rider === r) V.rider = '';
     if (D.rider() === r) { D.setRider(''); meLabel(); }
     await afterDelete(n ? `${r} 기록 ${j.deleted}개를 지우고 명단에서 뺐어요` : `${r}을(를) 명단에서 뺐어요`);
@@ -718,7 +835,7 @@ $('adminBar').addEventListener('click', async e => {
 
 // ---------- 고르기 ----------
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-app]'); if (!b) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
-$('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; V.shown = 30; drawAll(); });
+$('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawStats(); drawDays(); drawTable(); });
 $('modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; V.mode = b.dataset.m; drawChart(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
