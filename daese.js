@@ -38,6 +38,29 @@
   }
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+  /** 같은 영상 파일이면 언제 올려도 같은 기록ID (크기 + 앞뒤 256KB 내용으로 만들어요).
+   *  그래서 같은 영상을 다시 분석하면 보드에 새 줄이 생기지 않고 같은 줄을 고쳐 써요 */
+  async function fileId(file, tag) {
+    try {
+      const K = 262144, n = file.size;
+      const head = new Uint8Array(await file.slice(0, Math.min(n, K)).arrayBuffer());
+      const tail = new Uint8Array(await file.slice(Math.max(0, n - K), n).arrayBuffer());
+      const meta = new TextEncoder().encode(`${tag || ''}|${n}|`);
+      const all = new Uint8Array(meta.length + head.length + tail.length);
+      all.set(meta); all.set(head, meta.length); all.set(tail, meta.length + head.length);
+      let hex = '';
+      if (crypto.subtle && crypto.subtle.digest) {
+        const h = new Uint8Array(await crypto.subtle.digest('SHA-256', all));
+        for (let i = 0; i < 14; i++) hex += h[i].toString(16).padStart(2, '0');
+      } else {
+        // 아주 오래된 브라우저: 간단한 해시 두 개
+        let a = 2166136261, b = 5381;
+        for (let i = 0; i < all.length; i++) { a = Math.imul(a ^ all[i], 16777619); b = (Math.imul(b, 33) + all[i]) | 0; }
+        hex = (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
+      }
+      return 'v-' + hex;
+    } catch (e) { return newId(); }
+  }
 
   const D = {
     configured: !!API,
@@ -46,6 +69,7 @@
     setRider: r => set(K_RIDER, r),
     setCode: c => set(K_CODE, c),
     newId,
+    fileId,
     riders: () => call({ action: 'riders' }).then(j => j.riders),
     list: () => call({ action: 'list' }).then(j => j.apps),
     addRider: r => call({ action: 'addRider', rider: r }, true).then(j => j.riders),

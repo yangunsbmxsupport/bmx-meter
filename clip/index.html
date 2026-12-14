@@ -200,7 +200,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </main>
 
-<script src="../daese.js?v=20"></script>
+<script src="../daese.js?v=21"></script>
 <script src="motion.js?v=20"></script>
 <script src="auto.js?v=20"></script>
 <script src="mp4audio.js?v=20"></script>
@@ -286,6 +286,8 @@ async function openVideo(file) {
   if (V.url) URL.revokeObjectURL(V.url);
   Object.assign(V, { url: URL.createObjectURL(file), file, fileFps: 0, tS: null, tE: null, hS: '', hE: '', id: DS.newId(), saved: false, everSaved: false, auto: null, crossings: null, pickI: -1 });
   $('prec').textContent = '영상 여는 중…';
+  // 같은 영상이면 언제 올려도 같은 기록ID라서, 다시 분석하면 보드의 같은 줄을 고쳐 써요
+  if (DS.fileId) V.id = await DS.fileId(file, T.app);
   vid.src = V.url;
   try {
     await new Promise((ok, no) => { vid.onloadedmetadata = ok; vid.onerror = () => no(new Error('이 영상을 열지 못했어요. 다른 형식으로 저장해 보세요.')); });
@@ -816,9 +818,10 @@ async function autoSave() {
   const again = V.everSaved;
   V.saving = true; drawSave('보드에 저장하는 중…');
   const keep = DS.rider(); DS.setRider(cur);
-  const pr = DS.save(T.app, vals, V.id);
+  // 힐타임 영상에 라이더가 여럿이면 라이더(결승선 지난 순서)마다 따로 저장해요
+  const pr = DS.save(T.app, vals, HILL && V.pickI > 0 ? `${V.id}-${V.pickI}` : V.id);
   DS.setRider(keep);
-  try { await pr; V.saved = true; V.everSaved = true; V.saving = false; drawSave(`${cur} 기록 ${vals[T.field].toFixed(2)}초를 보드에 ${again ? '고쳐 ' : ''}저장했어요`, 'ok'); }
+  try { const res = await pr; V.saved = true; V.everSaved = true; V.saving = false; drawSave(`${cur} 기록 ${vals[T.field].toFixed(2)}초를 보드에 ${again || (res && res.updated) ? '고쳐 ' : ''}저장했어요${!again && res && res.updated ? ' (전에 올린 같은 영상이라 새 줄을 만들지 않았어요)' : ''}`, 'ok'); }
   catch (e) { V.saving = false; drawSave(e.message + ' (다시 분석하거나 고치면 또 저장해 봐요)', 'err'); }
   if (V.saveAgain) { V.saveAgain = false; V.saved = false; autoSave(); }
 }
