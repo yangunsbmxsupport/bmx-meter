@@ -37,10 +37,26 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #ov{position:absolute;inset:0;width:100%;height:100%;display:block}
 #vidTip{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;background:rgba(0,0,0,.75);border-radius:8px;padding:3px 10px;pointer-events:none}
 #vidTip:empty{display:none}
-#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:16px;background:#0a0a0a;overflow-y:auto}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:16px;background:#0a0a0a;overflow-y:auto}
 #start ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px}
 #start ol b{color:var(--ink)}
 #start .go{align-self:flex-start;min-height:52px;font-size:17px}
+#start h2.up{margin:0;font:800 20px/1.2 "Noto Sans KR",sans-serif;color:var(--ink)}
+.rules{border:2px solid var(--acc);border-radius:10px;padding:10px 12px;background:rgba(255,61,154,.08);font-size:14px}
+.rules p{margin:0 0 4px;color:var(--acc)}
+.rules ul{margin:0;padding-left:18px;color:var(--dim)}
+.rules li{margin:2px 0}
+.rules b{color:var(--ink)}
+#rangeNote.over{color:#ff520d;font-weight:700}
+#gradeTable{width:100%;border-collapse:collapse;font-size:14px}
+#gradeTable th,#gradeTable td{padding:7px 4px;border-top:1px solid #262626;text-align:left;vertical-align:top}
+#gradeTable th{font-weight:700}
+#gradeTable td.v{white-space:nowrap;font:700 16px "Barlow Condensed",sans-serif}
+#gradeTable small{color:var(--dim);font-weight:400}
+.lv{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.lv.good{background:#5be37d;color:#000}.lv.ok{background:#ff3d9a;color:#000}.lv.fix{background:#ff520d;color:#000}.lv.na{background:#333;color:#aaa}
+#gradeScore b{font:800 22px "Barlow Condensed",sans-serif;color:var(--acc)}
+#gradeRules{font-size:13px;color:var(--dim);padding-left:18px}
 .priv{font-size:13px;color:var(--dim);margin:0}
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 #scrub{display:grid;gap:6px;background:var(--tile);border-radius:14px;padding:8px 10px}
@@ -111,13 +127,19 @@ details table{margin-top:6px}
    <canvas id="ov"></canvas>
    <div id="vidTip"></div>
    <div id="start">
-    <ol>
-     <li>평로라에 올린 자전거를 <b>바로 옆에서</b>, 몸 전체와 페달이 다 보이게 찍어요.</li>
-     <li>휴대폰은 삼각대나 받침에 <b>고정</b>하고, 밝은 곳에서 <b>슬로모션</b>(초당 240장)으로 찍어요.</li>
-     <li>평소처럼 <b>6바퀴 넘게</b> 돌려요. 아래 버튼으로 그 영상을 골라요.</li>
-    </ol>
-    <label class="btn go" for="file">영상 고르기</label>
-    <p class="priv">영상은 이 기기 안에서만 열어요. 어디에도 올라가지 않고, 결과 숫자만 이니셜로 보드에 저장돼요.</p>
+    <h2 class="up">분석할 영상 올리기</h2>
+    <div class="rules">
+     <p><b>이런 영상만 올려 주세요</b></p>
+     <ul>
+      <li><b>슬로모션</b>(초당 240장이나 120장)으로 찍은 영상만 돼요. 보통 영상은 안 돼요.</li>
+      <li>실제 시간 <b>10초 이내</b>, <b>6바퀴 넘게</b> 돌린 부분이면 충분해요. 길면 올린 뒤 <b>여기부터·여기까지</b>로 10초만 골라요.</li>
+      <li>평로라 위 자전거를 <b>바로 옆에서</b>, 몸 전체와 페달이 다 보이게 찍어요.</li>
+      <li>휴대폰은 삼각대나 받침에 <b>고정</b>하고, <b>밝은 곳</b>에서 찍어요.</li>
+      <li>한 영상에 <b>한 선수</b>만 나오게 해요.</li>
+     </ul>
+    </div>
+    <label class="btn go" for="file">영상 올리기</label>
+    <p class="priv">"올리기"는 이 기기 안에서 영상을 여는 거예요. 영상은 어디에도 올라가지 않고, 결과 숫자만 이니셜로 보드에 저장돼요.</p>
    </div>
    <input type="file" id="file" accept="video/*">
   </div>
@@ -142,7 +164,7 @@ details table{margin-top:6px}
   <div class="box" id="setup" hidden>
    <h2>영상 정보 <span id="fileInfo"></span></h2>
    <div class="row">
-    <label>찍은 초당 장수<br><select id="capFps"><option>240</option><option>120</option><option>60</option><option>30</option></select></label>
+    <label>찍은 초당 장수<br><select id="capFps"><option>240</option><option>120</option></select></label>
     <label>느리게 저장된 배율<br><select id="factor"><option value="auto">자동</option><option value="1">×1 (보통 속도)</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
    </div>
    <p class="note" id="factorNote"></p>
@@ -170,6 +192,16 @@ details table{margin-top:6px}
     <div id="clockLegend"></div>
    </div>
    <p id="saveNote"></p>
+  </div>
+
+  <div class="box" id="gradeBox" hidden>
+   <h2>대세 기준 <span id="gradeScore"></span></h2>
+   <table id="gradeTable"></table>
+   <details id="gradeHow">
+    <summary>대세 기준은 이렇게 정했어요</summary>
+    <ul id="gradeRules"></ul>
+    <p class="note">팀이 같이 쓰려고 처음 세운 기준이에요. 정답이 정해진 각도는 없어서, 힘이 새는 움직임(흔들림)과 매번 같은 동작인지를 먼저 봐요. 팀 영상을 모아 보며 숫자를 맞춰 갈게요. 점수는 좋아요 100, 보통이에요 65, 고쳐 봐요 30을 항목 몫만큼 섞은 거예요. 잴 수 없었던 항목은 빼고 계산해요.</p>
+   </details>
   </div>
 
   <div class="box" id="poseBox" hidden>
@@ -216,6 +248,7 @@ const K_SET = 'daese_form_set';
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (e) { return Object.assign({}, d); } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const S = load(K_SET, { cap: '240', quality: 'full' });
+if (!['240', '120'].includes(String(S.cap))) S.cap = '240'; // 슬로모션만
 $('capFps').value = S.cap; $('quality').value = S.quality;
 
 // 자세 찾는 프로그램 (MediaPipe). 영상은 보내지 않고, 프로그램과 모델 파일만 받아요.
@@ -224,6 +257,8 @@ const MP_BASES = [`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER
 const MODEL = q => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${q}/float16/latest/pose_landmarker_${q}.task`;
 const QNAME = { lite: '빠르게', full: '보통', heavy: '정밀' };
 const MAX_FRAMES = 900;
+const LIMIT = 10;      // 실제 시간으로 이만큼까지만 분석해요 (초)
+const FILE_MAX = 180;  // 파일이 이보다 길면 받지 않아요 (초)
 
 const vid = $('vid'), ov = $('ov'), octx = ov.getContext('2d');
 const V = { url: '', name: '', fileFps: 0, dur: 0, a: 0, b: 0, bb: null, bbMode: false, id: '', frames: [], res: null, busy: false, stop: false };
@@ -244,9 +279,14 @@ async function openVideo(file) {
     await new Promise((ok, no) => { vid.onloadedmetadata = ok; vid.onerror = () => no(new Error('이 영상을 열지 못했어요. 다른 형식으로 저장해 보세요.')); });
   } catch (e) { $('prec').textContent = '열지 못함'; DS.toast(e.message, 'bad'); return; }
   V.dur = vid.duration || 0;
+  if (V.dur > FILE_MAX) { vid.removeAttribute('src'); vid.load(); URL.revokeObjectURL(V.url); V.url = null; $('prec').textContent = '영상 없음'; DS.toast(`영상이 너무 길어요 (${Math.round(V.dur)}초). 사진 앱에서 실제 ${LIMIT}초 안쪽으로 잘라서 올려 주세요.`, 'bad'); return; }
   $('start').hidden = true; $('scrub').hidden = false; $('setup').hidden = false; $('riderBox').hidden = false; $('runBox').hidden = false; $('newBtn').hidden = false;
   V.fileFps = await measureFps();
   V.a = 0; V.b = V.dur;
+  if (V.dur / factor() > LIMIT) { // 실제 10초가 넘으면 앞 10초만 골라 둬요
+    V.b = Math.min(V.dur, LIMIT * factor());
+    DS.toast(`영상이 실제 ${LIMIT}초보다 길어서 앞 ${LIMIT}초만 골랐어요. 여기부터·여기까지로 바꿀 수 있어요.`);
+  }
   await seek(0);
   updateInfo(); drawRange(); fitOverlay(); drawOverlay();
   $('prec').textContent = `${vid.videoWidth}×${vid.videoHeight} · 초당 ${Math.round(V.fileFps)}장`;
@@ -301,7 +341,7 @@ function updateInfo() {
 }
 ['capFps', 'factor', 'quality'].forEach(id => $(id).addEventListener('change', () => {
   S.cap = $('capFps').value; S.quality = $('quality').value; store(K_SET, S);
-  if (V.url) updateInfo();
+  if (V.url) { updateInfo(); drawRange(); }
   if (V.res && id !== 'quality') rerun();
 }));
 $('meterRpm').addEventListener('change', () => { if (V.res) rerun(); });
@@ -328,8 +368,13 @@ document.addEventListener('keydown', e => {
 });
 $('setA').addEventListener('click', () => { V.a = Math.min(vid.currentTime, V.b - 0.1); drawRange(); });
 $('setB').addEventListener('click', () => { V.b = Math.max(vid.currentTime, V.a + 0.1); drawRange(); });
+function overLimit() { return (V.b - V.a) / factor() > LIMIT + 0.05; }
 function drawRange() {
   const n = Math.round((V.b - V.a) * V.fileFps);
+  const real = (V.b - V.a) / factor(), over = overLimit();
+  $('rangeNote').classList.toggle('over', over);
+  if (!V.busy) $('goBtn').disabled = over;
+  if (over) { $('rangeNote').textContent = `고른 부분이 실제 ${real.toFixed(1)}초예요. ${LIMIT}초 안쪽만 분석해요. 여기부터·여기까지로 줄여 주세요.`; return; }
   const whole = V.a <= 0.01 && V.b >= V.dur - 0.01;
   $('rangeNote').textContent = `${whole ? '영상 전체' : `${V.a.toFixed(2)}초~${V.b.toFixed(2)}초`}를 봐요 (${n}장${n > MAX_FRAMES ? `, 너무 많아서 ${Math.ceil(n / MAX_FRAMES)}장에 1장씩` : ''}).`
     + (V.bb ? ' 크랭크 가운데를 직접 찍었어요.' : '');
@@ -429,6 +474,7 @@ $('goBtn').addEventListener('click', () => { if (V.busy) { V.stop = true; return
 
 async function run() {
   if (!V.url) return;
+  if (overLimit()) { drawRange(); DS.toast(`실제 ${LIMIT}초 안쪽만 분석해요. 여기부터·여기까지로 줄여 주세요.`, 'bad'); return; }
   V.busy = true; V.stop = false; vid.pause();
   $('goBtn').textContent = '멈추기'; $('prog').hidden = false; $('progFill').style.width = '0';
   const q = $('quality').value;
@@ -483,9 +529,9 @@ function rerun() {
 // ---------- 결과 보여 주기 ----------
 const LEVEL = { high: '높음', mid: '보통', low: '낮음' };
 function showResults(r) {
-  ['verdict', 'poseBox', 'whyBox'].forEach(id => $(id).hidden = !r);
+  ['verdict', 'gradeBox', 'poseBox', 'whyBox'].forEach(id => $(id).hidden = !r);
   if (!r) return;
-  if (!r.ok) { $('verdict').hidden = false; $('vTitle').textContent = '분석하지 못했어요'; $('vLines').innerHTML = `<li>${esc(r.why)}</li>`; $('relBadge').innerHTML = ''; $('clockWrap').hidden = true; $('poseBox').hidden = true; return; }
+  if (!r.ok) { $('gradeBox').hidden = true; $('verdict').hidden = false; $('vTitle').textContent = '분석하지 못했어요'; $('vLines').innerHTML = `<li>${esc(r.why)}</li>`; $('relBadge').innerHTML = ''; $('clockWrap').hidden = true; $('poseBox').hidden = true; return; }
   const rel = r.reliability;
   $('relBadge').innerHTML = `<span class="badge ${rel.level}">믿을 만한 정도 ${LEVEL[rel.level]} ${Math.round(rel.phase * 100)}%</span>`;
   $('vTitle').textContent = r.verdict.title;
@@ -495,6 +541,7 @@ function showResults(r) {
   $('vLines').innerHTML = lines.map(l => `<li>${l.includes('<b>') ? l : esc(l)}</li>`).join('');
   $('clockWrap').hidden = !r.profile;
   if (r.profile) drawClock(r);
+  drawGrade(r);
   // 자세
   const p = r.pose, REF = F.REF, row = (name, v, ref, note) => {
     const val = Number.isFinite(v) ? Math.round(v) + '°' : '–';
@@ -513,6 +560,31 @@ function showResults(r) {
   // 근거
   $('why').innerHTML = rel.items.map(i => `<li class="${i.good ? '' : 'bad'}">${esc(i.text)}</li>`).join('');
   $('thNote').textContent = `판정 기준: 흔들림 ${F.TH.swingSmall}% 아래면 '조금', ${F.TH.swingBig}% 넘으면 '많이'. 처음 정한 값이라, 팀 영상을 찍어 보며 맞춰 가요.`;
+}
+
+// ---------- 대세 기준 ----------
+const LVN = { good: '좋아요', ok: '보통이에요', fix: '고쳐 봐요' };
+const GTXT = {
+  swing: ['한 바퀴 동안 크랭크 속도가 얼마나 일정한지예요. 흔들림이 작을수록 고르게 밟아요.', '평로라에서 한 발로 20~30초씩 돌려 보면 힘이 빠지는 곳을 몸으로 느낄 수 있어요.'],
+  hipSway: ['한 바퀴 동안 골반이 위아래로 들썩이는 폭이에요. 들썩이면 다리 힘이 크랭크로 덜 가요.', '골반이 안 뜨는 케이던스에서 먼저 돌리고, 조금씩 빠르게 올려 봐요.'],
+  shSway: ['한 바퀴 동안 어깨가 위아래로 출렁이는 폭이에요. 출렁이면 힘이 새고 핸들도 흔들려요.', '팔꿈치를 살짝 굽히고 배에 힘을 줘서 상체를 붙잡고 돌려 봐요.'],
+  kneeRep: ['바퀴마다 무릎이 펴지는 정도가 얼마나 같은지예요. 같을수록 동작이 몸에 익은 거예요.', '정해 둔 케이던스(예: 메트로놈)에 맞춰 일정하게 돌리는 연습을 해요.'],
+  kneeMax: ['페달이 6시 근처일 때 무릎이 펴진 각도예요. 다 펴지면 힘이 끊기고, 너무 굽으면 힘을 다 못 써요.', '너무 펴지면 6시에서 발을 뒤로 긁듯이, 너무 굽으면 엉덩이 높이를 조금 올려 봐요.'],
+  ankle: ['한 바퀴에 발목이 움직이는 폭이에요. 너무 적으면 6시에서 긁는 힘이 약하고, 너무 많으면 힘이 발목에서 새요.', '6시 근처에서 신발 바닥의 진흙을 긁어내듯 뒤로 당겨 봐요.']
+};
+function fmtStd(c) { return c.low ? `${c.good}${c.unit} 아래 좋아요, ${c.ok}${c.unit} 아래 보통이에요` : `${c.good[0]}~${c.good[1]}${c.unit} 좋아요, ${c.ok[0]}~${c.ok[1]}${c.unit} 보통이에요`; }
+function drawGrade(r) {
+  const g = r.grade;
+  if (!g) { $('gradeBox').hidden = true; return; }
+  $('gradeScore').innerHTML = Number.isFinite(g.score) ? `대세 점수 <b>${g.score}</b>` : '<small>잴 수 있는 항목이 적어서 점수를 안 내요</small>';
+  $('gradeTable').innerHTML = g.items.map(i => {
+    const t = GTXT[i.key], v = Number.isFinite(i.value) ? (i.unit === '%' ? i.value.toFixed(1) : Math.round(i.value)) + i.unit : '–';
+    const lv = i.level ? `<span class="lv ${i.level}">${LVN[i.level]}</span>` : '<span class="lv na">못 잼</span>';
+    const tip = i.level === 'fix' || i.level === 'ok' ? `<br><small>연습: ${esc(t[1])}</small>` : '';
+    return `<tr><th>${esc(i.name)}<br><small>${esc(t[0])}</small>${tip}</th><td class="v">${v}</td><td>${lv}</td></tr>`;
+  }).join('');
+  $('gradeRules').innerHTML = g.items.map(i => `<li><b>${esc(i.name)}</b> (점수 몫 ${i.std.w}%): ${esc(fmtStd(i.std))}${i.key === 'kneeMax' ? ' (서서 밟을 때 기준)' : ''}${i.key === 'swing' ? ' (페달 구간 믿을 만한 정도가 낮으면 안 재요)' : ''}${i.key === 'hipSway' || i.key === 'shSway' ? ' (허벅지 길이에 대한 %)' : ''}</li>`).join('')
+    + '<li><b>상체 기울기</b>는 탈 때마다 달라서 판정하지 않고 자세 각도 표에서 참고만 해요.</li>';
 }
 
 function drawClock(r) {
@@ -598,6 +670,8 @@ async function saveResult() {
     '무릎 펴짐(°)': r0(p.kneeMax), '무릎 굽힘(°)': r0(p.kneeMin), '엉덩이 각도(°)': r0(p.hipMin),
     '상체 기울기(°)': r0(p.torso), '겨드랑이 각도(°)': r0(p.armpit), '팔꿈치 각도(°)': r0(p.elbow), '발목 움직임(°)': r0(p.ankleRange),
     '믿을 만한 정도(%)': r0(r.reliability.phase * 100), '분석 바퀴': r1(r.revs),
+    '대세 점수': r.grade ? r0(r.grade.score) : undefined,
+    '골반 흔들림(%)': r.sway ? r1(r.sway.hip) : undefined, '상체 흔들림(%)': r.sway ? r1(r.sway.sh) : undefined,
     '판정': r.verdict.title,
     '측정': `${capFps()}fps ×${Math.round(r.factorUsed * 10) / 10} · ${QNAME[$('quality').value]}${V.bb ? ' · BB 찍음' : ''}`
   };
