@@ -92,12 +92,14 @@ details b{color:var(--ink)}
 details table{margin-top:6px}
 #saveNote{font-size:14px;margin:8px 0 0;color:var(--dim)}
 #saveNote.ok{color:var(--ok)}#saveNote.err{color:var(--bad)}
+.desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
 </style>
 </head>
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <h1><a href="../">대세</a> 폼</h1>
+ <h1><a href="../">대세</a> 폼</h1><p class="desc">옆에서 찍은 슬로모션 영상으로 자세 각도와 페달 구간 보기. 영상은 기기 밖으로 안 나가고, 결과가 보드에 올라가요</p>
  <div id="prec">영상 없음</div>
  <button id="newBtn" hidden>다른 영상</button>
 </header>
