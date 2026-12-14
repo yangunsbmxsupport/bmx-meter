@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대세 게이트 · 랜덤 출발 반응 시간</title>
+<meta name="claude:search" content="대세 게이트: 대전BMX유소년팀 BMX 레이싱 스타트 반응 연습 웹페이지예요. 휴대폰이 Riders ready, Watch the gate 말소리 뒤 무작위로 기다렸다가 규정 출발 신호(632Hz 짧은 삐 3번과 긴 삐)를 내고, 카메라 화면 네모 칸 안의 앞바퀴나 라이더가 움직이기 시작한 순간을 찾아 긴 삐(게이트가 떨어지는 신호)부터의 반응 시간을 0.01초 단위로 보여 줘요. 진짜 게이트 소리를 마이크로 듣게 할 수도 있고, 집에서는 화면을 손가락으로 누르는 연습도 돼요. 너무 일찍 움직이면 부정 출발로 알려 줘요. 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ffd400;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 14px;background:var(--acc);color:#000}
+h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
+h1 a{color:inherit;text-decoration:none}
+#prec{margin-left:auto;font-size:13px;font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 14px;flex:none}
+button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--acc);color:#000;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+a{color:var(--me)}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
+@media (orientation:landscape) and (min-width:700px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}#camBox{grid-row:span 4}}
+#camBox{position:relative;background:#0a0a0a;border-radius:14px;overflow:hidden;height:min(46vh,62vw);touch-action:none}
+@media (orientation:landscape) and (min-width:700px){#camBox{height:calc(100vh - 70px);height:calc(100dvh - 70px)}}
+#camBox.nocam{height:auto;min-height:0}
+#camBox.nocam.on{height:26px}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#ov{position:absolute;inset:0;width:100%;height:100%;display:block}
+#camTip{position:absolute;left:50%;top:8px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;background:rgba(0,0,0,.75);border-radius:8px;padding:3px 10px}
+#camTip:empty{display:none}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:16px;background:#0a0a0a;overflow-y:auto}
+#camBox.nocam #start{position:static}
+#start ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px}
+#start ol b{color:var(--ink)}
+#start .go{align-self:flex-start;min-height:52px;font-size:17px}
+#startErr{color:var(--bad);font-size:14px;margin:0}
+#mic{position:absolute;left:8px;right:8px;bottom:8px;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+#micFill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--me)}
+#micThr{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--acc)}
+#clockBox{background:var(--tile);border-radius:14px;padding:8px 14px 10px;text-align:center;user-select:none;-webkit-user-select:none}
+#lights{display:flex;justify-content:center;gap:clamp(8px,3vw,18px);margin:4px 0 2px}
+#lights i{width:clamp(30px,10vw,52px);aspect-ratio:1;border-radius:50%;background:#2a2a2a;border:2px solid #333;transition:background .04s}
+#lights i.on.r{background:#ff2d2d;border-color:#ff2d2d;box-shadow:0 0 18px #ff2d2d}
+#lights i.on.y{background:#ffd400;border-color:#ffd400;box-shadow:0 0 18px #ffd400}
+#lights i.on.g{background:#2bff6a;border-color:#2bff6a;box-shadow:0 0 22px #2bff6a}
+#state{font-size:15px;color:var(--dim);min-height:1.4em}
+#state.seq{color:var(--acc)}#state.watch{color:var(--me)}#state.done{color:var(--ok)}#state.foul{color:var(--bad)}
+#clock{font:800 clamp(64px,22vw,128px)/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:1px}
+#clock.done{color:var(--acc)}#clock.foul{color:var(--bad);font-size:clamp(40px,12vw,72px);line-height:1.6}
+#clockSub{font-size:14px;color:var(--dim);min-height:1.4em}
+#ctl{display:flex;gap:8px}
+#ctl button{flex:1;min-height:58px;font-size:18px}
+#tapPad{min-height:120px;font-size:22px;border-radius:16px;background:#0d2730;border-color:var(--me);color:var(--me);touch-action:none}
+#tapPad:active{background:#164556}
+.box{background:var(--tile);border-radius:14px;padding:10px 12px}
+.box h2{margin:0 0 6px;font-size:15px;color:var(--dim);font-weight:700;display:flex;align-items:center;gap:8px}
+.box h2 span{margin-left:auto;font-weight:400;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:42px;padding:0 14px;font:800 19px var(--num);letter-spacing:.5px}
+.chips button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.chips button.small{font:700 14px "Noto Sans KR",sans-serif}
+.chips p{margin:0;color:var(--dim);font-size:14px}
+#runs{list-style:none;margin:0;padding:0}
+#runs li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #262626}
+#runs li:first-child{border-top:0}
+#runs .no{color:var(--dim);width:2em;font-size:13px}
+#runs .t{font:800 30px/1 var(--num);font-variant-numeric:tabular-nums;width:3.4em}
+#runs .t.best{color:var(--acc)}
+#runs .t.foul{color:var(--bad);font:700 15px "Noto Sans KR",sans-serif}
+#runs .who{min-height:36px;padding:0 10px;font:800 17px var(--num);letter-spacing:.5px;color:var(--acc);border-color:#5a4c00}
+#runs .who.none{font:700 13px "Noto Sans KR",sans-serif;color:var(--dim);border-color:#444}
+#runs .sv{font-size:13px;color:var(--dim);flex:1;text-align:right}
+#runs .sv.ok{color:var(--ok)}#runs .sv.err{color:var(--bad)}
+#runs .x{min-height:36px;padding:0 10px;font-size:13px;font-weight:400;background:none;color:var(--dim)}
+#runsEmpty{color:var(--dim);font-size:14px;margin:0}
+#sheet{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.6);display:flex;justify-content:flex-end}
+#sheetBody{width:min(440px,100%);height:100%;overflow-y:auto;background:#111;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#sheetBody>*+*{margin-top:12px}
+#sheetBody .box{background:#1a1a1a}
+.sheetTop{display:flex;align-items:center}
+.sheetTop h2{margin:0;font-size:18px}
+.sheetTop button{margin-left:auto}
+label{display:block;font-size:15px;margin-top:10px}
+label small{color:var(--dim)}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+input[type=number],select{min-height:42px;font:700 18px "Noto Sans KR",sans-serif;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 10px}
+input[type=number]{width:5.5em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tog{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px}
+.tog input{width:24px;height:24px;accent-color:var(--acc);flex:none}
+.note{font-size:13px;color:var(--dim);margin:6px 0 0}
+.note b{color:var(--ink)}
+.calv{font:700 16px var(--num);color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+ <h1><a href="../">대세</a> 게이트</h1>
+ <div id="prec">꺼짐</div>
+ <button id="setBtn" aria-haspopup="dialog">설정</button>
+</header>
+<main>
+ <div id="camBox">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id="camTip"></div>
+  <div id="mic" hidden title="출발 소리 크기. 노란 눈금이 기준이에요"><div id="micFill"></div><div id="micThr"></div></div>
+  <div id="start">
+   <ol id="startHow"></ol>
+   <button class="go" id="startBtn">켜기</button>
+   <p id="startErr"></p>
+  </div>
+ </div>
+
+ <div id="clockBox">
+  <div id="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="y"></i><i class="g"></i></div>
+  <div id="state">켜기를 눌러 주세요</div>
+  <div id="clock">0.00</div>
+  <div id="clockSub"></div>
+ </div>
+
+ <div id="ctl">
+  <button class="go" id="goBtn" disabled>출발 신호</button>
+ </div>
+ <button id="tapPad" hidden disabled>초록불이면 여기를 눌러요</button>
+
+ <section class="box">
+  <h2>다음 라이더<span id="riderNote"></span></h2>
+  <div class="chips" id="riders"><p>명단 불러오는 중…</p></div>
+ </section>
+
+ <section class="box">
+  <h2>오늘 기록<span>보드에 저절로 올라가요</span></h2>
+  <p id="runsEmpty">아직 기록이 없어요.</p>
+  <ul id="runs"></ul>
+ </section>
+</main>
+
+<div id="sheet" hidden>
+ <div id="sheetBody" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+  <div class="sheetTop"><h2 id="sheetT">설정</h2><button id="closeSet">닫기</button></div>
+
+  <div class="box">
+   <h2>출발 신호</h2>
+   <label class="tog"><input type="radio" name="signal" value="play"> 이 기기가 신호를 내요 (말소리 → 무작위 기다림 → 삐 삐 삐 삐—)</label>
+   <label class="tog"><input type="radio" name="signal" value="listen"> 진짜 게이트 소리를 마이크로 들어요</label>
+   <div id="playBox">
+    <label>말소리 <select id="voice"><option value="en">Riders ready. Watch the gate.</option><option value="ko">라이더 준비. 게이트를 보세요.</option><option value="off">말소리 없이</option></select></label>
+    <label>무작위로 기다리는 시간 <small>말소리 끝나고 첫 삐까지 (규정 0.1~2.7초)</small></label>
+    <div class="row"><input type="number" id="rMin" min="0" max="5" step="0.1" inputmode="decimal"> ~ <input type="number" id="rMax" min="0.1" max="8" step="0.1" inputmode="decimal"> 초</div>
+    <label>소리 크기 <small id="volLbl"></small><input type="range" id="vol" min="0.1" max="1" step="0.05"></label>
+    <p class="note">블루투스 스피커는 소리가 0.1~0.3초 늦게 나와요. 쓰려면 아래 <b>스피커 맞추기</b>를 그 스피커로 다시 해 주세요. 아이폰은 무음 스위치를 꺼 주세요.</p>
+    <label class="tog"><input type="checkbox" id="autoNext"> 기록 뒤 저절로 다음 출발</label>
+    <label>다음 출발까지 <small id="gapLbl"></small><input type="range" id="gap" min="4" max="30" step="1"></label>
+   </div>
+   <div id="listenBox">
+    <label>삐 소리 높이 <input type="number" id="hz" min="300" max="3000" step="1" inputmode="numeric"> Hz <small>규정은 632</small></label>
+    <label>소리 기준 <small id="thrLbl"></small><input type="range" id="thr" min="-60" max="-6" step="1"></label>
+    <p class="note">카메라 아래 막대는 삐 소리 높이의 소리만 보여 줘요. 출발 신호가 노란 눈금을 넘으면 돼요.</p>
+    <label>게이트 스피커에서 이 기기까지 거리 <input type="number" id="dist" min="0" max="200" step="1" inputmode="decimal"> m</label>
+    <p class="note" id="distNote"></p>
+   </div>
+  </div>
+
+  <div class="box">
+   <h2>반응 재는 방법</h2>
+   <label class="tog"><input type="radio" name="react" value="cam"> 카메라: 네모 칸 안이 움직이기 시작한 순간</label>
+   <label class="tog"><input type="radio" name="react" value="tap"> 손가락: 화면을 누른 순간 (집에서 연습)</label>
+   <div id="camSet">
+    <label>민감도 <small id="sensLbl"></small><input type="range" id="sens" min="1" max="20" step="1"></label>
+    <p class="note">카메라 위 막대가 칸 안 움직임이에요. 라이더가 가만히 있을 때 노란 눈금보다 한참 아래면 돼요. 바람에 흔들리는 풀이나 다른 사람은 칸에 안 들어가게 해요.</p>
+    <div class="row" style="margin-top:10px"><button id="flipBtn">앞·뒤 카메라 바꾸기</button></div>
+   </div>
+   <label>부정 출발 기준 <small id="foulLbl"></small><input type="range" id="foul" min="0" max="0.3" step="0.01"></label>
+   <p class="note">긴 삐보다 이만큼 넘게 먼저 움직이면 부정 출발이에요. 진짜 게이트는 바퀴가 게이트에 막혀요.</p>
+  </div>
+
+  <div class="box">
+   <h2>맞추기</h2>
+   <p class="note">휴대폰마다 스피커·마이크·카메라가 조금씩 늦어요. 두 가지를 한 번씩 맞춰 두면 그만큼 빼서, 다른 기기 기록과도 비교할 수 있어요.</p>
+   <p class="note"><b>1. 스피커 맞추기</b> (이 기기가 신호를 낼 때만): 조용한 곳에서 누르면 딸깍 소리를 6번 내고 마이크로 다시 들어서 저절로 재요. 마이크를 잠깐 써요.</p>
+   <div class="row" style="margin-top:6px"><button id="loopBtn">스피커 맞추기</button><button id="loopClear">지우기</button><span class="calv" id="loopVal"></span></div>
+   <p class="note" id="loopNote"></p>
+   <p class="note" style="margin-top:12px"><b>2. 카메라 맞추기</b>: 대세 힐타임의 <b>소리·카메라 맞추기</b> 값을 같이 써요. 같은 기기로 힐타임에서 한 번만 하면 돼요.</p>
+   <div class="row" style="margin-top:6px"><a href="../hilltime/" id="calLink">힐타임에서 맞추기</a><span class="calv" id="camVal"></span></div>
+  </div>
+
+  <div class="box">
+   <h2>이 기기 정밀도</h2>
+   <p class="note" id="precNote">켜면 보여요.</p>
+  </div>
+ </div>
+</div>
+
+<script src="../daese.js"></script>
+<script src="../hilltime/gate-onset.js"></script>
+<script src="move-onset.js"></script>
+<script>
+'use strict';
+const APP = '게이트', FIELD = '반응 시간(초)', FIELD_TAP = '손가락 반응(초)', SOUND = 340;
+const SHORT = 0.06, GAPS = 0.12, LONG = 2.25;      // 규정 출발 신호: 짧은 삐 0.06초 3번(0.12초 간격) 뒤 긴 삐 2.25초
+const WATCH = 3000;                               // 긴 삐 뒤 3초까지 움직임을 기다려요
+const $ = id => document.getElementById(id);
+const DS = window.Daese;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- 설정 (이 기기에만 저장) ----------
+const K_SET = 'daese_gate', K_LOOP = 'daese_gate_loop', K_CAL = 'daese_ht_cal', K_RUNS = 'daese_gate_runs';
+const DEF = { signal: 'play', react: 'cam', voice: 'en', rMin: 0.1, rMax: 2.7, vol: 0.8, autoNext: false, gap: 8,
+  hz: 632, thrDb: -45, dist: 0, sens: 10, foul: 0.1, box: { x: 0.35, y: 0.35, w: 0.3, h: 0.3 }, front: false };
+const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || 'null') || {}); } catch (e) { return Object.assign({}, d); } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const S = load(K_SET, DEF);
+let LOOP = load(K_LOOP, { ms: null, how: '', at: '' });
+const camCal = () => load(K_CAL, { ms: null }).ms;   // 힐타임과 같이 쓰는 카메라−마이크 차이
+const saveS = () => store(K_SET, S);
+const hiAbs = s => 16 * Math.pow(0.15, (s - 1) / 19);   // 민감도 1 → 16, 20 → 2.4 (밝기 차)
+const useCam = () => S.react === 'cam';
+const usePlay = () => S.signal === 'play';
+
+// ---------- 오디오 ----------
+let ctx = null, node = null, fallbackDet = null, micStream = null, onOnset = null, master = null;
+const clockWin = [];   // 오디오 시계 → 화면 시계 (performance.now) 맞추기
+let clockK = null;
+function sampleClock() {
+  if (!ctx || ctx.state !== 'running') return;
+  const p = performance.now(), d = p - ctx.currentTime * 1000;
+  clockWin.push([p, d]);
+  while (clockWin.length && p - clockWin[0][0] > 4000) clockWin.shift();
+  let m = Infinity; for (const w of clockWin) if (w[1] < m) m = w[1];
+  clockK = m;
+}
+const ctxToPerf = t => t * 1000 + (clockK == null ? performance.now() - ctx.currentTime * 1000 : clockK);
+/** 오디오 시각 t의 소리가 실제로 스피커에서 나오는 화면 시각 */
+function outInfo() {
+  if (ctx.getOutputTimestamp) {
+    const o = ctx.getOutputTimestamp();
+    if (o && o.performanceTime > 0 && o.contextTime > 0) return { how: 'ts', p: o.performanceTime, c: o.contextTime };
+  }
+  return { how: 'lat', lat: ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000 };
+}
+const ctxToOut = (t, o) => o.how === 'ts' ? o.p + (t - o.c) * 1000 : ctxToPerf(t) + o.lat;
+
+function ensureCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!ctx) {
+    ctx = new AC({ latencyHint: 'interactive' });
+    master = ctx.createGain(); master.gain.value = S.vol; master.connect(ctx.destination);
+    clockWin.length = 0; clockK = null;
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+function audioSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
+
+/** 마이크 듣기 시작. cfg는 GateOnset 설정 (게이트 소리 듣기, 스피커 맞추기) */
+async function startMic(stream, cfg) {
+  ensureCtx();
+  if (ctx.state !== 'running') await ctx.resume();
+  stopMicNodes();
+  micStream = stream;
+  const src = ctx.createMediaStreamSource(stream);
+  const mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
+  const onMsg = m => {
+    if (m.type === 'lvl') { micDb = Math.max(m.db, micDb - 4); return; }
+    if (m.type === 'onset' && onOnset) onOnset(ctxToPerf(m.t));
+  };
+  try {
+    if (!ctx.audioWorklet || typeof AudioWorkletNode === 'undefined') throw new Error('no worklet');
+    if (!startMic.loaded) { await ctx.audioWorklet.addModule('../hilltime/gate-onset.js'); startMic.loaded = ctx; }
+    node = new AudioWorkletNode(ctx, 'gate-onset', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
+    node.port.onmessage = e => onMsg(e.data);
+    src.connect(node); node.connect(mute);
+  } catch (e) {
+    node = null;
+    fallbackDet = new GateOnset(ctx.sampleRate);
+    const sp = ctx.createScriptProcessor(1024, 1, 1);
+    let n = 0;
+    sp.onaudioprocess = ev => {
+      if (!fallbackDet) return;
+      const x = ev.inputBuffer.getChannelData(0);
+      const on = fallbackDet.process(x, ev.playbackTime - x.length / ctx.sampleRate);
+      if (on !== null) onMsg({ type: 'onset', t: on });
+      if (++n % 2 === 0) onMsg(Object.assign({ type: 'lvl' }, fallbackDet.levels()));
+    };
+    src.connect(sp); sp.connect(mute);
+    stopMicNodes.sp = sp;
+  }
+  stopMicNodes.src = src;
+  micSet(Object.assign({ arm: false }, cfg));
+}
+function stopMicNodes() {
+  try { if (stopMicNodes.src) stopMicNodes.src.disconnect(); } catch (e) {}
+  try { if (node) node.disconnect(); } catch (e) {}
+  try { if (stopMicNodes.sp) { stopMicNodes.sp.disconnect(); stopMicNodes.sp.onaudioprocess = null; } } catch (e) {}
+  stopMicNodes.src = stopMicNodes.sp = null; node = null; fallbackDet = null;
+}
+function micSet(o) { if (node) node.port.postMessage(o); else if (fallbackDet) fallbackDet.set(o); }
+let micDb = -100;
+const listenCfg = () => ({ mode: 'beep', hz: S.hz, thrDb: S.thrDb, jumpDb: 12 });
+
+/** 삐 소리 하나 예약. 기기 스피커가 작아도 잘 들리게 네모 파형이에요 */
+const playing = [];
+function tone(f, t, dur) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'square'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.003);
+  g.gain.setValueAtTime(0.5, t + dur - 0.004); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  playing.push(o);
+  o.onended = () => { const i = playing.indexOf(o); if (i >= 0) playing.splice(i, 1); };
+}
+function hush() { while (playing.length) { try { playing.pop().stop(); } catch (e) {} } }
+function click(t) {
+  const n = Math.round(ctx.sampleRate * 0.01), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n / 4));
+  const s = ctx.createBufferSource(); s.buffer = b; s.connect(master); s.start(t);
+}
+function speak(text, lang) {
+  return new Promise(res => {
+    if (!text || !('speechSynthesis' in window)) { setTimeout(res, text ? 1800 : 600); return; }
+    let done = false;
+    const fin = () => { if (done) return; done = true; clearTimeout(to); res(); };
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.95; u.volume = 1;
+    const v = speechSynthesis.getVoices().find(x => (x.lang || '').replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2)));
+    if (v) u.voice = v;
+    u.onend = fin; u.onerror = fin;
+    const to = setTimeout(fin, 1500 + text.length * 110);   // 말이 끝났다는 알림이 안 오는 폰도 있어요
+    try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
+  });
+}
+const VOICE = { en: ['Riders ready. Watch the gate.', 'en-US'], ko: ['라이더 준비. 게이트를 보세요.', 'ko-KR'], off: ['', ''] };
+
+// ---------- 카메라 ----------
+const video = $('cam'), ov = $('ov'), ovc = ov.getContext('2d');
+const work = document.createElement('canvas'), wc = work.getContext('2d', { willReadFrequently: true });
+const AW = 192, BOXMAX = 48;
+const mover = new MoveOnset();
+let camStream = null, fps = 0, frameN = 0, fpsT = 0, intervals = [], lastFrameT = 0, hasCapture = false;
+function frame(t) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return;
+  const AH = Math.max(4, Math.round(AW * vh / vw));
+  if (work.width !== AW || work.height !== AH) { work.width = AW; work.height = AH; mover.reset(); }
+  wc.drawImage(video, 0, 0, AW, AH);
+  const b = S.box;
+  const x0 = Math.floor(b.x * AW), y0 = Math.floor(b.y * AH);
+  const bw = Math.max(4, Math.min(AW - x0, Math.round(b.w * AW))), bh = Math.max(4, Math.min(AH - y0, Math.round(b.h * AH)));
+  const d = wc.getImageData(x0, y0, bw, bh).data;
+  const st = Math.max(1, Math.ceil(Math.max(bw, bh) / BOXMAX));
+  const px = [];
+  for (let y = 0; y < bh; y += st) for (let x = 0; x < bw; x += st) { const i = (y * bw + x) * 4; px.push(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11); }
+  mover.push(t, px);
+  if (lastFrameT) { intervals.push(t - lastFrameT); if (intervals.length > 90) intervals.shift(); }
+  lastFrameT = t;
+  frameN++;
+  const now = performance.now();
+  if (!fpsT) fpsT = now;
+  if (now - fpsT >= 1000) { fps = Math.round(frameN * 1000 / (now - fpsT)); frameN = 0; fpsT = now; showPrec(); }
+}
+let loopGen = 0;
+function startLoop() { const g = ++loopGen; if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) loopRVFC(g); else loopRAF(g); }
+function loopRVFC(gen) {
+  let lastPF = -1;
+  const cb = (now, meta) => {
+    if (!camStream || gen !== loopGen) return;
+    if (meta.presentedFrames !== lastPF) {
+      lastPF = meta.presentedFrames;
+      hasCapture = typeof meta.captureTime === 'number' && meta.captureTime > 0;
+      frame(hasCapture ? meta.captureTime : (meta.presentationTime || now));
+    }
+    video.requestVideoFrameCallback(cb);
+  };
+  video.requestVideoFrameCallback(cb);
+}
+function loopRAF(gen) {
+  let lastVT = -1;
+  const cb = () => {
+    if (!camStream || gen !== loopGen) return;
+    if (video.currentTime !== lastVT) { lastVT = video.currentTime; frame(performance.now()); }
+    requestAnimationFrame(cb);
+  };
+  requestAnimationFrame(cb);
+}
+const camC = () => ({ facingMode: { ideal: S.front ? 'user' : 'environment' }, frameRate: { ideal: 60 }, width: { ideal: 1280 }, height: { ideal: 720 } });
+const micC = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+function stopTracks(s) { if (s) s.getTracks().forEach(t => t.stop()); }
+
+// ---------- 정밀도 ----------
+function precision() {
+  if (!useCam()) return 0.03;
+  if (!fps) return null;
+  const iv = intervals.length > 10 ? intervals.slice().sort((a, b) => a - b) : null;
+  const med = iv ? iv[iv.length >> 1] : 1000 / fps;
+  const spread = iv ? iv[Math.floor(iv.length * 0.9)] - iv[Math.floor(iv.length * 0.1)] : 0;
+  let p = Math.max(med / 2, spread / 2) / 1000;
+  if (!hasCapture) p += 0.005;
+  return Math.max(0.01, Math.ceil(p * 100) / 100);
+}
+function calMissing() {
+  const m = [];
+  if (useCam() && camCal() == null) m.push('카메라');
+  if (useCam() && usePlay() && LOOP.ms == null) m.push('스피커');
+  return m;
+}
+function showPrec() {
+  const p = precision();
+  $('prec').textContent = mode === 'off' ? '꺼짐' : p == null ? '카메라 켜는 중' : useCam() ? `${fps}fps · 약 ±${p.toFixed(2)}초` : '손가락 · 약 ±0.03초';
+  const miss = calMissing();
+  const lines = [];
+  if (useCam() && p != null) {
+    lines.push(`카메라 <b>초당 ${fps}장</b>이라 장 사이가 ${(1 / Math.max(fps, 1)).toFixed(3)}초예요. 움직이기 시작한 순간은 두 장 사이를 나눠 계산해서 <b>약 ±${p.toFixed(2)}초</b>까지 믿을 수 있어요.`);
+    lines.push(hasCapture ? '이 브라우저는 사진 찍힌 시각을 알려 줘서 더 정확해요.' : '이 브라우저는 사진 찍힌 시각을 안 알려 줘서 화면에 뜬 시각을 써요. 맞추기를 꼭 해 주세요.');
+    if (fps && fps < 50) lines.push('초당 60장을 찍는 기기면 정밀도가 두 배쯤 좋아져요.');
+  }
+  if (!useCam()) lines.push('손가락은 화면이 누름을 알아채는 시간이 기기마다 달라서 약 ±0.03초예요. 카메라 기록과 따로 저장해요.');
+  if (usePlay()) lines.push('출발 신호는 소리 장치가 미리 예약해서 내서 0.001초 단위로 정확해요.');
+  else lines.push(node ? '마이크는 소리 전용 스레드에서 들어서 신호를 0.001초 단위로 잡아요.' : '이 브라우저는 소리 전용 스레드가 없어서 신호가 조금 덜 정확해요.');
+  if (miss.length) lines.push(`아직 <b>${miss.join('·')} 맞추기</b>를 안 했어요. 같은 기기 기록끼리는 비교돼도, 숫자가 0.03~0.15초쯤 크게 나올 수 있어요.`);
+  else if (useCam()) lines.push('맞춘 값을 빼고 있어요.');
+  $('precNote').innerHTML = lines.join('<br>');
+  $('loopVal').textContent = LOOP.ms == null ? '안 맞춤' : `${(LOOP.ms / 1000).toFixed(3)}초`;
+  const c = camCal();
+  $('camVal').textContent = c == null ? '안 맞춤' : `${(c / 1000).toFixed(3)}초`;
+}
+
+// ---------- 화면 겹쳐 그리기 (네모 칸, 움직임 막대) ----------
+function videoRect() {
+  const W = ov.clientWidth, H = ov.clientHeight, vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+  const s = Math.min(W / vw, H / vh), w = vw * s, h = vh * s;
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h, W, H };
+}
+function draw() {
+  const dpr = window.devicePixelRatio || 1, r = videoRect();
+  if (ov.width !== Math.round(r.W * dpr) || ov.height !== Math.round(r.H * dpr)) { ov.width = Math.round(r.W * dpr); ov.height = Math.round(r.H * dpr); }
+  ovc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ovc.clearRect(0, 0, r.W, r.H);
+  if (camStream) {
+    const thr = hiAbs(S.sens), hot = mover.live >= thr, b = S.box;
+    ovc.strokeStyle = hot ? '#ff520d' : '#ffd400'; ovc.lineWidth = 3;
+    ovc.strokeRect(r.x + b.x * r.w, r.y + b.y * r.h, b.w * r.w, b.h * r.h);
+    const bw = Math.min(220, r.W - 24), bx = r.W - bw - 10, by = 40, full = thr * 2;
+    ovc.fillStyle = 'rgba(0,0,0,.6)'; ovc.fillRect(bx - 4, by - 4, bw + 8, 16);
+    ovc.fillStyle = hot ? '#ff520d' : '#40d9ff'; ovc.fillRect(bx, by, bw * Math.min(1, mover.live / full), 8);
+    ovc.fillStyle = '#ffd400'; ovc.fillRect(bx + bw / 2 - 1, by - 3, 3, 14);
+  }
+  if (micStream && !usePlay()) {
+    const pct = v => Math.max(0, Math.min(100, (v + 70) / 70 * 100));
+    $('micFill').style.width = pct(micDb) + '%';
+    $('micFill').style.background = micDb >= S.thrDb ? '#ffd400' : '#40d9ff';
+    $('micThr').style.left = pct(S.thrDb) + '%';
+    micDb -= 0.6;
+  }
+}
+// 네모 칸: 끌어서 새로 그리고, 살짝 누르면 그 자리로 옮겨요
+ov.addEventListener('pointerdown', e => {
+  if (!camStream || busy()) return;
+  const r = videoRect(), bb = ov.getBoundingClientRect();
+  const at = ev => [Math.max(0, Math.min(1, (ev.clientX - bb.left - r.x) / r.w)), Math.max(0, Math.min(1, (ev.clientY - bb.top - r.y) / r.h))];
+  const [sx, sy] = at(e);
+  let dragged = false;
+  const move = ev => {
+    const [x, y] = at(ev);
+    if (Math.abs(x - sx) * r.w < 15 && Math.abs(y - sy) * r.h < 15 && !dragged) return;
+    dragged = true;
+    S.box = { x: Math.min(sx, x), y: Math.min(sy, y), w: Math.max(0.05, Math.abs(x - sx)), h: Math.max(0.05, Math.abs(y - sy)) };
+    S.box.w = Math.min(S.box.w, 1 - S.box.x); S.box.h = Math.min(S.box.h, 1 - S.box.y);
+    mover.reset();
+  };
+  const up = () => {
+    ov.removeEventListener('pointermove', move);
+    if (!dragged) {
+      const b = S.box;
+      S.box = { w: b.w, h: b.h, x: Math.max(0, Math.min(1 - b.w, sx - b.w / 2)), y: Math.max(0, Math.min(1 - b.h, sy - b.h / 2)) };
+      mover.reset();
+    }
+    saveS();
+  };
+  ov.addEventListener('pointermove', move);
+  ov.addEventListener('pointerup', up, { once: true });
+  ov.addEventListener('pointercancel', up, { once: true });
+});
+
+// ---------- 신호등 ----------
+const lightEls = [...document.querySelectorAll('#lights i')];
+let lightTimers = [];
+function lights(n) { lightEls.forEach((el, i) => el.classList.toggle('on', i < n)); }
+function lightsAt(times) {
+  lightTimers.forEach(clearTimeout); lightTimers = [];
+  times.forEach((p, i) => lightTimers.push(setTimeout(() => lights(i + 1), Math.max(0, p - performance.now()))));
+}
+
+// ---------- 측정 흐름 ----------
+// off → idle → seq(말소리·기다림·삐) 또는 listen(게이트 소리 기다림) → watch(움직임 기다림) → done → …
+let mode = 'off', seqGen = 0, nextTimer = 0, countTimer = 0;
+let G = null;   // 이번 출발: { gen, green(화면 시각), firm(확정), taps:[], end }
+const busy = () => mode === 'seq' || mode === 'listen' || mode === 'watch';
+function setMode(m, sub) {
+  mode = m;
+  if (m !== 'done') { clearTimeout(nextTimer); clearInterval(countTimer); nextTimer = 0; }
+  const st = $('state'), ck = $('clock');
+  st.className = ck.className = '';
+  if (m === 'idle') { st.textContent = sub || (usePlay() ? '출발 신호를 누르면 시작해요' : '준비를 누르면 게이트 소리를 기다려요'); lights(0); }
+  if (m === 'seq') { st.className = 'seq'; st.textContent = sub || 'Riders ready…'; ck.textContent = '0.00'; $('clockSub').textContent = ''; lights(0); }
+  if (m === 'listen') { st.className = 'seq'; st.textContent = '게이트 소리 기다리는 중'; ck.textContent = '0.00'; $('clockSub').textContent = ''; lights(0); }
+  if (m === 'watch') { st.className = 'watch'; st.textContent = useCam() ? '움직임 찾는 중' : '누르세요!'; }
+  const on = m !== 'off';
+  $('goBtn').disabled = !on || loopOn;
+  $('goBtn').textContent = busy() ? '취소' : (usePlay() ? '출발 신호' : '준비');
+  $('goBtn').classList.toggle('go', !busy());
+  $('tapPad').hidden = useCam(); $('tapPad').disabled = !busy();
+  if (!usePlay()) micSet({ arm: m === 'listen' });
+  showPrec();
+}
+function cancel(msg) {
+  seqGen++; G = null; hush(); lightTimers.forEach(clearTimeout); lights(0);
+  try { speechSynthesis.cancel(); } catch (e) {}
+  setMode('idle', msg);
+}
+$('goBtn').addEventListener('click', () => {
+  if (mode === 'done' && nextTimer && usePlay()) { clearTimeout(nextTimer); clearInterval(countTimer); nextTimer = 0; setMode('idle', '저절로 다음 출발을 멈췄어요'); return; }
+  if (busy()) { cancel('취소했어요'); return; }
+  if (usePlay()) runSeq(); else { G = { gen: ++seqGen, green: null, firm: false, taps: [] }; setMode('listen'); }
+});
+
+async function runSeq() {
+  const gen = ++seqGen;
+  ensureCtx();
+  G = { gen, green: null, firm: false, taps: [] };
+  const [text, lang] = VOICE[S.voice] || VOICE.en;
+  setMode('seq', text || '준비…');
+  await speak(text, lang);
+  if (gen !== seqGen) return;
+  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+  const lo = Math.min(S.rMin, S.rMax), hi = Math.max(S.rMin, S.rMax);
+  const wait = lo + Math.random() * (hi - lo);
+  $('state').textContent = 'Watch the gate…';
+  // 첫 삐까지 무작위로 기다려요. 소리는 오디오 시계에 미리 예약해서 화면이 바빠도 밀리지 않아요
+  const T0 = ctx.currentTime + 0.15 + wait, Tg = T0 + 3 * GAPS;
+  for (let i = 0; i < 3; i++) tone(S.hz, T0 + i * GAPS, SHORT);
+  tone(S.hz, Tg, LONG);
+  const oi = outInfo();
+  G.Tg = Tg; G.green = ctxToOut(Tg, oi); G.how = oi.how;
+  lightsAt([0, 1, 2, 3].map(i => ctxToOut(T0 + i * GAPS, oi)));
+}
+function onTick() {
+  if (!G) return;
+  const now = performance.now();
+  if (mode === 'seq' && G.green != null) {
+    // 신호 전까지 시각을 계속 다듬어요 (소리 장치가 알려 주는 값이 점점 정확해져요)
+    if (now < G.green - 30) { const oi = outInfo(); G.green = ctxToOut(G.Tg, oi); G.how = oi.how; }
+    else { G.firm = true; firmGreen(); }
+  }
+  if (mode === 'watch' && useCam()) {
+    const r = mover.check(now) || mover.result;
+    if (r) camResult(r);
+  }
+  if (mode === 'watch' && G && now > G.green + WATCH + (useCam() ? 800 : 0)) finish({ none: true });
+}
+function firmGreen() {
+  if (mode !== 'seq' && mode !== 'listen') return;
+  setMode('watch');
+  if (useCam()) {
+    const r = mover.anchor(G.green, { hiAbs: hiAbs(S.sens), until: WATCH });
+    if (r) camResult(r);
+  } else if (G.taps.length) tapResult(G.taps[0]);
+}
+/** 게이트 소리 듣기: 긴 삐가 시작된 순간 */
+onOnset = p => {
+  if (loopOn) { loopHits.push(p); micSet({ arm: true }); return; }
+  if (mode !== 'listen' || !G) return;
+  G.green = p - S.dist / SOUND * 1000; G.firm = true;
+  lights(4);
+  firmGreen();
+};
+
+// 손가락
+$('tapPad').addEventListener('pointerdown', e => {
+  if (!G || !busy()) return;
+  e.preventDefault();
+  const t = e.timeStamp && e.timeStamp > 1e3 ? e.timeStamp : performance.now();
+  G.taps.push(t);
+  if (G.taps.length > 1) return;
+  // 이 기기가 신호를 낼 때는 시각을 알아서, 너무 일찍 누르면 바로 부정 출발
+  if (G.green != null && (G.firm || usePlay())) {
+    if (t < G.green - S.foul * 1000) { finish({ foul: true, sec: (t - G.green) / 1000 }); return; }
+    if (G.firm) tapResult(t);
+  } else if (usePlay()) finish({ foul: true, sec: null });   // 삐도 나오기 전
+});
+function tapResult(t) {
+  const sec = (t - G.green) / 1000;
+  if (sec < -S.foul) finish({ foul: true, sec, tap: true }); else finish({ sec, tap: true });
+}
+
+function camResult(r) {
+  if (!G || mode !== 'watch') return;
+  if (r.state !== 'moved') { finish({ none: true }); return; }
+  let off = 0;
+  const c = camCal();
+  if (c != null) off += c;
+  if (usePlay() && LOOP.ms != null) off += LOOP.ms;
+  const sec = (r.t - G.green - off) / 1000;
+  if (r.before) { finish({ foul: true, sec: null }); return; }
+  if (r.early || sec < -S.foul) { finish({ foul: true, sec }); return; }
+  finish({ sec });
+}
+function finish(o) {
+  if (!G) return;
+  const g = G; G = null; seqGen++;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const st = $('state'), ck = $('clock');
+  if (o.foul) {
+    hush(); lightTimers.forEach(clearTimeout); lights(1);
+    setMode('done');
+    st.className = 'foul'; ck.className = 'foul';
+    st.textContent = '부정 출발'; ck.textContent = '부정 출발';
+    $('clockSub').textContent = o.sec == null ? '삐 소리 전에 움직였어요' : `긴 삐보다 ${Math.abs(o.sec).toFixed(2)}초 먼저 움직였어요`;
+    if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+    addRun({ foul: true, t: o.sec == null ? null : Math.round(o.sec * 100) / 100 });
+  } else if (o.none) {
+    setMode('idle', useCam() ? '움직임을 못 잡았어요. 칸 위치와 민감도를 확인해 주세요' : '3초 동안 누르지 않았어요');
+    return;
+  } else {
+    const t = Math.round(o.sec * 100) / 100;
+    setMode('done');
+    st.className = ck.className = 'done';
+    st.textContent = t < 0 ? '게이트를 미리 읽었어요' : '출발!';
+    ck.textContent = t.toFixed(2);
+    $('clockSub').textContent = '긴 삐(게이트 떨어지는 신호)부터 ' + (o.tap ? '누를 때까지' : '움직이기 시작할 때까지');
+    if (navigator.vibrate) navigator.vibrate(120);
+    addRun({ t, tap: !!o.tap, how: g.how });
+  }
+  scheduleNext();
+}
+function scheduleNext() {
+  if (usePlay() && S.autoNext) {
+    let left = S.gap;
+    $('goBtn').textContent = '다음 출발 멈추기'; $('goBtn').disabled = false;
+    $('state').textContent = `${left}초 뒤 다음 출발`;
+    countTimer = setInterval(() => {
+      left--;
+      if (mode !== 'done') { clearInterval(countTimer); return; }
+      if (left > 0) $('state').textContent = `${left}초 뒤 다음 출발`;
+    }, 1000);
+    nextTimer = setTimeout(() => { nextTimer = 0; if (mode === 'done') runSeq(); }, S.gap * 1000);
+  } else if (!usePlay()) {
+    nextTimer = setTimeout(() => { nextTimer = 0; if (mode === 'done') { G = { gen: ++seqGen, green: null, firm: false, taps: [] }; setMode('listen'); } }, 3000);
+  }
+}
+function tick() {
+  sampleClock();
+  onTick();
+  draw();
+  requestAnimationFrame(tick);
+}
+
+// ---------- 스피커 맞추기 (딸깍 6번 → 마이크로 듣기) ----------
+let loopOn = false, loopHits = [];
+async function loopCal() {
+  if (loopOn || busy()) return;
+  const note = $('loopNote');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { note.textContent = '이 브라우저는 마이크를 못 써요.'; return; }
+  ensureCtx();
+  loopOn = true; loopHits = []; $('loopBtn').disabled = true; setMode(mode === 'off' ? 'off' : 'idle', '스피커 맞추는 중');
+  note.textContent = '마이크를 켜는 중…';
+  const hadMic = !!micStream;
+  let s = micStream;
+  try {
+    audioSession('play-and-record');
+    if (!s) s = await navigator.mediaDevices.getUserMedia({ audio: micC });
+    await startMic(s, { mode: 'slam', thrDb: -40, jumpDb: 12, hp: true });
+    micSet({ arm: true });
+    note.textContent = '딸깍 소리를 내는 중… 조용히 해 주세요';
+    await new Promise(r => setTimeout(r, 400));
+    const T = [];
+    const T0 = ctx.currentTime + 0.4;
+    for (let i = 0; i < 6; i++) { T.push(T0 + i * 0.8); click(T0 + i * 0.8); }
+    await new Promise(r => setTimeout(r, (T[5] - ctx.currentTime + 0.6) * 1000));
+    const oi = outInfo();
+    const P = T.map(t => ctxToOut(t, oi));
+    const d = [];
+    for (const h of loopHits) {
+      let best = null;
+      for (const p of P) { const x = h - p; if (x > -20 && x < 400 && (best == null || Math.abs(x) < Math.abs(best))) best = x; }
+      if (best != null) d.push(best);
+    }
+    d.sort((a, b) => a - b);
+    if (d.length < 4) note.textContent = `딸깍 소리를 ${d.length}번만 들었어요. 소리 크기를 키우고 조용한 곳에서 다시 해 주세요.`;
+    else if (d[d.length - 1] - d[0] > 15) note.textContent = '값이 들쭉날쭉해요. 주변 소리가 없을 때 다시 해 주세요.';
+    else {
+      const med = d[d.length >> 1];
+      LOOP = { ms: Math.round(med), how: oi.how, at: new Date().toISOString() };
+      store(K_LOOP, LOOP);
+      note.textContent = `맞췄어요. 소리가 나와서 들리기까지 ${(med / 1000).toFixed(3)}초라 그만큼 빼요. 스피커를 바꾸면 다시 해 주세요.`;
+    }
+  } catch (e) {
+    note.textContent = e && e.name === 'NotAllowedError' ? '마이크를 허락하지 않았어요. 주소창 옆 설정에서 허용해 주세요.' : '마이크를 켜지 못했어요.';
+  }
+  if (!hadMic) { stopMicNodes(); stopTracks(s); micStream = null; audioSession('playback'); }
+  else micSet(Object.assign({ arm: false }, listenCfg()));
+  loopOn = false; $('loopBtn').disabled = false;
+  if (mode !== 'off') setMode('idle');
+  showPrec();
+}
+$('loopBtn').addEventListener('click', loopCal);
+$('loopClear').addEventListener('click', () => { LOOP = { ms: null, how: '', at: '' }; store(K_LOOP, LOOP); $('loopNote').textContent = '맞춘 값을 지웠어요.'; showPrec(); });
+
+// ---------- 라이더와 기록 ----------
+let riderList = [], cur = DS.rider() || '';  // cur: 다음 라이더 ('-' = 연습, 저장 안 함)
+const today = new Date().toDateString();
+let runs = (() => { const r = load(K_RUNS, { day: '', list: [] }); return r.day === today ? r.list : []; })();
+const saveRuns = () => store(K_RUNS, { day: today, list: runs });
+
+function drawRiders() {
+  const box = $('riders');
+  if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; return; }
+  if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
+  const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
+  box.innerHTML = riderList.map(r => chip(r)).join('') + chip('-', '연습 (저장 안 함)') + '<button type="button" class="small" id="newRider">+ 새 이니셜</button>';
+  $('newRider').onclick = addRider;
+  $('riderNote').textContent = cur && cur !== '-' ? `${cur} 기록으로 저장해요` : (cur === '-' ? '저장 안 해요' : '이니셜을 골라 주세요');
+}
+$('riders').addEventListener('click', e => {
+  const b = e.target.closest('button[data-r]'); if (!b) return;
+  cur = b.dataset.r;
+  if (cur !== '-') DS.setRider(cur);
+  const last = runs[0];
+  if (last && !last.rider && cur !== '-') { last.rider = cur; if (!last.foul) saveRun(last); else { saveRuns(); drawRuns(); } }
+  drawRiders(); drawRuns();
+});
+async function loadRiders() {
+  if (!DS.configured || !DS.code()) { drawRiders(); return; }
+  try { riderList = await DS.riders(); }
+  catch (e) { if (e.kind === 'code') DS.setCode(''); $('riderNote').textContent = e.message; }
+  drawRiders();
+}
+async function addRider() {
+  const before = DS.rider();
+  const r = await DS.pick({ title: '라이더 고르기', note: '팀 코드는 이 기기에서 한 번만 넣으면 돼요. 기록은 이니셜로만 저장돼요.' });
+  if (r) { cur = r; } else if (before) DS.setRider(before);
+  await loadRiders();
+}
+
+function addRun(o) {
+  const run = { id: DS.newId(), t: o.t, foul: !!o.foul, tap: !!o.tap, rider: cur === '-' ? '-' : cur, at: new Date().toISOString(), meas: measureText(o), sv: '' };
+  runs.unshift(run);
+  if (runs.length > 200) runs.length = 200;
+  if (!run.foul && run.rider && run.rider !== '-') saveRun(run); else { saveRuns(); drawRuns(); }
+}
+function measureText(o) {
+  const p = precision(), parts = [];
+  parts.push(usePlay() ? (S.voice === 'off' ? '기기 신호' : '기기 신호·말소리') : (S.dist > 0 ? `게이트 소리 ${S.dist}m 보정` : '게이트 소리'));
+  if (o && o.tap) parts.push('손가락');
+  else {
+    parts.push(`카메라 ${fps}fps ±${p == null ? '?' : p.toFixed(2)}초`);
+    const miss = calMissing();
+    parts.push(miss.length ? `${miss.join('·')} 안 맞춤` : '맞춤');
+  }
+  return parts.join(' · ');
+}
+async function saveRun(run) {
+  if (!DS.configured) { run.sv = 'err'; run.msg = '기록장 연결 전'; saveRuns(); drawRuns(); return; }
+  run.sv = 'saving'; drawRuns();
+  const keep = DS.rider();
+  DS.setRider(run.rider);
+  const p = DS.save(APP, { [run.tap ? FIELD_TAP : FIELD]: run.t, '측정': run.meas }, run.id);
+  DS.setRider(keep);
+  try { await p; run.sv = 'ok'; run.msg = ''; }
+  catch (e) { run.sv = 'err'; run.msg = e.message; }
+  saveRuns(); drawRuns();
+}
+function drawRuns() {
+  const ul = $('runs');
+  $('runsEmpty').hidden = runs.length > 0;
+  const best = new Map();
+  for (const r of runs) if (!r.foul && !r.tap && r.rider && r.rider !== '-' && (!best.has(r.rider) || r.t < best.get(r.rider))) best.set(r.rider, r.t);
+  ul.innerHTML = runs.map((r, i) => {
+    const who = r.rider === '-' ? '연습' : (r.rider || '누구?');
+    const sv = r.foul ? '저장 안 함' : r.rider === '-' ? '저장 안 함' : !r.rider ? '라이더를 고르면 저장해요'
+      : r.sv === 'ok' ? '저장됨' : r.sv === 'saving' ? '저장하는 중…' : r.sv === 'err' ? `${r.msg || '저장 못 함'} · 다시` : '';
+    const isBest = !r.foul && !r.tap && r.rider && best.get(r.rider) === r.t;
+    const tt = r.foul ? '부정 출발' : (r.tap ? '손 ' : '') + r.t.toFixed(2);
+    return `<li data-i="${i}"><span class="no">${runs.length - i}</span><span class="t${isBest ? ' best' : ''}${r.foul ? ' foul' : ''}">${esc(tt)}</span>`
+      + `<button class="who${r.rider && r.rider !== '-' ? '' : ' none'}" data-act="who">${esc(who)}</button>`
+      + `<span class="sv ${r.sv === 'ok' ? 'ok' : r.sv === 'err' ? 'err' : ''}" ${r.sv === 'err' ? 'data-act="retry" role="button" tabindex="0"' : ''}>${esc(sv)}</span>`
+      + `<button class="x" data-act="del" aria-label="${runs.length - i}번 기록 지우기">지우기</button></li>`;
+  }).join('');
+}
+$('runs').addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const run = runs[+el.closest('li').dataset.i]; if (!run) return;
+  const act = el.dataset.act;
+  if (act === 'retry') { saveRun(run); return; }
+  if (act === 'who') {
+    const keep = DS.rider();
+    const r = await DS.pick({ title: run.foul ? '누가 부정 출발했어요?' : `${run.t.toFixed(2)}초는 누구 기록이에요?`, skipLabel: '연습으로 (저장 안 함)' });
+    DS.setRider(keep);
+    if (r === null) return;
+    if (r === '') {
+      if (run.sv === 'ok') { DS.toast('이미 저장된 기록은 보드의 관리에서 지울 수 있어요.'); return; }
+      run.rider = '-'; saveRuns(); drawRuns(); return;
+    }
+    run.rider = r; if (!riderList.includes(r)) loadRiders();
+    if (run.foul) { saveRuns(); drawRuns(); return; }
+    saveRun(run);  // 같은 기록 번호로 다시 보내면 기록장에서 그 줄을 고쳐 써요
+    return;
+  }
+  if (act === 'del') {
+    if (run.sv === 'ok') {
+      if (!DS.admin()) { DS.toast('저장된 기록은 보드 맨 아래 관리에서 지울 수 있어요.'); return; }
+      try { await DS.del(APP, run.id); } catch (err) { DS.toast(err.message, 'bad'); return; }
+    }
+    runs.splice(runs.indexOf(run), 1); saveRuns(); drawRuns();
+    DS.toast('지웠어요.');
+  }
+});
+
+// ---------- 켜기 ----------
+let wake = null;
+async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function startHow() {
+  const s = [];
+  if (useCam()) {
+    s.push('출발대 옆에 폰이나 패드를 <b>세워서 고정</b>해요. 손에 들면 흔들려서 안 돼요.');
+    s.push('화면에서 <b>앞바퀴</b>(또는 라이더 몸)가 들어가게 노란 <b>네모 칸</b>을 끌어서 그려요.');
+  } else s.push('화면 아래 파란 칸에 손가락을 올려 두고 기다려요.');
+  if (usePlay()) s.push('<b>출발 신호</b>를 누르면 <b>Riders ready, Watch the gate</b> 뒤 무작위로 기다렸다가 <b>삐 삐 삐 삐—</b>가 나와요. 마지막 긴 삐(게이트가 떨어지는 신호)부터 반응 시간을 재요.');
+  else s.push('<b>준비</b>를 누르면 진짜 게이트의 출발 신호를 마이크로 듣고, 마지막 긴 삐부터 반응 시간을 재요.');
+  if (useCam()) s.push('처음 한 번 <b>설정 › 맞추기</b>를 해 두면 더 정확해요.');
+  $('startHow').innerHTML = s.map(x => `<li>${x}</li>`).join('');
+  $('startBtn').textContent = useCam() ? (usePlay() ? '카메라 켜기' : '카메라·마이크 켜기') : (usePlay() ? '시작하기' : '마이크 켜기');
+  $('camBox').classList.toggle('nocam', !useCam());
+}
+async function start() {
+  $('startErr').textContent = '';
+  const needCam = useCam(), needMic = !usePlay();
+  if ((needCam || needMic) && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('startErr').textContent = '이 브라우저는 카메라·마이크를 못 써요. 크롬이나 사파리로 열어 주세요.'; return; }
+  $('startBtn').disabled = true;
+  try {
+    // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
+    audioSession(needMic ? 'play-and-record' : 'playback');
+    ensureCtx();
+    if (usePlay() && 'speechSynthesis' in window) { try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+    if (needCam || needMic) {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: needCam ? camC() : false, audio: needMic ? micC : false });
+      const vt = stream.getVideoTracks(), at = stream.getAudioTracks();
+      if (vt.length) {
+        camStream = new MediaStream(vt);
+        video.srcObject = camStream;
+        await video.play().catch(() => {});
+        try { const st = vt[0].getSettings(); if (st.frameRate) fps = Math.round(st.frameRate); } catch (e) {}
+        mover.reset(); startLoop();
+        $('camTip').textContent = '노란 네모를 끌어서 앞바퀴에 맞춰요';
+        setTimeout(() => { $('camTip').textContent = ''; }, 6000);
+      }
+      if (at.length) await startMic(new MediaStream(at), listenCfg());
+    }
+    $('mic').hidden = !needMic;
+    $('camBox').classList.add('on'); $('camBox').hidden = !needCam && !needMic;
+    $('start').hidden = true;
+    keepAwake();
+    setMode('idle');
+  } catch (e) {
+    const n = e && e.name;
+    $('startErr').textContent = n === 'NotAllowedError' ? '카메라나 마이크를 허락하지 않았어요. 주소창 옆 설정에서 허용하고 다시 눌러 주세요.'
+      : n === 'NotFoundError' ? '카메라나 마이크를 찾지 못했어요.'
+      : '켜지 못했어요: ' + (e && e.message || n || '');
+    stopAll();
+  }
+  $('startBtn').disabled = false;
+}
+function stopAll(msg) {
+  if (G) cancel();
+  stopTracks(camStream); camStream = null; loopGen++;
+  stopMicNodes(); stopTracks(micStream); micStream = null;
+  video.srcObject = null;
+  $('start').hidden = false; $('camBox').hidden = false; $('camBox').classList.remove('on'); startHow();
+  setMode('off');
+  $('state').textContent = msg || '켜기를 눌러 주세요';
+}
+$('startBtn').addEventListener('click', start);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { if (busy()) cancel('다른 화면에 다녀와서 멈췄어요'); return; }
+  const dead = s => s && s.getTracks().some(t => t.readyState === 'ended');
+  if (dead(camStream) || dead(micStream)) {
+    // 다른 앱에 다녀오면 아이폰은 카메라·마이크를 꺼요
+    if (ctx) { ctx.close().catch(() => {}); ctx = null; startMic.loaded = null; }
+    stopAll('카메라나 마이크가 꺼졌어요. 다시 켜 주세요');
+  } else {
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (mode !== 'off') keepAwake();
+  }
+});
+
+// ---------- 설정 창 ----------
+function fillSet() {
+  document.querySelectorAll('input[name=signal]').forEach(r => { r.checked = r.value === S.signal; });
+  document.querySelectorAll('input[name=react]').forEach(r => { r.checked = r.value === S.react; });
+  $('playBox').hidden = !usePlay(); $('listenBox').hidden = usePlay(); $('camSet').hidden = !useCam();
+  $('voice').value = S.voice; $('rMin').value = S.rMin; $('rMax').value = S.rMax;
+  $('vol').value = S.vol; $('volLbl').textContent = Math.round(S.vol * 100) + '%';
+  $('autoNext').checked = S.autoNext; $('gap').value = S.gap; $('gapLbl').textContent = `${S.gap}초`;
+  $('hz').value = S.hz; $('thr').value = S.thrDb; $('thrLbl').textContent = `${S.thrDb} dB`;
+  $('dist').value = S.dist || '';
+  $('distNote').textContent = S.dist > 0 ? `소리가 ${(S.dist / SOUND).toFixed(3)}초 늦게 와서 그만큼 앞당겨요.` : '0이면 보정하지 않아요. 10m면 0.03초 차이 나요.';
+  $('sens').value = S.sens; $('sensLbl').textContent = S.sens;
+  $('foul').value = S.foul; $('foulLbl').textContent = `${S.foul.toFixed(2)}초`;
+  $('flipBtn').textContent = S.front ? '뒤 카메라로' : '앞 카메라로';
+  $('loopBtn').disabled = loopOn || !usePlay();
+}
+$('setBtn').addEventListener('click', () => { fillSet(); showPrec(); $('sheet').hidden = false; $('closeSet').focus(); });
+$('closeSet').addEventListener('click', () => { $('sheet').hidden = true; });
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('closeSet').click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) $('closeSet').click(); });
+const num = (id, lo, hi) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null; };
+function changeKind(k, v) {
+  if (S[k] === v) return;
+  S[k] = v; saveS(); fillSet();
+  if (mode !== 'off') stopAll('바꾼 설정으로 다시 켜 주세요'); else startHow();
+}
+document.querySelectorAll('input[name=signal]').forEach(r => r.addEventListener('change', () => changeKind('signal', r.value)));
+document.querySelectorAll('input[name=react]').forEach(r => r.addEventListener('change', () => changeKind('react', r.value)));
+$('voice').addEventListener('change', () => { S.voice = $('voice').value; saveS(); });
+$('rMin').addEventListener('change', () => { const v = num('rMin', 0, 5); if (v != null) { S.rMin = v; saveS(); } fillSet(); });
+$('rMax').addEventListener('change', () => { const v = num('rMax', 0.1, 8); if (v != null) { S.rMax = v; saveS(); } fillSet(); });
+$('vol').addEventListener('input', () => { S.vol = +$('vol').value; saveS(); if (master) master.gain.value = S.vol; fillSet(); });
+$('autoNext').addEventListener('change', () => { S.autoNext = $('autoNext').checked; saveS(); });
+$('gap').addEventListener('input', () => { S.gap = +$('gap').value; saveS(); fillSet(); });
+$('hz').addEventListener('change', () => { const v = Math.round(+$('hz').value); if (v >= 300 && v <= 3000) { S.hz = v; saveS(); micSet({ hz: v }); } fillSet(); });
+$('thr').addEventListener('input', () => { S.thrDb = +$('thr').value; saveS(); micSet({ thrDb: S.thrDb }); fillSet(); });
+$('dist').addEventListener('input', () => { const v = parseFloat($('dist').value); S.dist = isFinite(v) && v > 0 ? Math.min(200, v) : 0; saveS(); fillSet(); });
+$('sens').addEventListener('input', () => { S.sens = +$('sens').value; saveS(); fillSet(); });
+$('foul').addEventListener('input', () => { S.foul = +$('foul').value; saveS(); fillSet(); });
+$('flipBtn').addEventListener('click', async () => {
+  S.front = !S.front; saveS(); fillSet();
+  if (!camStream) return;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: camC() });
+    stopTracks(camStream); camStream = s; video.srcObject = s; await video.play().catch(() => {});
+    intervals = []; lastFrameT = 0; mover.reset();
+    startLoop();
+  } catch (e) { DS.toast('카메라를 바꾸지 못했어요.', 'bad'); }
+});
+
+startHow(); drawRuns(); loadRiders(); setMode('off'); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
