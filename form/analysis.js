@@ -41,6 +41,10 @@
   };
   const PTS = { good: 100, ok: 65, fix: 30 };
 
+  // 크랭크 길이 맞춤 (처음 세운 값). 크랭크 ÷ 다리(엉덩이 관절~발목) 길이.
+  // 로드 피팅에서 흔히 쓰는 값이 21~22% 근처라, BMX는 조금 더 길게 써도 돼서 23%까지 괜찮다고 봐요.
+  const FIT = { good: [18, 23], long: 25, short: 16, kneeTop: 70, legPerH: 0.46 };
+
   const P = (f, name, side, o) => {
     const p = f.lm && f.lm[J[name][side]];
     if (!p) return null;
@@ -366,6 +370,8 @@
       if (v.length < 3) return NaN;
       const m = mean(v); return Math.sqrt(mean(v.map(x => (x - m) ** 2)));
     })();
+    out.shin = median(frames.map(f => { const k = P(f, 'kn', side, o), a = P(f, 'an', side, o); return k && a && k.v > 0.35 && a.v > 0.35 ? Math.hypot(k.x - a.x, k.y - a.y) : NaN; }));
+    out.fit = crankFit(out, o);
     out.reliability = reliability(out, frames, side, o);
     out.verdict = verdict(out);
     out.grade = grade(out);
@@ -406,6 +412,39 @@
     const phase = Math.min(Math.pow(sc.reduce((a, b) => a * Math.max(b, 0.01), 1), 1 / sc.length), Math.min(...sc) + 0.35);
     const level = phase >= 0.7 ? 'high' : phase >= 0.45 ? 'mid' : 'low';
     return { pose, phase, items, level };
+  }
+
+  /** 크랭크가 다리 길이에 맞나: 영상 속 비율 + 몸이 보내는 신호 (12시 무릎, 골반·상체 들썩임) */
+  function crankFit(r, o) {
+    const crankPx = r.crank && r.crank.circle ? r.crank.circle.r : NaN;
+    const legPx = r.thigh + r.shin;
+    const ratioV = crankPx / legPx * 100;                                   // 영상으로 잰 비율
+    const crankMm = o.crankMm > 0 ? o.crankMm : NaN, heightCm = o.heightCm > 0 ? o.heightCm : NaN;
+    const legMmH = heightCm * 10 * FIT.legPerH;                             // 키로 어림한 다리 길이
+    const ratioH = crankMm / legMmH * 100;                                  // 숫자로 잰 비율
+    const legMmV = crankMm / crankPx * legPx;                               // 영상 속 다리를 크랭크 길이로 잰 것
+    const ratio = Number.isFinite(ratioV) ? ratioV : ratioH;
+    const legMm = Number.isFinite(legMmV) ? legMmV : legMmH;
+    const signs = [];
+    if (r.pose && r.pose.kneeMin < FIT.kneeTop) signs.push({ key: 'kneeTop', text: `12시에서 무릎이 ${Math.round(r.pose.kneeMin)}°까지 굽어요 (${FIT.kneeTop}°보다 작으면 위에서 다리가 많이 접혀요)` });
+    if (r.sway && r.sway.hip > STD.hipSway.ok) signs.push({ key: 'hip', text: `골반이 한 바퀴에 허벅지 길이의 ${r.sway.hip.toFixed(1)}%만큼 들썩여요` });
+    if (r.sway && r.sway.sh > STD.shSway.ok) signs.push({ key: 'sh', text: `상체가 한 바퀴에 허벅지 길이의 ${r.sway.sh.toFixed(1)}%만큼 출렁여요` });
+    let key;
+    if (!Number.isFinite(ratio)) key = signs.length ? 'signsOnly' : 'unknown';
+    else if (ratio > FIT.long) key = signs.length ? 'long' : 'longOk';
+    else if (ratio > FIT.good[1]) key = signs.length ? 'bitLong' : 'bitLongOk';
+    else if (ratio < FIT.short) key = 'short';
+    else key = signs.length ? 'okSigns' : 'ok';
+    const TITLE = {
+      long: '크랭크가 다리에 비해 길어 보여요', longOk: '크랭크가 긴 편이지만 몸은 잘 따라가요',
+      bitLong: '크랭크가 조금 길고, 몸이 힘들어하는 신호가 있어요', bitLongOk: '크랭크가 조금 긴 편이에요',
+      short: '크랭크가 다리에 비해 짧은 편이에요', okSigns: '크랭크 길이는 맞는데, 몸이 힘들어하는 신호가 있어요',
+      ok: '크랭크 길이가 다리에 잘 맞아 보여요', signsOnly: '크랭크 길이는 못 쟀지만, 몸이 힘들어하는 신호가 있어요',
+      unknown: '크랭크 길이를 재지 못했어요'
+    };
+    // 다리에 맞는 크랭크 범위 (mm)
+    const suggest = Number.isFinite(legMm) ? [Math.round(legMm * 0.21 / 2.5) * 2.5, Math.round(legMm * FIT.good[1] / 100 / 2.5) * 2.5] : null;
+    return { key, title: TITLE[key], ratio, ratioV, ratioH, legMm, crankMm, heightCm, signs, suggest, fromBB: !!o.bb };
   }
 
   /** 대세 기준으로 항목마다 좋아요·보통이에요·고쳐 봐요, 그리고 100점 만점 점수 */
@@ -488,7 +527,7 @@
     return v;
   }
 
-  const api = { analyze, grade, STD, fitCircle, timingFit, speedAt, harmonic, clockHour, poseAngles, pickSide, facing, pedalPoint, crank, ang, TH, REF, J, TAU };
+  const api = { analyze, grade, STD, FIT, crankFit, fitCircle, timingFit, speedAt, harmonic, clockHour, poseAngles, pickSide, facing, pedalPoint, crank, ang, TH, REF, J, TAU };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DaeseForm = api;
 })(typeof window !== 'undefined' ? window : globalThis);
