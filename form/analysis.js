@@ -490,7 +490,7 @@
   function verdict(r) {
     const front = r.fwd < 0 ? 9 : 3;
     const v = { front, key: 'unknown', title: '', lines: [] };
-    if (!r.h) { v.title = '페달 구간은 판단하지 못했어요'; v.lines.push('자세 각도만 봐 주세요.'); return v; }
+    if (!r.h) { v.title = '360도 힘 지도는 그리지 못했어요'; v.lines.push('크랭크가 도는 모습이 충분히 안 잡혔어요. 옆에서 발과 페달이 잘 보이게, 6바퀴 넘게 슬로모션으로 찍어 주세요.'); return v; }
     const h2 = r.h[1], swing = r.swing;
     const lowRel = r.reliability.level === 'low';
     if (h2.snr < TH.snr) {
