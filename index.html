@@ -15,9 +15,9 @@
 html,body{height:100%;margin:0}
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{flex:none;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;background:var(--acc);color:#000}
-h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
-#bt{font-size:13px;font-weight:700;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 14px}
+h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+#bt{font-size:13px;font-weight:700;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 0;text-align:right}
+header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 14px;flex:none;white-space:nowrap}
 #warn{flex:none;display:flex;gap:10px;align-items:flex-start;background:#3a1500;color:#ffd9c7;border-bottom:2px solid var(--fire);padding:8px 12px;font-size:14px}
 #warn[hidden]{display:none}
 #warnText{flex:1}#warnText b{color:#fff}
@@ -39,6 +39,11 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 #src{position:absolute;top:8px;right:10px;font-size:13px;color:var(--dim)}
 #hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;color:var(--ink);background:rgba(0,0,0,.78);border-radius:8px;padding:3px 10px}
 #hint:empty{display:none}
+#demoBox{position:absolute;left:8px;right:8px;bottom:6px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.78);border-radius:10px;padding:4px 6px 4px 10px}
+#demoBox[hidden]{display:none}
+#demoLbl{font-size:13px;color:var(--cad);font-weight:700;white-space:nowrap;min-width:5.5em}
+#demoRpm{flex:1;min-width:0;height:32px}
+#demoBox button{min-height:32px;padding:0 10px;font-size:13px;flex:none}
 #stats{grid-area:stats;display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
 .st{container-type:size;background:var(--tile);border-radius:10px;padding:2px 10px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .st span{font-size:clamp(11px,min(24cqh,8cqw),15px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -57,7 +62,8 @@ button.link{background:none;border:0;padding:0;min-height:32px;color:var(--dim);
 :focus-visible{outline:3px solid var(--cad);outline-offset:2px}
 #sheet{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);display:flex;justify-content:flex-end}
 #sheet[hidden]{display:none}
-#sheetBody{width:min(440px,100%);height:100%;overflow-y:auto;background:#111;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
+#sheetBody{width:min(440px,100%);height:100%;overflow-y:auto;background:#111;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:block}
+#sheetBody>*+*{margin-top:14px}
 .box{background:#1a1a1a;border-radius:14px;padding:14px}
 h2{margin:0;font-size:17px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -74,14 +80,19 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 .grid2 input,.grid2 select{display:block;width:100%;margin-top:4px;min-height:44px;font:16px 'Noto Sans KR',sans-serif;background:#262626;color:var(--ink);border:1px solid #444;border-radius:10px;padding:0 10px}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px}
 .chk input{width:24px;height:24px;accent-color:var(--acc)}
+/* 좁은 화면 (폰 세로) */
+@media (max-width:480px){
+ header{gap:6px;padding-left:10px}h1{font-size:16px}#bt{font-size:12px}header button{padding:0 10px}
+ #recstate{display:none}
+}
 /* 세로로 넓은 화면 (아이패드·탭 세로) */
 @media (orientation:portrait) and (min-width:600px){
- #stats{grid-template-columns:repeat(5,minmax(0,1fr))}
- main{grid-template-rows:34fr 22fr 18fr 12fr auto}
+ main{grid-template-rows:32fr 22fr 24fr 10fr auto}
 }
 /* 가로 화면 (맥북, 패드·폰 가로) */
 @media (orientation:landscape){
  #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .st:last-child{grid-column:span 2}
  main{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.95fr);
   grid-template-rows:52fr 28fr 20fr auto;
   grid-template-areas:"cad pow stats" "stage stage stats" "stage stage graph" "stage stage rec"}
@@ -95,10 +106,10 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
  #graphBox,#recstate{display:none}
  #stats{gap:4px}
  .st{padding:1px 8px}
- .st span{font-size:clamp(10px,min(30cqh,9cqw),13px);line-height:1.2}
- .st b{font-size:clamp(14px,min(54cqh,15cqw),30px);line-height:1}
+ .st span{font-size:clamp(9px,min(28cqh,9cqw),13px);line-height:1.1}
+ .st b{font-size:clamp(13px,min(50cqh,15cqw),30px);line-height:1.15}
  #rec{padding:4px 6px 4px 12px;gap:6px}
- #clock{font-size:26px}#rec button{min-height:38px;padding:0 12px}
+ #clock{font-size:24px}#rec button{min-height:36px;padding:0 8px;font-size:13px}
  #hint{font-size:12px}
 }
 </style>
@@ -114,6 +125,11 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
   <div id="pace">멈춤</div>
   <div id="src"></div>
   <div id="hint"></div>
+  <div id="demoBox" hidden>
+   <label for="demoRpm" id="demoLbl">체험 60</label>
+   <input type="range" id="demoRpm" min="0" max="240" step="1">
+   <button id="demoOff">끄기</button>
+  </div>
  </section>
  <div id="stats"></div>
  <div id="graphBox">
@@ -152,10 +168,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
   <div class="box">
    <h2>체험</h2>
    <div class="chk"><input type="checkbox" id="demo"><label for="demo" style="margin:0">체험 모드 (센서 없이 움직여 보기)</label></div>
-   <div id="demoBox" hidden>
-    <label for="demoRpm" id="demoLbl">가상 케이던스</label>
-    <input type="range" id="demoRpm" min="0" max="240" step="1">
-   </div>
+   <p class="note">켜면 설정 창이 닫히고, 라이더 그림 아래에 케이던스를 바꾸는 막대가 나와요.</p>
   </div>
  </div>
 </div>
@@ -432,8 +445,7 @@ function show() {
     ['최대 케이던스', S.maxC > 0 ? Math.round(S.maxC) + ' rpm' : '--'],
     [S.gearSpeed ? '속도 (기어비)' : '속도', S.speed != null ? f1(S.speed) + ' km/h' : '--'],
     ['최고 속도', S.maxS > 0 ? f1(S.maxS) + ' km/h' : '--'],
-    ['거리', S.dist > 0 ? (S.dist / 1000).toFixed(2) + ' km' : '--'],
-    ['일한 양', S.kj > 0 ? f1(S.kj) + ' kJ' : '--']
+    ['거리', S.dist > 0 ? (S.dist / 1000).toFixed(2) + ' km' : '--']
   ];
   $('stats').innerHTML = items.map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('');
   const linked = [...sensors.values()].some(s => s.state === 'connected');
@@ -591,12 +603,13 @@ $('allBtn').addEventListener('click', () => pick(true));
 const wheel = $('wheel'), demo = $('demo'), demoRpm = $('demoRpm');
 function syncCfg() {
   $('wheelLbl').textContent = `바퀴 둘레 ${cfg.wheel.toLocaleString('ko-KR')}mm (타이어 크기에 맞춰 자동)`;
-  $('demoLbl').textContent = `가상 케이던스 ${cfg.demoRpm} rpm`;
+  $('demoLbl').textContent = `체험 ${cfg.demoRpm} rpm`;
   $('demoBox').hidden = !cfg.demo;
 }
 wheel.value = cfg.wheel; demo.checked = cfg.demo; demoRpm.value = cfg.demoRpm;
 wheel.addEventListener('input', () => { cfg.wheel = +wheel.value; store.set('wheel', cfg.wheel); syncCfg(); });
-demo.addEventListener('change', () => { cfg.demo = demo.checked; store.set('demo', cfg.demo); syncCfg(); });
+demo.addEventListener('change', () => { cfg.demo = demo.checked; store.set('demo', cfg.demo); syncCfg(); if (cfg.demo) $('sheet').hidden = true; });
+$('demoOff').addEventListener('click', () => { cfg.demo = false; demo.checked = false; store.set('demo', false); syncCfg(); });
 demoRpm.addEventListener('input', () => { cfg.demoRpm = +demoRpm.value; store.set('demoRpm', cfg.demoRpm); syncCfg(); });
 if (!TIRE[cfg.tire]) { cfg.tire = '20x1.75'; store.set('tire', cfg.tire); }
 $('tire').addEventListener('change', () => {
