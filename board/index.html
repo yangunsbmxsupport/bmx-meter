@@ -133,7 +133,7 @@ const META = {
   '미터': { label: '대세 미터', main: '평균 파워(W)', low: [] },
   '힐타임': { label: '대세 힐타임', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
-  '폼': { label: '대세 폼', main: '', low: [] }
+  '폼': { label: '대세 폼', main: '페달 고르기(%)', low: [] }
 };
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
 
