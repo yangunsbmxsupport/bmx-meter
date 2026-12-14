@@ -69,25 +69,25 @@
   };
   window.Daese = D;
 
-  // ---------- 화면 조각 (다크 테마, 노랑 포인트) ----------
+  // ---------- 화면 조각 (다크 테마, 분홍 포인트) ----------
   const css = `
 .ds-back{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 .ds-box{width:min(420px,100%);max-height:100%;overflow-y:auto;background:#141414;color:#f4f4f4;border-radius:16px;padding:18px;font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;box-shadow:0 10px 40px #000}
-.ds-box h2{margin:0 0 4px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#ffd400}
+.ds-box h2{margin:0 0 4px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#ff3d9a}
 .ds-box p{margin:6px 0;color:#a6a6a6;font-size:14px}
 .ds-box label{display:block;margin-top:14px;font-size:14px;color:#d0d0d0}
 .ds-box input{display:block;width:100%;margin-top:6px;min-height:46px;font:700 18px "Noto Sans KR",sans-serif;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 12px;text-transform:uppercase;box-sizing:border-box}
 .ds-box input.ds-code{text-transform:none}
 .ds-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ds-chips button,.ds-row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;cursor:pointer}
-.ds-chips button[aria-pressed=true]{background:#ffd400;color:#000;border-color:#ffd400}
+.ds-chips button[aria-pressed=true]{background:#ff3d9a;color:#000;border-color:#ff3d9a}
 .ds-row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
-.ds-row .ds-go{background:#ffd400;color:#000;border-color:#ffd400}
+.ds-row .ds-go{background:#ff3d9a;color:#000;border-color:#ff3d9a}
 .ds-row .ds-skip{margin-right:auto;background:none;border:0;color:#a6a6a6;text-decoration:underline;font-weight:400;font-size:14px;padding:0 4px}
 .ds-err{color:#ff8a5c!important;min-height:1.2em}
 .ds-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);background:#222;color:#fff;border:1px solid #444;border-radius:12px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 6px 24px #000}
-.ds-toast.ok{border-color:#ffd400}.ds-toast.bad{border-color:#ff520d}
-.ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ffd400;color:#000;cursor:pointer}
+.ds-toast.ok{border-color:#ff3d9a}.ds-toast.bad{border-color:#ff520d}
+.ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ff3d9a;color:#000;cursor:pointer}
 `;
   let styled = false;
   const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };

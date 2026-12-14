@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 미터 · BMX 파워·케이던스</title>
-<meta name="claude:search" content="대세 미터: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 노란 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
+<meta name="claude:search" content="대세 미터: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 분홍 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ffd400;--cad:#40d9ff;--fire:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--cad:#40d9ff;--fire:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;min-height:0}
 html,body{height:100%;margin:0}
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -186,7 +186,7 @@ header{padding-left:8px}
 const $ = id => document.getElementById(id);
 const now = () => performance.now() / 1000;
 const FIRE = 200;
-const ACC = '#ffd400', CAD = '#40d9ff';
+const ACC = '#ff3d9a', CAD = '#40d9ff';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('bmxpc_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },

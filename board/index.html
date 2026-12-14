@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 보드 · 팀 기록판</title>
-<meta name="claude:search" content="대세 보드: 대전BMX유소년팀 팀 기록판 웹페이지예요. 대세 미터 같은 훈련 도구가 라이더 이니셜로 구글 시트(대세 기록장)에 저장한 기록을 불러와, 훈련한 날짜별로 묶어 선수별 최고 기록 순위와 처음보다 늘어난 만큼 순위 막대그래프, 한 선수의 훈련일별 꺾은선 그래프, 지난번·처음 대비 증가값과 평균 통계, 훈련일별 표로 보여 줘요. 검은 화면에 노란색 포인트예요.">
+<meta name="claude:search" content="대세 보드: 대전BMX유소년팀 팀 기록판 웹페이지예요. 대세 미터 같은 훈련 도구가 라이더 이니셜로 구글 시트(대세 기록장)에 저장한 기록을 불러와, 훈련한 날짜별로 묶어 선수별 최고 기록 순위와 처음보다 늘어난 만큼 순위 막대그래프, 한 선수의 훈련일별 꺾은선 그래프, 지난번·처음 대비 증가값과 평균 통계, 훈련일별 표로 보여 줘요. 검은 화면에 분홍색 포인트예요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#000;--tile:#161616;--line:#2a2a2a;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ffd400;--me:#40d9ff;--bad:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--line:#2a2a2a;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--bad:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
 body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -29,7 +29,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 #msg[hidden],#demoNote[hidden]{display:none}
 #msg p{margin:6px 0}
 #msg .bad{color:#ffb08a}
-#demoNote{background:#2b2200;color:#ffe680;border:1px solid #5a4c00;border-radius:12px;padding:8px 12px;font-size:14px}
+#demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
 .tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
 .tabs button{flex:none;font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
@@ -126,7 +126,7 @@ header{padding-left:8px}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D = window.Daese;
-const ACC = '#ffd400', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
+const ACC = '#ff3d9a', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
 
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
