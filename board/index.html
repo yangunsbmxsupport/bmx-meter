@@ -178,7 +178,6 @@ async function load() {
   if (!D.code()) {
     message('<p><b>팀 코드를 넣으면 팀 기록이 보여요.</b></p><p><button class="go" id="codeBtn">팀 코드 넣기</button></p>');
     $('codeBtn').onclick = async () => { await D.pick({ title: '팀 코드와 내 이니셜', skipLabel: '이니셜은 나중에' }); load(); };
-    if (races.rows.length) useApps([]);
     return;
   }
   $('reload').disabled = true; $('reload').textContent = '불러오는 중';
@@ -191,7 +190,6 @@ async function load() {
     if (e.kind === 'code') { D.setCode(''); return load(); }
     message(`<p class="bad"><b>${esc(e.message)}</b></p><p><button id="retry">다시 불러오기</button></p>`);
     $('retry').onclick = load;
-    if (races.rows.length && !V.apps.length) useApps([]);
   }
   $('reload').disabled = false; $('reload').textContent = '새로고침';
 }
