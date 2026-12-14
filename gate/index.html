@@ -168,7 +168,8 @@ header{padding-left:8px}
    <label class="tog"><input type="radio" name="signal" value="play"> 이 기기가 신호를 내요 (말소리 → 무작위 기다림 → 삐 삐 삐 삐—)</label>
    <label class="tog"><input type="radio" name="signal" value="listen"> 진짜 게이트 소리를 마이크로 들어요</label>
    <div id="playBox">
-    <label>말소리 <select id="voice"><option value="en">Riders ready. Watch the gate.</option><option value="ko">라이더 준비. 게이트를 보세요.</option><option value="off">말소리 없이</option></select></label>
+    <label>말소리 <select id="voice"><option value="en">Riders ready. Watch the gate.</option><option value="ko">라이더 준비. 게이트를 보세요.</option><option value="go">준비, 출발 (삐 없이 목소리로 출발)</option><option value="off">말소리 없이</option></select></label>
+    <p class="note" id="goNote" hidden><b>준비, 출발</b>은 "준비" 뒤 무작위로 기다렸다가 "출발"이라고 말하고, "출발"을 말하기 시작한 때부터 재요. 집 앞처럼 아무 데서나 하기 좋지만, 휴대폰마다 말소리가 늦게 나오는 정도가 달라서 삐 소리보다 0.05초쯤 덜 정확해요. 정확한 기록은 삐 소리로 재요.</p>
     <label>무작위로 기다리는 시간 <small>말소리 끝나고 첫 삐까지 (규정 0.1~2.7초)</small></label>
     <div class="row"><input type="number" id="rMin" min="0" max="5" step="0.1" inputmode="decimal"> ~ <input type="number" id="rMax" min="0.1" max="8" step="0.1" inputmode="decimal"> 초</div>
     <label>소리 크기 <small id="volLbl"></small><input type="range" id="vol" min="0.1" max="1" step="0.05"></label>
@@ -354,7 +355,20 @@ function speak(text, lang) {
     try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
   });
 }
-const VOICE = { en: ['Riders ready. Watch the gate.', 'en-US'], ko: ['라이더 준비. 게이트를 보세요.', 'ko-KR'], off: ['', ''] };
+const VOICE = { en: ['Riders ready. Watch the gate.', 'en-US'], ko: ['라이더 준비. 게이트를 보세요.', 'ko-KR'], go: ['준비', 'ko-KR'], off: ['', ''] };
+/** "출발"을 말하기 시작한 때(performance.now 시각)를 알려 줘요. 시작 알림이 안 오는 폰은 말하라고 한 때로 봐요 */
+function speakGo(onStart) {
+  const t0 = performance.now(); let sent = false;
+  const go = t => { if (sent) return; sent = true; onStart(t); };
+  if (!('speechSynthesis' in window)) { tone(S.hz, ctx.currentTime + 0.05, SHORT * 3); go(t0 + 50); return; }
+  const u = new SpeechSynthesisUtterance('출발');
+  u.lang = 'ko-KR'; u.rate = 1.1; u.volume = 1;
+  const v = speechSynthesis.getVoices().find(x => (x.lang || '').replace('_', '-').toLowerCase().startsWith('ko'));
+  if (v) u.voice = v;
+  u.onstart = e => go(performance.now());
+  setTimeout(() => go(t0 + 150), 700);
+  try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { go(t0); }
+}
 
 // ---------- 카메라 ----------
 const video = $('cam'), ov = $('ov'), ovc = ov.getContext('2d');
@@ -559,6 +573,22 @@ async function runSeq() {
   if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
   const lo = Math.min(S.rMin, S.rMax), hi = Math.max(S.rMin, S.rMax);
   const wait = lo + Math.random() * (hi - lo);
+  if (S.voice === 'go') {
+    // 준비 → 무작위 기다림 → "출발" (삐 없이 목소리로)
+    $('state').textContent = '준비…';
+    lights(2);
+    G.voiceGo = true;
+    setTimeout(() => {
+      if (gen !== seqGen) return;
+      speakGo(t => {
+        if (gen !== seqGen || !G) return;
+        G.green = t; G.firm = true; G.how = '목소리';
+        lights(4);
+        firmGreen();
+      });
+    }, wait * 1000);
+    return;
+  }
   $('state').textContent = 'Watch the gate…';
   // 첫 삐까지 무작위로 기다려요. 소리는 오디오 시계에 미리 예약해서 화면이 바빠도 밀리지 않아요
   const T0 = ctx.currentTime + 0.15 + wait, Tg = T0 + 3 * GAPS;
@@ -571,7 +601,7 @@ async function runSeq() {
 function onTick() {
   if (!G) return;
   const now = performance.now();
-  if (mode === 'seq' && G.green != null) {
+  if (mode === 'seq' && G.green != null && !G.voiceGo) {
     // 신호 전까지 시각을 계속 다듬어요 (소리 장치가 알려 주는 값이 점점 정확해져요)
     if (now < G.green - 30) { const oi = outInfo(); G.green = ctxToOut(G.Tg, oi); G.how = oi.how; }
     else { G.firm = true; firmGreen(); }
@@ -774,7 +804,7 @@ function addRun(o) {
 }
 function measureText(o) {
   const p = precision(), parts = [];
-  parts.push(usePlay() ? (S.voice === 'off' ? '기기 신호' : '기기 신호·말소리') : (S.dist > 0 ? `게이트 소리 ${S.dist}m 보정` : '게이트 소리'));
+  parts.push(usePlay() ? (S.voice === 'off' ? '기기 신호' : S.voice === 'go' ? '준비, 출발 목소리' : '기기 신호·말소리') : (S.dist > 0 ? `게이트 소리 ${S.dist}m 보정` : '게이트 소리'));
   if (o && o.tap) parts.push('손가락');
   else {
     parts.push(`카메라 ${fps}fps ±${p == null ? '?' : p.toFixed(2)}초`);
@@ -849,7 +879,8 @@ function startHow() {
     s.push('출발대 옆에 폰이나 패드를 <b>세워서 고정</b>해요. 손에 들면 흔들려서 안 돼요.');
     s.push('화면에서 <b>앞바퀴</b>(또는 라이더 몸)가 들어가게 분홍 <b>네모 칸</b>을 끌어서 그려요.');
   } else s.push('화면 아래 파란 칸에 손가락을 올려 두고 기다려요.');
-  if (usePlay()) s.push('<b>출발 신호</b>를 누르면 <b>Riders ready, Watch the gate</b> 뒤 무작위로 기다렸다가 <b>삐 삐 삐 삐—</b>가 나와요. 마지막 긴 삐(게이트가 떨어지는 신호)부터 반응 시간을 재요.');
+  if (usePlay() && S.voice === 'go') s.push('<b>출발 신호</b>를 누르면 <b>"준비"</b> 뒤 무작위로 기다렸다가 <b>"출발"</b>이라고 말해요. "출발"을 말하기 시작한 때부터 반응 시간을 재요.');
+  else if (usePlay()) s.push('<b>출발 신호</b>를 누르면 <b>Riders ready, Watch the gate</b> 뒤 무작위로 기다렸다가 <b>삐 삐 삐 삐—</b>가 나와요. 마지막 긴 삐(게이트가 떨어지는 신호)부터 반응 시간을 재요.');
   else s.push('<b>준비</b>를 누르면 진짜 게이트의 출발 신호를 마이크로 듣고, 마지막 긴 삐부터 반응 시간을 재요.');
   if (useCam()) s.push('처음 한 번 <b>설정 › 맞추기</b>를 해 두면 더 정확해요.');
   $('startHow').innerHTML = s.map(x => `<li>${x}</li>`).join('');
@@ -922,7 +953,7 @@ function fillSet() {
   document.querySelectorAll('input[name=signal]').forEach(r => { r.checked = r.value === S.signal; });
   document.querySelectorAll('input[name=react]').forEach(r => { r.checked = r.value === S.react; });
   $('playBox').hidden = !usePlay(); $('listenBox').hidden = usePlay(); $('camSet').hidden = !useCam();
-  $('voice').value = S.voice; $('rMin').value = S.rMin; $('rMax').value = S.rMax;
+  $('voice').value = S.voice; goNote(); $('rMin').value = S.rMin; $('rMax').value = S.rMax;
   $('vol').value = S.vol; $('volLbl').textContent = Math.round(S.vol * 100) + '%';
   $('autoNext').checked = S.autoNext; $('gap').value = S.gap; $('gapLbl').textContent = `${S.gap}초`;
   $('hz').value = S.hz; $('thr').value = S.thrDb; $('thrLbl').textContent = `${S.thrDb} dB`;
@@ -945,7 +976,8 @@ function changeKind(k, v) {
 }
 document.querySelectorAll('input[name=signal]').forEach(r => r.addEventListener('change', () => changeKind('signal', r.value)));
 document.querySelectorAll('input[name=react]').forEach(r => r.addEventListener('change', () => changeKind('react', r.value)));
-$('voice').addEventListener('change', () => { S.voice = $('voice').value; saveS(); });
+$('voice').addEventListener('change', () => { S.voice = $('voice').value; saveS(); goNote(); });
+function goNote() { $('goNote').hidden = $('voice').value !== 'go'; }
 $('rMin').addEventListener('change', () => { const v = num('rMin', 0, 5); if (v != null) { S.rMin = v; saveS(); } fillSet(); });
 $('rMax').addEventListener('change', () => { const v = num('rMax', 0.1, 8); if (v != null) { S.rMax = v; saveS(); } fillSet(); });
 $('vol').addEventListener('input', () => { S.vol = +$('vol').value; saveS(); if (master) master.gain.value = S.vol; fillSet(); });

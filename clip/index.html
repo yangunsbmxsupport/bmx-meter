@@ -463,12 +463,17 @@ async function findSignal(f) {
   const info = `소리 ${buf.duration.toFixed(1)}초 · ${buf.numberOfChannels}채널 · 가장 큰 소리 ${(20 * Math.log10(peak || 1e-9)).toFixed(0)}dB · 삐 같은 소리 ${segs.length}개${top ? ` (${top})` : ''} · 분석 버전 19`;
   if (peak < 1e-4) return { kind: 'none', why: '영상에 소리가 들어 있지 않아요', info };
   // 게이트 분석: 규정 신호가 없으면 목소리("준비, 출발") 같은 다른 소리 덩어리를 써요
-  const events = HILL ? [] : A.soundEvents(x, sr, Math.max(0, V.a / k - 0.2), Math.min(buf.duration, V.b / k), af).map(e => ({ t: e.t * k, t1: e.t1 * k, db: e.db }));
-  if (!sc.tone.length) return { kind: 'none', why: '소리가 너무 짧아요', info, events };
+  const events = A.soundEvents(x, sr, Math.max(0, V.a / k - 0.2), Math.min(buf.duration, V.b / k), af).map(e => ({ t: e.t * k, t1: e.t1 * k, db: e.db }));
+  // 힐타임: 삐도 쾅도 없으면 "준비"(첫 소리) 다음 소리("출발")를 출발로 써요
+  const hv = HILL && events.length >= 2 && events[1].t - events[0].t < 6 * f
+    ? { kind: 'voice', t: events[1].t, info, why: '"준비" 다음 "출발" 소리를 출발로 봤어요' } : null;
+  if (!sc.tone.length) return hv || { kind: 'none', why: '소리가 너무 짧아요', info, events };
   const st = A.startTone(segs, af);
   if (st) return { kind: 'beep', t: A.refineTone(x, sr, st.t, st.f, af) * k, shorts: st.shorts, info };
+  if (hv && HT.start === 'voice') return hv; // 대세 힐타임을 "준비, 출발"로 맞춰 두었으면 그걸 먼저 봐요
   const sl = HILL ? A.slam(sc) : null; // 게이트 분석은 게이트 없이도 되게 삐 소리로만 재요
   if (sl) return { kind: 'slam', t: sl.t * k - GATE_FALL * f, info };
+  if (hv) return hv;
   return { kind: 'none', why: '소리는 있는데 출발 신호(긴 삐)를 찾지 못했어요', info, events };
 }
 /** 소리로 찾은 신호에서 출발 시각 정하기 (힐타임은 소리가 늦게 온 만큼 앞당겨요) */
