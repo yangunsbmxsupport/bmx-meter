@@ -12,6 +12,7 @@
 <style>
 :root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ffd400;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif}
 body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 14px;background:var(--acc);color:#000}
@@ -100,13 +101,13 @@ input[type=number]{width:7em;min-height:42px;font:700 18px "Noto Sans KR",sans-s
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="ov"></canvas>
   <div id="camTip"></div>
-  <div id="mic" title="마이크 소리 크기. 노란 눈금을 넘는 쾅 소리에 시작해요"><div id="micFill"></div><div id="micThr"></div></div>
+  <div id="mic" title="출발 소리 크기. 노란 눈금이 기준이에요"><div id="micFill"></div><div id="micThr"></div></div>
   <div id="start">
    <ol>
     <li>언덕 아래 <b>결승선 옆</b>에 폰이나 패드를 세워요. 라이더가 화면을 가로질러 지나가게요.</li>
     <li>화면을 눌러 <b>노란 선</b>을 결승선에 맞춰요.</li>
     <li><b>설정</b>에서 게이트까지 거리를 넣어요. 소리가 늦게 오는 만큼 빼 줘요.</li>
-    <li><b>준비</b>를 누르면 게이트가 떨어지는 쾅 소리에 시계가 시작되고, 선을 지나면 멈춰요.</li>
+    <li><b>준비</b>를 누르면 출발 신호 <b>삐 삐 삐 삐—</b>의 마지막 긴 삐에 시계가 시작되고, 선을 지나면 멈춰요. 게이트 쾅 소리로 시작하게 바꿀 수도 있어요.</li>
    </ol>
    <button class="go" id="startBtn">카메라·마이크 켜기</button>
    <p id="startErr"></p>
@@ -141,12 +142,19 @@ input[type=number]{width:7em;min-height:42px;font:700 18px "Noto Sans KR",sans-s
   <div class="sheetTop"><h2 id="sheetT">설정</h2><button id="closeSet">닫기</button></div>
 
   <div class="box">
-   <h2>게이트 소리</h2>
+   <h2>출발 소리</h2>
+   <label class="tog"><input type="radio" name="startKind" id="kBeep" value="beep"> 삐 소리: 삐 삐 삐 다음 <b>긴 삐</b>가 시작될 때 (게이트 없어도 돼요)</label>
+   <label class="tog"><input type="radio" name="startKind" id="kSlam" value="slam"> 게이트 쾅 소리: 게이트가 땅에 닿을 때, 넘어지는 0.31초를 앞당겨요</label>
+   <div id="beepBox">
+    <label>삐 소리 높이 <input type="number" id="hz" min="300" max="3000" step="1" inputmode="numeric"> Hz <small>규정은 632</small></label>
+    <div class="row" style="margin-top:8px"><button id="learnBtn">삐 소리 듣고 높이 찾기</button></div>
+    <p class="note" id="learnNote">스피커가 규정과 다른 소리를 내면, 이 버튼을 누르고 출발 신호를 한 번 틀어 주세요.</p>
+   </div>
    <label>게이트에서 이 기기까지 거리 <input type="number" id="dist" min="0" max="200" step="1" inputmode="decimal"> m</label>
    <p class="note" id="distNote"></p>
    <label>소리 기준 <small id="thrLbl"></small><input type="range" id="thr" min="-60" max="-6" step="1"></label>
-   <p class="note">화면 아래 파란 막대가 지금 소리예요. 게이트 소리가 노란 눈금을 확실히 넘고, 평소 소리는 안 넘게 맞춰요.</p>
-   <label class="tog"><input type="checkbox" id="hp"> 쾅 소리만 듣기 (삐 소리·웅웅 소리 무시)</label>
+   <p class="note" id="thrNote"></p>
+   <label class="tog" id="hpRow"><input type="checkbox" id="hp"> 쾅 소리만 듣기 (삐 소리·웅웅 소리 무시)</label>
    <label class="tog"><input type="checkbox" id="autoArm"> 기록 뒤 3초 있다가 저절로 다시 준비</label>
   </div>
 
@@ -179,22 +187,25 @@ input[type=number]{width:7em;min-height:42px;font:700 18px "Noto Sans KR",sans-s
 <script>
 'use strict';
 const APP = '힐타임', FIELD = '힐 타임(초)', SOUND = 340; // 소리 빠르기 m/s
+const GATE_FALL = 0.31;  // 게이트가 떨어지기 시작해서 땅에 닿기까지 (규정 0.289~0.331초)
 const $ = id => document.getElementById(id);
 const DS = window.Daese;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 설정 (이 기기에만 저장) ----------
 const K_SET = 'daese_ht', K_CAL = 'daese_ht_cal', K_RUNS = 'daese_ht_runs';
-const DEF = { dist: 0, thrDb: -28, hp: true, autoArm: true, sens: 10, minRun: 1.5, vertical: true, pos: 0.5, front: false };
+const DEF = { start: 'beep', beepHz: 632, beepThr: -45, dist: 0, thrDb: -28, hp: true, autoArm: true, sens: 10, minRun: 1.5, vertical: true, pos: 0.5, front: false };
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || 'null') || {}); } catch (e) { return Object.assign({}, d); } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const S = load(K_SET, DEF);
 let CAL = load(K_CAL, { ms: null, n: 0, at: '' });
 const saveS = () => store(K_SET, S);
 const passThr = s => 40 * Math.pow(3 / 40, (s - 1) / 19);
+const curThr = () => S.start === 'slam' ? S.thrDb : S.beepThr;
+const micCfg = () => ({ mode: S.start, hz: S.beepHz, thrDb: curThr(), jumpDb: 12, hp: S.hp });
 
 // ---------- 오디오: 게이트 소리 ----------
-let ctx = null, node = null, fallbackDet = null;
+let ctx = null, node = null, fallbackDet = null, analyser = null;
 const clockWin = [];   // 오디오 시계 → 화면 시계 (performance.now) 맞추기
 let clockK = null;
 function sampleClock() {
@@ -228,6 +239,7 @@ async function startAudio(stream) {
     node = new AudioWorkletNode(ctx, 'gate-onset', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
     node.port.onmessage = e => onMic(e.data);
     src.connect(node); node.connect(mute);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 8192; src.connect(analyser);
   } catch (e) {
     // 오디오 워클릿이 없으면 화면 스레드에서 들어요 (조금 덜 정확)
     node = null;
@@ -241,8 +253,9 @@ async function startAudio(stream) {
       if (++n % 2 === 0) onMic(Object.assign({ type: 'lvl' }, fallbackDet.levels()));
     };
     src.connect(sp); sp.connect(mute);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 8192; src.connect(analyser);
   }
-  micSet({ thrDb: S.thrDb, jumpDb: 12, hp: S.hp, arm: false });
+  micSet(Object.assign(micCfg(), { arm: false }));
 }
 function beep(f, ms, when) {
   if (!ctx) return;
@@ -397,8 +410,8 @@ function draw() {
   // 마이크 막대
   const pct = v => Math.max(0, Math.min(100, (v + 70) / 70 * 100));
   $('micFill').style.width = pct(micDb) + '%';
-  $('micFill').style.background = micDb >= S.thrDb ? '#ffd400' : '#40d9ff';
-  $('micThr').style.left = pct(S.thrDb) + '%';
+  $('micFill').style.background = micDb >= curThr() ? '#ffd400' : '#40d9ff';
+  $('micThr').style.left = pct(curThr()) + '%';
   micDb -= 0.6;
 }
 ov.addEventListener('pointerdown', e => {
@@ -418,7 +431,7 @@ ov.addEventListener('pointerdown', e => {
 
 // ---------- 측정 흐름 ----------
 // off → idle → armed(소리 기다림) → run(시계 감) → done → (3초 뒤) armed …
-let mode = 'off', startPerf = 0, startManual = false, rearmTimer = 0, calOn = false, calSounds = [], calCams = [], calPairs = [];
+let mode = 'off', startPerf = 0, startManual = false, startKind = 'beep', rearmTimer = 0, calOn = false, calSounds = [], calCams = [], calPairs = [];
 function setMode(m, sub) {
   mode = m;
   clearTimeout(rearmTimer);
@@ -449,10 +462,13 @@ $('handBtn').addEventListener('pointerdown', e => {
 function onSound(p) {
   if (calOn) { calSounds.push(p); matchCal(); return; }
   if (mode !== 'armed') return;
-  startManual = false;
-  const lag = S.dist / SOUND * 1000;
-  startPerf = p - lag;
-  $('clockSub').textContent = S.dist > 0 ? `소리가 늦게 온 ${(lag / 1000).toFixed(2)}초 보정했어요` : '게이트까지 거리를 넣으면 더 정확해요';
+  startManual = false; startKind = S.start;
+  const lag = S.dist / SOUND * 1000, fall = S.start === 'slam' ? GATE_FALL * 1000 : 0;
+  startPerf = p - lag - fall;
+  const notes = [];
+  if (fall) notes.push('게이트가 넘어지는 0.31초');
+  if (S.dist > 0) notes.push(`소리가 늦게 온 ${(lag / 1000).toFixed(2)}초`);
+  $('clockSub').textContent = notes.length ? notes.join('와 ') + '를 앞당겼어요' : '게이트까지 거리를 넣으면 더 정확해요';
   resetDetect(); setMode('run'); beep(1200, 120);
 }
 function onCross(t) {
@@ -472,6 +488,7 @@ function onCross(t) {
 }
 function tick() {
   sampleClock();
+  if (learn) learnStep();
   if (mode === 'run') {
     const s = (performance.now() - startPerf) / 1000;
     $('clock').textContent = s.toFixed(2);
@@ -479,6 +496,27 @@ function tick() {
   }
   draw();
   requestAnimationFrame(tick);
+}
+
+// ---------- 삐 소리 높이 찾기 ----------
+let learn = null;
+function learnStep() {
+  const L = learn, now = performance.now(), b = L.buf, sr = ctx.sampleRate, bin = sr / analyser.fftSize;
+  analyser.getFloatFrequencyData(b);
+  const lo = Math.floor(300 / bin), hi = Math.ceil(3000 / bin);
+  let k = lo; for (let i = lo; i <= hi; i++) if (b[i] > b[k]) k = i;
+  const band = Array.from(b.subarray(lo, hi)).sort((x, y) => x - y), med = band[band.length >> 1];
+  if (b[k] > -70 && b[k] - med > 35) {   // 뾰족하게 튀는 높이 = 삐 소리
+    const a = b[k - 1], c = b[k + 1], d = (a - c) / (2 * (a - 2 * b[k] + c) || 1);
+    L.f.push((k + Math.max(-0.5, Math.min(0.5, d))) * bin);
+  }
+  const done = L.f.length >= 40, out = now > L.until;
+  if (!done && !out) { $('learnNote').textContent = `듣는 중… (${Math.ceil((L.until - now) / 1000)}초)${L.f.length ? ' 삐 소리 잡는 중' : ''}`; return; }
+  learn = null; $('learnBtn').textContent = '삐 소리 듣고 높이 찾기';
+  if (L.f.length < 8) { $('learnNote').textContent = '삐 소리를 찾지 못했어요. 스피커 가까이에서 다시 해 주세요.'; return; }
+  const f = L.f.sort((x, y) => x - y), hz = Math.round(f[f.length >> 1]);
+  S.beepHz = hz; saveS(); micSet({ hz }); fillSet();
+  $('learnNote').textContent = `삐 소리 높이 ${hz}Hz로 맞췄어요.`;
 }
 
 // ---------- 맞추기 ----------
@@ -501,11 +539,12 @@ function matchCal() {
     showPrec();
   }
 }
-function stopCal() { calOn = false; $('calBtn').textContent = '맞추기 시작'; setMode(mode === 'off' ? 'off' : 'idle'); }
+function stopCal() { calOn = false; micSet(micCfg()); $('calBtn').textContent = '맞추기 시작'; setMode(mode === 'off' ? 'off' : 'idle'); }
 $('calBtn').addEventListener('click', () => {
   if (!camStream) { $('calNote').textContent = '먼저 카메라·마이크를 켜 주세요.'; return; }
   if (calOn) { stopCal(); $('calNote').textContent = '그만했어요.'; return; }
   calOn = true; calSounds = []; calCams = []; calPairs = []; lastPass = -1e9;
+  micSet({ mode: 'slam', thrDb: S.thrDb, hp: S.hp });   // 탁 소리는 쾅 소리처럼 들어요
   $('calBtn').textContent = '그만';
   $('calList').textContent = '';
   $('calNote').textContent = '탁! 5번 쳐 주세요. 잡힐 때마다 숫자가 하나씩 생겨요.';
@@ -557,7 +596,7 @@ function addRun(t) {
 }
 function measureText() {
   const p = precision();
-  const parts = [startManual ? '손 출발' : '소리 출발', `${fps}fps ±${p == null ? '?' : p.toFixed(2)}초`];
+  const parts = [startManual ? '손 출발' : startKind === 'slam' ? '쾅 출발' : '삐 출발', `${fps}fps ±${p == null ? '?' : p.toFixed(2)}초`];
   if (!startManual) parts.push(S.dist > 0 ? `거리 ${S.dist}m 보정` : '거리 보정 없음');
   if (!startManual && CAL.ms != null) parts.push('맞춤');
   return parts.join(' · ');
@@ -671,7 +710,13 @@ document.addEventListener('visibilitychange', () => {
 function fillSet() {
   $('dist').value = S.dist || '';
   $('distNote').textContent = S.dist > 0 ? `소리가 ${(S.dist / SOUND).toFixed(3)}초 늦게 와서 그만큼 앞당겨요.` : '0이면 보정하지 않아요. 30m면 0.09초나 차이 나요.';
-  $('thr').value = S.thrDb; $('thrLbl').textContent = `${S.thrDb} dB`;
+  $('kBeep').checked = S.start !== 'slam'; $('kSlam').checked = S.start === 'slam';
+  $('beepBox').hidden = S.start === 'slam'; $('hpRow').hidden = S.start !== 'slam';
+  $('hz').value = S.beepHz;
+  $('thr').value = curThr(); $('thrLbl').textContent = `${curThr()} dB`;
+  $('thrNote').textContent = S.start === 'slam'
+    ? '화면 아래 막대가 지금 소리예요. 게이트 쾅 소리가 노란 눈금을 확실히 넘고, 평소 소리는 안 넘게 맞춰요.'
+    : '화면 아래 막대는 삐 소리 높이의 소리만 보여 줘요. 출발 신호가 노란 눈금을 넘으면 돼요. 말소리나 다른 높이의 삐는 무시해요.';
   $('hp').checked = S.hp; $('autoArm').checked = S.autoArm;
   $('sens').value = S.sens; $('sensLbl').textContent = S.sens;
   $('minRun').value = S.minRun; $('minLbl').textContent = `${S.minRun}초`;
@@ -683,7 +728,16 @@ $('closeSet').addEventListener('click', () => { $('sheet').hidden = true; if (mo
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('closeSet').click(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) $('closeSet').click(); });
 $('dist').addEventListener('input', () => { const v = parseFloat($('dist').value); S.dist = isFinite(v) && v > 0 ? Math.min(200, v) : 0; saveS(); fillSet(); });
-$('thr').addEventListener('input', () => { S.thrDb = +$('thr').value; saveS(); micSet({ thrDb: S.thrDb }); fillSet(); });
+$('thr').addEventListener('input', () => { if (S.start === 'slam') S.thrDb = +$('thr').value; else S.beepThr = +$('thr').value; saveS(); micSet({ thrDb: curThr() }); fillSet(); });
+document.querySelectorAll('input[name=startKind]').forEach(r => r.addEventListener('change', () => { S.start = r.value; saveS(); micSet(micCfg()); fillSet(); }));
+$('hz').addEventListener('change', () => { const v = Math.round(+$('hz').value); if (v >= 300 && v <= 3000) { S.beepHz = v; saveS(); micSet({ hz: v }); } fillSet(); });
+$('learnBtn').addEventListener('click', () => {
+  if (!analyser) { $('learnNote').textContent = '먼저 카메라·마이크를 켜 주세요.'; return; }
+  if (learn) { learn = null; $('learnBtn').textContent = '삐 소리 듣고 높이 찾기'; $('learnNote').textContent = '그만했어요.'; return; }
+  learn = { until: performance.now() + 15000, f: [], buf: new Float32Array(analyser.frequencyBinCount) };
+  $('learnBtn').textContent = '그만';
+  $('learnNote').textContent = '듣는 중… 출발 신호를 틀어 주세요 (15초)';
+});
 $('hp').addEventListener('change', () => { S.hp = $('hp').checked; saveS(); micSet({ hp: S.hp }); });
 $('autoArm').addEventListener('change', () => { S.autoArm = $('autoArm').checked; saveS(); });
 $('sens').addEventListener('input', () => { S.sens = +$('sens').value; saveS(); fillSet(); });
