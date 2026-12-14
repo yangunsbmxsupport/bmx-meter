@@ -81,7 +81,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 .chips button.small{font:700 14px "Noto Sans KR",sans-serif}
 .chips p{margin:0;color:var(--dim);font-size:14px}
 #saveNote{font-size:15px;margin:4px 0 0;color:var(--dim);text-align:center;font-weight:700}
-#saveNote.ok{color:var(--ok)}#saveNote.err{color:var(--bad)}
+#saveNote.ok{color:var(--ok)}#boardGo{text-align:center;margin:2px 0 0;font-weight:700}#saveNote.err{color:var(--bad)}
 .steps{margin:0 0 8px;padding:0;list-style:none;display:grid;gap:4px;font-size:16px}
 .steps li{display:flex;gap:8px;align-items:center;color:var(--dim)}
 .steps li i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#2a2a2a;color:var(--ink);font-weight:700;font-size:14px}
@@ -163,6 +163,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
    <h2 id="resName">결과 <span id="resPrec"></span></h2>
    <div id="bigT">–</div>
    <p id="saveNote"></p>
+   <p id="boardGo" hidden><a href="../board/">보드에서 보기 ›</a></p>
    <div class="thumbs">
     <figure><canvas id="thS" width="240" height="135"></canvas><figcaption id="capS"></figcaption></figure>
     <figure><canvas id="thE" width="240" height="135"></canvas><figcaption id="capE"></figcaption></figure>
@@ -442,21 +443,26 @@ async function findSignal(f) {
     const data = await V.file.arrayBuffer();
     buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); });
     if (ac.close) ac.close();
-  } catch (e) { return { kind: 'none', why: '영상에 소리가 없거나 소리를 읽지 못했어요' }; }
+  } catch (e) { return { kind: 'none', why: '이 기기에서 영상 소리를 읽지 못했어요', info: `소리 읽기 실패: ${(e && (e.name || e.message)) || '알 수 없음'}` }; }
   const sr = buf.sampleRate, ch0 = buf.getChannelData(0);
   let x = ch0;
   if (buf.numberOfChannels > 1) { const c1 = buf.getChannelData(1); x = new Float32Array(ch0.length); for (let i = 0; i < x.length; i++) x[i] = (ch0[i] + c1[i]) / 2; }
+  let peak = 0; for (let i = 0; i < x.length; i += 7) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
   // 보통은 소리도 영상처럼 느리게 저장돼요. 소리만 실제 길이면(영상보다 배율만큼 짧으면) 시간을 늘려 맞춰요
   const ratio = V.dur / (buf.duration || V.dur), k = Math.abs(ratio - 1) < 0.15 ? 1 : ratio;
   const af = Math.max(1, f / k); // 소리 1초가 실제 몇 초인지의 반대
   const n = Math.min(8192, 1024 * Math.pow(2, Math.round(Math.log2(af))));
   const sc = A.scan(x, sr, Math.max(0, (V.a - 0.5 * f) / k), Math.min(buf.duration, V.b / k), { n, hop: n / 4 });
-  if (!sc.tone.length) return { kind: 'none', why: '소리가 너무 짧아요' };
-  const st = A.startTone(A.toneSegments(sc), af);
-  if (st) return { kind: 'beep', t: A.refineTone(x, sr, st.t, st.f, af) * k, shorts: st.shorts };
+  const segs = sc.tone.length ? A.toneSegments(sc) : [];
+  const top = segs.slice().sort((a, b) => b.dur - a.dur).slice(0, 3).map(s => `${Math.round(s.f)}Hz ${(s.dur / af).toFixed(2)}초`).join(', ');
+  const info = `소리 ${buf.duration.toFixed(1)}초 · ${buf.numberOfChannels}채널 · 가장 큰 소리 ${(20 * Math.log10(peak || 1e-9)).toFixed(0)}dB · 삐 같은 소리 ${segs.length}개${top ? ` (${top})` : ''}`;
+  if (peak < 1e-4) return { kind: 'none', why: '영상에 소리가 들어 있지 않아요', info };
+  if (!sc.tone.length) return { kind: 'none', why: '소리가 너무 짧아요', info };
+  const st = A.startTone(segs, af);
+  if (st) return { kind: 'beep', t: A.refineTone(x, sr, st.t, st.f, af) * k, shorts: st.shorts, info };
   const sl = A.slam(sc);
-  if (sl) return { kind: 'slam', t: sl.t * k - GATE_FALL * f };
-  return { kind: 'none', why: '출발 신호 소리를 찾지 못했어요' };
+  if (sl) return { kind: 'slam', t: sl.t * k - GATE_FALL * f, info };
+  return { kind: 'none', why: '소리는 있는데 출발 신호(긴 삐)를 찾지 못했어요', info };
 }
 /** 소리로 찾은 신호에서 출발 시각 정하기 (힐타임은 소리가 늦게 온 만큼 앞당겨요) */
 function applyStart() {
@@ -545,7 +551,7 @@ async function gateFind(f, sig, P) {
   if (V.tS == null) miss.push(`출발 신호를 찾지 못했어요 (${sig.why || '소리 없음'}).`);
   if (V.tE == null) miss.push('라이더가 움직인 장면을 찾지 못했어요.');
   if (miss.length) return miss.join(' ') + ' 결과 아래 고치기에서 장면을 직접 골라 주세요.';
-  return sig.kind === 'beep' ? '다 됐어요.' : sig.kind === 'slam' ? '삐 소리를 못 찾아서 게이트 쾅 소리로 맞췄어요.' : '소리가 없어서 화면만 보고 찾았어요. 덜 정확할 수 있어요.';
+  return sig.kind === 'beep' ? '다 됐어요.' : sig.kind === 'slam' ? '삐 소리를 못 찾아서 게이트 쾅 소리로 맞췄어요.' : `${sig.why || '출발 신호 소리를 못 찾았어요'}. 그래서 게이트가 넘어가는 장면을 화면으로 찾았어요. 덜 정확할 수 있어요.`;
 }
 
 async function hillFind(f, sig, P) {
@@ -624,7 +630,12 @@ async function showResult(fromFix) {
   if (V.tS != null) { await seek(V.tS); lineOn(thumb($('thS'))); }
   if (V.tE != null) { await seek(V.tE); lineOn(thumb($('thE'))); }
   const back = V.tE != null ? V.tE : V.tS; if (back != null) { await seek(back); drawOverlay(); }
-  $('capS').textContent = V.tS == null ? '출발 신호를 못 찾았어요' : (HILL ? '출발 신호 (마지막 긴 삐) 때' : '마지막 긴 삐가 울린 때');
+  const sk = V.auto && V.auto.sig ? V.auto.sig.kind : '';
+  $('capS').textContent = V.tS == null ? '출발 신호를 못 찾았어요'
+    : V.hS === '직접 고침' ? '직접 고른 출발 장면'
+    : sk === 'beep' ? '마지막 긴 삐가 울린 때'
+    : sk === 'slam' ? '게이트가 넘어가기 시작한 때 (쾅 소리로 계산)'
+    : '게이트가 넘어가기 시작한 때 (화면으로 찾음)';
   $('capE').textContent = V.tE == null ? (V.crossings && V.crossings.length > 1 ? '위에서 라이더를 골라요' : '못 찾았어요') : (HILL ? '앞바퀴가 결승선에 닿은 때' : '라이더가 움직이기 시작한 때');
   drawPick();
   if (!shown && !$('resBox').hidden) $('resBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -654,20 +665,25 @@ function drawMarks() {
     if (r.warn) lines.push(r.warn);
     lines.push('사진 두 장이 맞는지 보고, 틀리면 아래 고치기에서 고쳐요.');
   }
+  const sg = V.auto && V.auto.sig;
+  if (sg && sg.kind !== 'beep' && sg.why) lines.push(`출발 신호: ${sg.why}.`);
+  if (sg && sg.info && sg.kind !== 'beep') lines.push(sg.info);
   $('resLines').innerHTML = lines.map(l => `<li>${esc(l)}</li>`).join('');
   drawSave();
 }
 function drawSave(msg, cls) {
   const note = $('saveNote'), r = result();
+  $('boardGo').hidden = !V.everSaved;
   if (msg) { note.textContent = msg; note.className = cls || ''; return; }
   if (V.saving) return;
   note.className = '';
   if (!r) note.textContent = V.crossings && V.crossings.length > 1 && V.pickI < 0 ? '잴 라이더를 고르면 바로 보드에 저장해요.' : '';
   else if (r.foul) note.textContent = '부정 출발은 보드에 저장하지 않아요.';
-  else if (!r.ok) note.textContent = '';
-  else if (!cur) note.textContent = '위에서 누구 영상인지 고르면 바로 보드에 저장해요.';
+  else if (!r.ok) note.textContent = '기록을 재지 못해서 보드에 저장하지 않았어요. 아래 고치기에서 장면을 고르면 저장해요.';
+  else if (!cur) { note.textContent = '아직 저장 안 했어요. 위에서 누구 영상인지(이니셜) 고르면 바로 보드에 저장해요.'; note.className = 'err'; }
   else if (cur === '-') note.textContent = '연습이라 보드에 저장하지 않아요.';
   else if (!DS.configured) note.textContent = '기록장 연결 전이라 저장하지 않았어요.';
+  else if (!DS.code()) { note.textContent = '아직 저장 안 했어요. 위에서 팀 코드를 넣으면 바로 보드에 저장해요.'; note.className = 'err'; }
   else if (V.saved) { note.textContent = `${cur} 기록을 보드에 저장했어요`; note.className = 'ok'; }
 }
 
@@ -707,7 +723,7 @@ async function addRider() {
 async function autoSave() {
   const r = result();
   if (V.saving) { V.saveAgain = true; return; }
-  if (!r || !r.ok || !cur || cur === '-' || !DS.configured) { drawSave(); return; }
+  if (!r || !r.ok || !cur || cur === '-' || !DS.configured || !DS.code()) { drawSave(); return; }
   const how = /직접/.test(V.hS + V.hE) ? '손으로 고침' : '자동';
   const vals = { [T.field]: Math.round(r.sec * 100) / 100, '측정': `영상 ${capFps()}fps ×${r.f} · ${how} · 한 장 ${r.prec.toFixed(3)}초` };
   const again = V.everSaved;
