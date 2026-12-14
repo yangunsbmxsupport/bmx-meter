@@ -777,6 +777,8 @@ async function saveResult() {
     '케이던스(rpm)': r0(r.rpm),
     '믿을 만한 정도(%)': r0(r.reliability.phase * 100), '분석 바퀴': r1(r.revs),
     '크랭크/다리(%)': r.fit ? r1(r.fit.ratio) : undefined,
+    '크랭크 길이(mm)': +$('crankMm').value || undefined,
+    '맞는 크랭크(mm)': r.fit && r.fit.suggest ? `${r.fit.suggest[0]}~${r.fit.suggest[1]}` : undefined,
     '측정': `${capFps()}fps ×${Math.round(r.factorUsed * 10) / 10} · ${QNAME[$('quality').value]}${V.bb ? ' · BB 찍음' : ''}`
   };
   Object.keys(vals).forEach(k => vals[k] === undefined && delete vals[k]);
