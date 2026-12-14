@@ -218,9 +218,9 @@ const TOOLS = {
     rules: [
       '<b>혼자 출발한 영상</b>만 분석할 수 있어요. 반응 시간은 한 명만 재요. 옆에 다른 라이더가 같이 있으면 누가 움직였는지 헷갈려요.',
       '<b>슬로모션</b>(초당 240장이나 120장)으로 찍은 영상만 돼요.',
-      '<b>출발 신호 소리</b>(삐 삐 삐 삐-)가 <b>영상에 들어가야</b> 해요. 마지막 긴 삐부터 움직이기 시작할 때까지 재요.',
-      '<b>게이트가 없어도</b> 돼요. 집 앞 평지 어디서든, 다른 휴대폰으로 아래 <b>출발 신호 틀기</b>를 누르고 그 소리가 들어가게 찍으면 돼요.',
-      '<b>옆에서</b>, 라이더 머리부터 바퀴까지 다 보이게 찍고, 휴대폰은 <b>고정</b>해요.',
+      '<b>출발 신호 소리</b>가 <b>영상에 들어가야</b> 해요. 규정 신호(삐 삐 삐 삐-)면 마지막 긴 삐부터, 사람이 <b>"준비, 출발"</b>이라고 외쳐도 "출발"부터 움직이기 시작할 때까지 재요.',
+      '<b>게이트가 없어도</b> 돼요. 집 앞 평지 어디서든 "준비, 출발"이라고 외치면 돼요. 규정 신호를 쓰고 싶으면 다른 휴대폰으로 아래 <b>출발 신호 틀기</b>를 눌러요.',
+      '<b>옆에서</b>, 라이더 머리부터 바퀴까지 다 보이게 찍어요. 휴대폰은 바닥이나 가방 위에 <b>내려놓고</b> 찍어요. 손에 들면 화면이 같이 움직여서 못 재요. 선수가 균형 잡느라 살짝 흔들리는 건 괜찮아요.',
       '신호 전부터 출발 뒤 2초까지, 실제 <b>5초 이내</b>면 충분해요.'
     ],
     sName: '출발 신호', eName: '움직임', markS: '이 장면이 출발 신호', markE: '이 장면이 움직인 순간'
@@ -462,18 +462,20 @@ async function findSignal(f) {
   const top = segs.slice().sort((a, b) => b.dur - a.dur).slice(0, 3).map(s => `${Math.round(s.f)}Hz ${(s.dur / af).toFixed(2)}초`).join(', ');
   const info = `소리 ${buf.duration.toFixed(1)}초 · ${buf.numberOfChannels}채널 · 가장 큰 소리 ${(20 * Math.log10(peak || 1e-9)).toFixed(0)}dB · 삐 같은 소리 ${segs.length}개${top ? ` (${top})` : ''}`;
   if (peak < 1e-4) return { kind: 'none', why: '영상에 소리가 들어 있지 않아요', info };
-  if (!sc.tone.length) return { kind: 'none', why: '소리가 너무 짧아요', info };
+  // 게이트 분석: 규정 신호가 없으면 목소리("준비, 출발") 같은 다른 소리 덩어리를 써요
+  const events = HILL ? [] : A.soundEvents(x, sr, Math.max(0, V.a / k - 0.2), Math.min(buf.duration, V.b / k), af).map(e => ({ t: e.t * k, t1: e.t1 * k, db: e.db }));
+  if (!sc.tone.length) return { kind: 'none', why: '소리가 너무 짧아요', info, events };
   const st = A.startTone(segs, af);
   if (st) return { kind: 'beep', t: A.refineTone(x, sr, st.t, st.f, af) * k, shorts: st.shorts, info };
   const sl = HILL ? A.slam(sc) : null; // 게이트 분석은 게이트 없이도 되게 삐 소리로만 재요
   if (sl) return { kind: 'slam', t: sl.t * k - GATE_FALL * f, info };
-  return { kind: 'none', why: '소리는 있는데 출발 신호(긴 삐)를 찾지 못했어요', info };
+  return { kind: 'none', why: '소리는 있는데 출발 신호(긴 삐)를 찾지 못했어요', info, events };
 }
 /** 소리로 찾은 신호에서 출발 시각 정하기 (힐타임은 소리가 늦게 온 만큼 앞당겨요) */
 function applyStart() {
   const a = V.auto; if (!a || a.startKind === 'hand' || a.sig.kind === 'none' || a.sig.kind === 'video') return;
   const lag = HILL ? (HT.dist || 0) / SOUND * factor() : 0;
-  V.tS = a.sig.t - lag; V.hS = a.sig.kind === 'beep' ? '소리로 찾음' : '쾅 소리로 찾음';
+  V.tS = a.sig.t - lag; V.hS = a.sig.kind === 'slam' ? '쾅 소리로 찾음' : '소리로 찾음';
 }
 
 // ---------- 출발 신호 틀기 (게이트 없이 찍을 때, 다른 휴대폰에서) ----------
@@ -519,7 +521,7 @@ async function analyze() {
   if (!V.url || overLimit()) { drawRange(); return; }
   const f = factor();
   V.busy = true; V.stop = false; vid.pause();
-  Object.assign(V, { tS: null, tE: null, hS: '', hE: '', saved: false, auto: null, crossings: null, pickI: -1 });
+  Object.assign(V, { tS: null, tE: null, hS: '', hE: '', saved: false, auto: null, crossings: null, pickI: -1, shake: false });
   ['resBox', 'pickBox'].forEach(id => $(id).hidden = true);
   $('goBtn').textContent = '멈추기'; $('goBtn').disabled = false; $('prog').hidden = false; $('progFill').style.width = '0';
   $('vidTip').textContent = '';
@@ -569,25 +571,53 @@ async function refineAt(sw, i, ref, mask, thr) {
 }
 
 async function gateFind(f, sig, P) {
-  // 신호 0.8초 전(가만히 있을 때)부터 2초 뒤까지 봐요
-  const has = sig.kind !== 'none';
-  const t0 = has ? Math.max(V.a, sig.t - 0.8 * f) : V.a, t1 = has ? Math.min(V.b, sig.t + 2.0 * f) : V.b;
+  const beep = sig.kind === 'beep', ev = beep ? [] : (sig.events || []);
+  // 규정 신호가 있으면 신호 0.8초 전부터 2초 뒤까지, 아니면 영상 전체를 봐요
+  const t0 = beep ? Math.max(V.a, sig.t - 0.8 * f) : V.a, t1 = beep ? Math.min(V.b, sig.t + 2.0 * f) : V.b;
   const sw = await sweep(t0, t1, P, 8, 85, '라이더 움직임 찾는 중');
-  const ref = sw.frames[0].v, cols = sw.frames[0].cols, rows = sw.frames[0].rows;
-  const diffs = sw.frames.map(c => A.cellDiff(c.v, ref));
-  // 짧은 삐가 울리기 전까지를 가만히 있는 부분으로 봐요
-  let noiseN = has ? sw.ts.filter(t => t < sig.t - 0.45 * f).length : Math.round(sw.ts.length * 0.12);
-  noiseN = Math.max(3, Math.min(sw.ts.length - 3, noiseN));
-  const rg = A.riderGate(diffs, cols, rows, noiseN);
-  if (!rg) throw new Error('라이더가 움직인 곳을 찾지 못했어요. 라이더가 다 보이게, 휴대폰을 고정하고 찍은 영상인지 확인해 주세요.');
-  if (has) applyStart();
-  const oR = M.onset(rg.rider, { base: noiseN });
+  const cols = sw.frames[0].cols, rows = sw.frames[0].rows, N = sw.ts.length;
+  const near = t => { let b = 0; for (let i = 1; i < N; i++) if (Math.abs(sw.ts[i] - t) < Math.abs(sw.ts[b] - t)) b = i; return b; };
+  /** 기준 장면(ir)과 비교해서, 그 앞 가만히 있는 부분(i0~ir)의 흔들림보다 확실히 크게 움직이기 시작한 곳 */
+  const motion = (ir, i0) => {
+    i0 = Math.max(0, Math.min(i0, ir - 2));
+    const ref = sw.frames[ir].v, noiseN = Math.max(3, ir - i0 + 1);
+    let diffs = sw.frames.slice(i0).map(c => A.cellDiff(c.v, ref));
+    // 가만히 있을 때부터 화면 전체가 흔들리면 잴 수 없어요. 출발 뒤 휴대폰을 돌려 따라간 부분은 잘라 내요
+    const cam = A.cameraCut(diffs, noiseN);
+    if (cam.still > 3) return { shake: true };
+    if (cam.cut >= 0) { if (cam.cut - noiseN < 3) return { shake: true }; diffs = diffs.slice(0, cam.cut); }
+    const rg = A.riderGate(diffs, cols, rows, noiseN);
+    if (!rg) return null;
+    const d = A.departure(rg.rider, noiseN);
+    return { rg, ref, thr: d.thr, i: d.i >= 0 ? d.i + i0 : -1, shake: false };
+  };
+  let m = null;
+  if (beep) {
+    applyStart();
+    const ir = near(sig.t); m = motion(ir, near(sig.t - 0.45 * f));
+  } else {
+    // 1) 처음 장면을 기준으로 움직이기 시작한 곳을 대강 찾고
+    const m1 = motion(Math.max(2, Math.round(N * 0.12)), 0);
+    const tm = m1 && !m1.shake && m1.i >= 0 ? sw.ts[m1.i] : null;
+    // 2) 그 직전(실제 0.1초 넘게 앞)에 시작된 마지막 소리를 출발 신호로 봐요
+    const cand = tm == null ? [] : ev.filter(e => e.t <= tm - 0.1 * f && e.t >= V.a - 0.1 * f);
+    const go = cand[cand.length - 1];
+    if (go) {
+      V.auto.sig = Object.assign({}, sig, { kind: 'voice', t: go.t, why: '규정 출발 신호(삐 삐 삐 삐-)가 없어서, 움직이기 직전에 난 소리(목소리 "출발" 같은)를 출발로 봤어요' });
+      applyStart();
+      // 3) 그 소리 때 자세를 기준으로 다시 정확히 찾아요
+      const ir = near(go.t); m = motion(ir, near(go.t - 0.45 * f));
+    } else m = m1;
+  }
+  if (!m) throw new Error('라이더가 움직인 곳을 찾지 못했어요. 라이더가 다 보이게, 휴대폰을 내려놓고 찍은 영상인지 확인해 주세요.');
   P(90, '움직인 장면을 한 장씩 맞추는 중…');
-  if (oR.i >= 0) { V.tE = await refineAt(sw, oR.i, ref, rg.top, oR.thr); V.hE = '화면으로 찾음'; }
+  if (m.shake) V.shake = true;
+  else if (m.i >= 0) { V.tE = await refineAt(sw, m.i, m.ref, m.rg.top, m.thr); V.hE = '화면으로 찾음'; }
   const miss = [];
-  if (V.tS == null) miss.push(`출발 신호를 찾지 못했어요 (${sig.why || '소리 없음'}). 출발 신호 삐가 영상에 들어가야 잴 수 있어요.`);
-  if (V.tE == null) miss.push('라이더가 움직인 장면을 찾지 못했어요.');
-  if (miss.length) return miss.join(' ') + ' 결과 아래 고치기에서 장면을 직접 골라 주세요.';
+  if (V.tS == null) miss.push(`출발 신호를 찾지 못했어요 (${sig.why || '소리 없음'}). 출발 신호 소리(삐 삐 삐 삐- 나 "준비, 출발")가 영상에 들어가야 잴 수 있어요.`);
+  if (m.shake) miss.push('화면 전체가 같이 움직여서(휴대폰이 흔들려서) 라이더 움직임을 잴 수 없어요. 휴대폰을 바닥이나 가방 위에 내려놓고 찍어 주세요.');
+  else if (V.tE == null) miss.push('라이더가 움직인 장면을 찾지 못했어요.');
+  if (miss.length) return miss.join(' ') + ' 결과 아래 고치기에서 장면을 직접 골라도 돼요.';
   return '다 됐어요.';
 }
 
@@ -671,6 +701,7 @@ async function showResult(fromFix) {
   $('capS').textContent = V.tS == null ? '출발 신호를 못 찾았어요'
     : V.hS === '직접 고침' ? '직접 고른 출발 장면'
     : sk === 'beep' ? '마지막 긴 삐가 울린 때'
+    : sk === 'voice' ? '출발 소리가 난 때 ("출발" 같은 소리)'
     : '게이트가 넘어가기 시작한 때 (쾅 소리로 계산)';
   $('capE').textContent = V.tE == null ? (V.crossings && V.crossings.length > 1 ? '위에서 라이더를 골라요' : '못 찾았어요') : (HILL ? '앞바퀴가 결승선에 닿은 때' : '라이더가 움직이기 시작한 때');
   drawPick();
