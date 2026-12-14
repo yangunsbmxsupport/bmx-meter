@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ffd400;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif}
@@ -116,7 +116,7 @@ header{padding-left:8px}
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="ov"></canvas>
   <div id="camTip"></div>
-  <div id="mic" hidden title="출발 소리 크기. 노란 눈금이 기준이에요"><div id="micFill"></div><div id="micThr"></div></div>
+  <div id="mic" hidden title="출발 소리 크기. 분홍 눈금이 기준이에요"><div id="micFill"></div><div id="micThr"></div></div>
   <div id="start">
    <ol id="startHow"></ol>
    <button class="go" id="startBtn">켜기</button>
@@ -168,7 +168,7 @@ header{padding-left:8px}
    <div id="listenBox">
     <label>삐 소리 높이 <input type="number" id="hz" min="300" max="3000" step="1" inputmode="numeric"> Hz <small>규정은 632</small></label>
     <label>소리 기준 <small id="thrLbl"></small><input type="range" id="thr" min="-60" max="-6" step="1"></label>
-    <p class="note">카메라 아래 막대는 삐 소리 높이의 소리만 보여 줘요. 출발 신호가 노란 눈금을 넘으면 돼요.</p>
+    <p class="note">카메라 아래 막대는 삐 소리 높이의 소리만 보여 줘요. 출발 신호가 분홍 눈금을 넘으면 돼요.</p>
     <label>게이트 스피커에서 이 기기까지 거리 <input type="number" id="dist" min="0" max="200" step="1" inputmode="decimal"> m</label>
     <p class="note" id="distNote"></p>
    </div>
@@ -180,7 +180,7 @@ header{padding-left:8px}
    <label class="tog"><input type="radio" name="react" value="tap"> 손가락: 화면을 누른 순간 (집에서 연습)</label>
    <div id="camSet">
     <label>민감도 <small id="sensLbl"></small><input type="range" id="sens" min="1" max="20" step="1"></label>
-    <p class="note">카메라 위 막대가 칸 안 움직임이에요. 라이더가 가만히 있을 때 노란 눈금보다 한참 아래면 돼요. 바람에 흔들리는 풀이나 다른 사람은 칸에 안 들어가게 해요.</p>
+    <p class="note">카메라 위 막대가 칸 안 움직임이에요. 라이더가 가만히 있을 때 분홍 눈금보다 한참 아래면 돼요. 바람에 흔들리는 풀이나 다른 사람은 칸에 안 들어가게 해요.</p>
     <div class="row" style="margin-top:10px"><button id="flipBtn">앞·뒤 카메라 바꾸기</button></div>
    </div>
    <label>부정 출발 기준 <small id="foulLbl"></small><input type="range" id="foul" min="0" max="0.3" step="0.01"></label>
@@ -451,17 +451,17 @@ function draw() {
   ovc.clearRect(0, 0, r.W, r.H);
   if (camStream) {
     const thr = hiAbs(S.sens), hot = mover.live >= thr, b = S.box;
-    ovc.strokeStyle = hot ? '#ff520d' : '#ffd400'; ovc.lineWidth = 3;
+    ovc.strokeStyle = hot ? '#ff520d' : '#ff3d9a'; ovc.lineWidth = 3;
     ovc.strokeRect(r.x + b.x * r.w, r.y + b.y * r.h, b.w * r.w, b.h * r.h);
     const bw = Math.min(220, r.W - 24), bx = r.W - bw - 10, by = 40, full = thr * 2;
     ovc.fillStyle = 'rgba(0,0,0,.6)'; ovc.fillRect(bx - 4, by - 4, bw + 8, 16);
     ovc.fillStyle = hot ? '#ff520d' : '#40d9ff'; ovc.fillRect(bx, by, bw * Math.min(1, mover.live / full), 8);
-    ovc.fillStyle = '#ffd400'; ovc.fillRect(bx + bw / 2 - 1, by - 3, 3, 14);
+    ovc.fillStyle = '#ff3d9a'; ovc.fillRect(bx + bw / 2 - 1, by - 3, 3, 14);
   }
   if (micStream && !usePlay()) {
     const pct = v => Math.max(0, Math.min(100, (v + 70) / 70 * 100));
     $('micFill').style.width = pct(micDb) + '%';
-    $('micFill').style.background = micDb >= S.thrDb ? '#ffd400' : '#40d9ff';
+    $('micFill').style.background = micDb >= S.thrDb ? '#ff3d9a' : '#40d9ff';
     $('micThr').style.left = pct(S.thrDb) + '%';
     micDb -= 0.6;
   }
@@ -836,7 +836,7 @@ function startHow() {
   const s = [];
   if (useCam()) {
     s.push('출발대 옆에 폰이나 패드를 <b>세워서 고정</b>해요. 손에 들면 흔들려서 안 돼요.');
-    s.push('화면에서 <b>앞바퀴</b>(또는 라이더 몸)가 들어가게 노란 <b>네모 칸</b>을 끌어서 그려요.');
+    s.push('화면에서 <b>앞바퀴</b>(또는 라이더 몸)가 들어가게 분홍 <b>네모 칸</b>을 끌어서 그려요.');
   } else s.push('화면 아래 파란 칸에 손가락을 올려 두고 기다려요.');
   if (usePlay()) s.push('<b>출발 신호</b>를 누르면 <b>Riders ready, Watch the gate</b> 뒤 무작위로 기다렸다가 <b>삐 삐 삐 삐—</b>가 나와요. 마지막 긴 삐(게이트가 떨어지는 신호)부터 반응 시간을 재요.');
   else s.push('<b>준비</b>를 누르면 진짜 게이트의 출발 신호를 마이크로 듣고, 마지막 긴 삐부터 반응 시간을 재요.');
@@ -864,7 +864,7 @@ async function start() {
         await video.play().catch(() => {});
         try { const st = vt[0].getSettings(); if (st.frameRate) fps = Math.round(st.frameRate); } catch (e) {}
         mover.reset(); startLoop();
-        $('camTip').textContent = '노란 네모를 끌어서 앞바퀴에 맞춰요';
+        $('camTip').textContent = '분홍 네모를 끌어서 앞바퀴에 맞춰요';
         setTimeout(() => { $('camTip').textContent = ''; }, 6000);
       }
       if (at.length) await startMic(new MediaStream(at), listenCfg());

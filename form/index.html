@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ffd400;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
@@ -163,7 +163,7 @@ details table{margin-top:6px}
    <h3 id="vTitle"></h3>
    <ul id="vLines"></ul>
    <div id="clockWrap">
-    <canvas id="clock" width="260" height="260" aria-label="크랭크 시계: 영상에서 보이는 방향 그대로, 노란 곳은 크랭크가 빨라지는 곳, 파란 곳은 느려지는 곳"></canvas>
+    <canvas id="clock" width="260" height="260" aria-label="크랭크 시계: 영상에서 보이는 방향 그대로, 분홍색인 곳은 크랭크가 빨라지는 곳, 파란 곳은 느려지는 곳"></canvas>
     <div id="clockLegend"></div>
    </div>
    <p id="saveNote"></p>
@@ -385,14 +385,14 @@ function drawOverlay() {
   const side = res ? res.side : F.pickSide([f], { W, H });
   const J = F.J, L = n => { const p = f.lm[J[n][side]]; return p && p.visibility > 0.3 ? px(p) : null; };
   const chain = ['wr', 'el', 'sh', 'hip', 'kn', 'an', 'heel', 'toe'];
-  octx.lineWidth = 4; octx.lineCap = 'round'; octx.strokeStyle = 'rgba(255,212,0,.9)';
+  octx.lineWidth = 4; octx.lineCap = 'round'; octx.strokeStyle = 'rgba(255,61,154,.9)';
   for (let i = 1; i < chain.length; i++) { const a = L(chain[i - 1]), c = L(chain[i]); if (a && c) { octx.beginPath(); octx.moveTo(a.x, a.y); octx.lineTo(c.x, c.y); octx.stroke(); } }
   const an = L('an'), toe = L('toe'); if (an && toe) { octx.beginPath(); octx.moveTo(an.x, an.y); octx.lineTo(toe.x, toe.y); octx.stroke(); }
   octx.fillStyle = '#fff';
   for (const n of chain) { const p = L(n); if (p) { octx.beginPath(); octx.arc(p.x, p.y, 4, 0, F.TAU); octx.fill(); } }
   // 각도 글씨
   const A = F.poseAngles(f, side, { W, H }, res ? res.fwd : 1);
-  const label = (n, v, dx, dy) => { const p = L(n); if (!p || !Number.isFinite(v)) return; const s = Math.round(v) + '°'; octx.font = '800 18px "Barlow Condensed",sans-serif'; const w = octx.measureText(s).width; octx.fillStyle = 'rgba(0,0,0,.75)'; octx.fillRect(p.x + dx - 3, p.y + dy - 15, w + 6, 19); octx.fillStyle = '#ffd400'; octx.fillText(s, p.x + dx, p.y + dy); };
+  const label = (n, v, dx, dy) => { const p = L(n); if (!p || !Number.isFinite(v)) return; const s = Math.round(v) + '°'; octx.font = '800 18px "Barlow Condensed",sans-serif'; const w = octx.measureText(s).width; octx.fillStyle = 'rgba(0,0,0,.75)'; octx.fillRect(p.x + dx - 3, p.y + dy - 15, w + 6, 19); octx.fillStyle = '#ff3d9a'; octx.fillText(s, p.x + dx, p.y + dy); };
   label('kn', A.knee, 10, -8); label('hip', A.hip, 10, -8); label('sh', A.armpit, 10, -8); label('el', A.elbow, 10, 16);
   // 크랭크 바늘과 시계
   if (res && res.crank) {
@@ -523,7 +523,7 @@ function drawClock(r) {
   for (let i = 0; i < N; i++) {
     const v = push[i] / mx, a0 = i / N * F.TAU, a1 = (i + 1) / N * F.TAU;
     const pts = [xy(a0, R0), xy(a0, R1), xy(a1, R1), xy(a1, R0)];
-    c.fillStyle = v >= 0 ? `rgba(255,212,0,${(0.15 + 0.85 * v) * fade})` : `rgba(64,140,255,${(0.15 + 0.85 * -v) * fade})`;
+    c.fillStyle = v >= 0 ? `rgba(255,61,154,${(0.15 + 0.85 * v) * fade})` : `rgba(64,140,255,${(0.15 + 0.85 * -v) * fade})`;
     c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); c.fill();
   }
   // 시계 숫자 (영상에서 보이는 방향)
@@ -532,7 +532,7 @@ function drawClock(r) {
   // 가장 힘이 빠지는 곳
   if (r.h && r.h[1].snr >= F.TH.snr) for (const th of [r.weakAt, r.weakAt + Math.PI]) {
     const a = xy(th, R0 - 4), b = xy(th, R1 + 4);
-    c.strokeStyle = '#ff520d'; c.lineWidth = 3; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
   }
   // 도는 방향 화살표
   c.strokeStyle = '#a6a6a6'; c.lineWidth = 2; c.beginPath();
@@ -543,8 +543,8 @@ function drawClock(r) {
   c.fillStyle = '#a6a6a6'; c.beginPath(); c.moveTo(tip.x, tip.y); c.lineTo(back.x, back.y); c.lineTo(back2.x, back2.y); c.closePath(); c.fill();
   c.fillStyle = '#a6a6a6'; c.font = '700 12px "Noto Sans KR",sans-serif';
   c.fillText(fw > 0 ? '앞 →' : '← 앞', cx, cy + 4);
-  $('clockLegend').innerHTML = `<p><i style="background:#ffd400"></i>크랭크가 빨라지는 곳 (힘이 더 들어가요)</p><p><i style="background:#408cff"></i>느려지는 곳 (힘이 빠져요)</p>`
-    + (r.h && r.h[1].snr >= F.TH.snr ? `<p><i style="background:#ff520d"></i>힘이 가장 빠지는 곳</p>` : '')
+  $('clockLegend').innerHTML = `<p><i style="background:#ff3d9a"></i>크랭크가 빨라지는 곳 (힘이 더 들어가요)</p><p><i style="background:#408cff"></i>느려지는 곳 (힘이 빠져요)</p>`
+    + (r.h && r.h[1].snr >= F.TH.snr ? `<p><i style="background:#ffffff"></i>힘이 가장 빠지는 곳</p>` : '')
     + (clear ? '' : '<p>무늬가 측정 오차보다 작아서 흐리게 그렸어요.</p>')
     + `<p>숫자는 영상에서 보이는 방향 그대로예요. 카메라 쪽 다리 페달 기준이고, 반대쪽 다리는 반 바퀴 뒤예요.</p>`;
 }
