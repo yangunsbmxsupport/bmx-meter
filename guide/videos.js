@@ -15,6 +15,7 @@ window.GUIDE_VIDEOS = {
   meter: '',    // 대세 미터
   hilltime: '', // 대세 힐타임
   gate: '',     // 대세 게이트
+  laptime: '',  // 대세 랩타임
   clip: '',     // 찍어 둔 영상으로 재기 (게이트·힐타임)
   form: '',     // 대세 폼
   board: ''     // 대세 보드
