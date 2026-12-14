@@ -9,9 +9,12 @@
  *   A열 날짜시간, B열 이니셜, C열 기록ID, D열부터 앱이 보낸 값.
  *   앱이 새 항목을 보내면 오른쪽에 열이 하나 더 생겨요.
  * - 선수 탭: 이니셜, 처음 기록, 마지막 기록, 기록 수. 새 이니셜은 저절로 추가돼요.
+ * - 지우기: 대세 보드에서 관리자 코드를 넣은 기기만 기록을 지울 수 있어요.
+ *   시트에서 줄을 직접 지워도 돼요.
  */
 
 const TEAM_CODE = '여기에-팀코드';   // ← 팀원에게 알려 줄 코드로 바꾸세요 (예: daese2027)
+const ADMIN_CODE = '여기에-관리자코드'; // ← 정모님만 아는 지우기용 코드. 팀 코드와 다르게, 길게 정하세요.
 
 const RIDER_TAB = '선수';
 const FIXED = ['날짜시간', '이니셜', '기록ID'];
@@ -29,16 +32,32 @@ function handle_(p) {
   try {
     if (TEAM_CODE === '여기에-팀코드') return out_({ ok: false, error: 'setup' });
     if (String(p.code || '') !== TEAM_CODE) return out_({ ok: false, error: 'code' });
+    if (ADMIN_ACTIONS.indexOf(p.action) >= 0) {
+      const bad = adminError_(p);
+      if (bad) return out_({ ok: false, error: bad });
+    }
     switch (p.action) {
       case 'riders': return out_({ ok: true, riders: riders_() });
       case 'addRider': return withLock_(() => { touchRider_(cleanRider_(p.rider), null, false); return { ok: true, riders: riders_() }; });
       case 'list': return out_({ ok: true, apps: list_() });
       case 'save': return withLock_(() => save_(p));
+      case 'admin': return out_({ ok: true });
+      case 'delete': return withLock_(() => delete_(p));
+      case 'deleteRider': return withLock_(() => deleteRider_(p));
       default: return out_({ ok: false, error: 'action' });
     }
   } catch (err) {
     return out_({ ok: false, error: 'server', message: String(err && err.message || err) });
   }
+}
+
+// ---------- 관리자 (지우기) ----------
+const ADMIN_ACTIONS = ['admin', 'delete', 'deleteRider'];
+function adminError_(p) {
+  if (!ADMIN_CODE || ADMIN_CODE === '여기에-관리자코드') return 'adminSetup';
+  if (ADMIN_CODE === TEAM_CODE) return 'adminSame';
+  if (String(p.admin || '') !== ADMIN_CODE) { Utilities.sleep(1500); return 'admin'; } // 마구 넣어 보기 늦추기
+  return '';
 }
 
 function withLock_(fn) {
@@ -138,19 +157,83 @@ function touchRider_(rider, when, isNew) {
   sh.getRange(r, 2, 1, 3).setValues([[cur[0] || when, when, (+cur[2] || 0) + (isNew ? 1 : 0)]]);
 }
 
+// ---------- 기록 탭들 ----------
+function recordSheets_() {
+  return SpreadsheetApp.getActive().getSheets().filter(sh => {
+    if (sh.getName() === RIDER_TAB || sh.getLastRow() < 1 || sh.getLastColumn() < FIXED.length) return false;
+    const h = sh.getRange(1, 1, 1, FIXED.length).getValues()[0].map(String);
+    return h[0] === FIXED[0] && h[1] === FIXED[1] && h[2] === FIXED[2];
+  });
+}
+
 // ---------- 보드로 보내기 ----------
 function list_() {
-  const out = [];
-  SpreadsheetApp.getActive().getSheets().forEach(sh => {
-    const name = sh.getName();
-    if (name === RIDER_TAB || sh.getLastRow() < 1 || sh.getLastColumn() < FIXED.length) return;
+  return recordSheets_().map(sh => {
     const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
-    if (headers[0] !== FIXED[0] || headers[1] !== FIXED[1]) return;
     const count = sh.getLastRow() - 1;
     const start = Math.max(2, sh.getLastRow() - MAX_ROWS + 1);
     const rows = count > 0 ? sh.getRange(start, 1, sh.getLastRow() - start + 1, headers.length).getValues()
       .map(r => r.map(v => v instanceof Date ? v.toISOString() : v)) : [];
-    out.push({ name: name, headers: headers, rows: rows });
+    return { name: sh.getName(), headers: headers, rows: rows };
   });
-  return out;
+}
+
+// ---------- 지우기 (관리자 코드가 맞을 때만) ----------
+function delete_(p) {
+  const app = cleanApp_(p.app);
+  const id = String(p.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40);
+  const sh = SpreadsheetApp.getActive().getSheetByName(app);
+  if (!id || !sh || sh.getLastRow() < 2) return { ok: true, deleted: 0 };
+  const cell = sh.getRange(2, 3, sh.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
+  if (!cell) return { ok: true, deleted: 0 };
+  const rider = String(sh.getRange(cell.getRow(), 2).getValue());
+  sh.deleteRow(cell.getRow());
+  recountRider_(rider);
+  return { ok: true, deleted: 1 };
+}
+
+/** 한 선수의 기록을 모든 탭에서 지우고, 선수 명단에서도 빼요. */
+function deleteRider_(p) {
+  const rider = cleanRider_(p.rider);
+  let deleted = 0;
+  recordSheets_().forEach(sh => {
+    const n = sh.getLastRow() - 1;
+    if (n < 1) return;
+    const col = sh.getRange(2, 2, n, 1).getValues().map(r => String(r[0]));
+    for (let i = col.length - 1; i >= 0;) {      // 아래에서부터, 붙어 있는 줄은 한 번에
+      if (col[i] !== rider) { i--; continue; }
+      let j = i;
+      while (j > 0 && col[j - 1] === rider) j--;
+      sh.deleteRows(j + 2, i - j + 1);
+      deleted += i - j + 1;
+      i = j - 1;
+    }
+  });
+  const rs = riderSheet_();
+  if (rs.getLastRow() > 1) {
+    const cell = rs.getRange(2, 1, rs.getLastRow() - 1, 1).createTextFinder(rider).matchEntireCell(true).findNext();
+    if (cell) rs.deleteRow(cell.getRow());
+  }
+  return { ok: true, deleted: deleted, riders: riders_() };
+}
+
+/** 지운 뒤 선수 탭의 처음·마지막 기록과 기록 수를 다시 세요. */
+function recountRider_(rider) {
+  const rs = riderSheet_();
+  if (rs.getLastRow() < 2) return;
+  const cell = rs.getRange(2, 1, rs.getLastRow() - 1, 1).createTextFinder(rider).matchEntireCell(true).findNext();
+  if (!cell) return;
+  let first = null, last = null, count = 0;
+  recordSheets_().forEach(sh => {
+    const n = sh.getLastRow() - 1;
+    if (n < 1) return;
+    sh.getRange(2, 1, n, 2).getValues().forEach(r => {
+      if (String(r[1]) !== rider) return;
+      count++;
+      const t = r[0] instanceof Date ? r[0] : null;
+      if (t && (!first || t < first)) first = t;
+      if (t && (!last || t > last)) last = t;
+    });
+  });
+  rs.getRange(cell.getRow(), 2, 1, 3).setValues([[first || '', last || '', count]]);
 }

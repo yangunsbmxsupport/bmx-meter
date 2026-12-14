@@ -69,6 +69,17 @@ td.pb{color:var(--acc);font-weight:700}
 .up{color:var(--acc);font-weight:700}.down{color:var(--dim)}
 .st b.up,.st b.down{font-size:26px}
 .foot{color:var(--dim);font-size:13px;text-align:center}
+.footRow{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.footRow .foot{margin:0}
+.linkBtn{background:none;border:0;color:var(--dim);text-decoration:underline;font-weight:400;font-size:13px;min-height:36px;padding:0 6px}
+#adminBar{background:#2a0f05;border:1px solid #6b2a12;border-radius:12px;padding:8px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:#ffc2a6}
+#adminBar[hidden]{display:none}
+#adminBar b{margin-right:auto}
+#adminBar button{min-height:38px;font-size:14px;padding:0 12px}
+#adminBar .orph{flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--dim)}
+button.danger{background:#3a1205;color:#ffb08a;border-color:#7a2b10}
+td.del{text-align:center}
+td.del button{min-height:34px;padding:0 10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -96,11 +107,12 @@ td.pb{color:var(--acc);font-weight:700}
   <div class="card" id="statCard" style="margin-top:10px" hidden><h2 id="statTitle"></h2><div class="stats" id="stats"></div></div>
   <div class="card" id="dayCard" style="margin-top:10px" hidden><h2 id="dayTitle"></h2><div class="tbl"><table id="dayTable"></table></div></div>
   <div class="card" style="margin-top:10px">
+   <div id="adminBar" hidden></div>
    <h2 id="tableTitle">최근 기록</h2>
    <div class="tbl"><table id="table"></table></div>
    <button class="more" id="more" hidden>더 보기</button>
   </div>
-  <p class="foot" id="foot"></p>
+  <div class="footRow"><p class="foot" id="foot"></p><button class="linkBtn" id="adminBtn">관리</button></div>
  </div>
 </main>
 <script src="../daese.js"></script>
@@ -454,13 +466,70 @@ function drawTable() {
   if (k) for (const r of riders) { const b = bestOf(A.recs.filter(o => o.rider === r), k); if (b) pbIds.add(b.id); }
   const cols = A.keys;
   $('tableTitle').textContent = V.rider ? `${V.rider}의 모든 기록` : '모든 기록 (최근 순)';
-  const head = '<tr><th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
-  const body = recs.slice(0, V.shown).map(o => '<tr><td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
+  const adm = isAdmin();
+  const head = '<tr>' + (adm ? '<th class="txt">지우기</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
+  const body = recs.slice(0, V.shown).map(o => '<tr>' + (adm ? `<td class="del"><button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
     cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}</td>`).join('') + '</tr>').join('');
-  $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 2}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
+  $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 3}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
+  drawAdminBar();
   $('more').hidden = recs.length <= V.shown;
   $('more').textContent = `더 보기 (${recs.length - V.shown}개 더)`;
 }
+
+// ---------- 관리자 모드 (관리자 코드를 넣은 기기에서만 지우기) ----------
+const isAdmin = () => !V.demo && !!D.admin();
+let orphans = []; // 명단에는 있는데 기록이 하나도 없는 이니셜
+async function loadOrphans() {
+  orphans = [];
+  if (!isAdmin()) return;
+  try {
+    const all = await D.riders(), used = new Set(V.apps.flatMap(a => a.recs.map(o => o.rider)));
+    orphans = all.filter(r => !used.has(r));
+  } catch (e) {}
+  drawAdminBar();
+}
+function drawAdminBar() {
+  const bar = $('adminBar');
+  $('adminBtn').hidden = V.demo;
+  $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
+  if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
+  const n = V.rider ? V.apps.reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
+  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요.</b>' +
+    (V.rider ? `<button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
+    (orphans.length ? `<span class="orph">기록 없는 이니셜: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 명단에서 빼기">${esc(r)} ✕</button>`).join('')}</span>` : '');
+  bar.hidden = false;
+}
+function adminFail(e) {
+  if (e.kind === 'admin' || e.kind === 'adminSetup' || e.kind === 'adminSame') { D.setAdmin(''); drawTable(); }
+  D.toast(e.message, 'bad');
+}
+async function afterDelete(msg) { D.toast(msg, 'ok'); await load(); loadOrphans(); }
+$('adminBtn').addEventListener('click', async () => {
+  if (isAdmin()) { D.setAdmin(''); orphans = []; drawTable(); D.toast('관리자 모드를 껐어요'); return; }
+  if (await D.adminLogin()) { drawTable(); loadOrphans(); D.toast('관리자 모드예요. 표에 지우기 버튼이 생겼어요', 'ok'); }
+});
+$('table').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-del]'); if (!b || !isAdmin()) return;
+  const o = app().recs.find(x => String(x.id) === b.dataset.del); if (!o) return;
+  if (!confirm(`${when(o.at)} ${o.rider} 기록을 지울까요?\n지우면 되돌릴 수 없어요.`)) return;
+  b.disabled = true; b.textContent = '지우는 중';
+  try { await D.del(V.app, o.id); await afterDelete(`${o.rider} 기록 1개를 지웠어요`); }
+  catch (err) { b.disabled = false; b.textContent = '지우기'; adminFail(err); }
+});
+$('adminBar').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-delrider]'); if (!b || !isAdmin()) return;
+  const r = b.dataset.delrider;
+  const n = V.apps.reduce((t, a) => t + a.recs.filter(o => o.rider === r).length, 0);
+  const q = n ? `${r}의 기록 ${n}개를 모든 도구에서 지우고 명단에서도 뺄까요?\n지우면 되돌릴 수 없어요.` : `${r}을(를) 선수 명단에서 뺄까요?`;
+  if (!confirm(q)) return;
+  b.disabled = true;
+  try {
+    const j = await D.delRider(r);
+    if (V.rider === r) V.rider = '';
+    if (D.rider() === r) { D.setRider(''); meLabel(); }
+    await afterDelete(n ? `${r} 기록 ${j.deleted}개를 지우고 명단에서 뺐어요` : `${r}을(를) 명단에서 뺐어요`);
+  } catch (err) { b.disabled = false; adminFail(err); }
+});
 
 // ---------- 고르기 ----------
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-app]'); if (!b) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
@@ -494,7 +563,8 @@ function demoData() {
 }
 
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
-else load();
+else load().then(loadOrphans);
+$('adminBtn').hidden = V.demo;
 }
 </script>
 </body>
