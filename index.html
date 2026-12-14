@@ -23,7 +23,7 @@ h1{margin:0;font:400 64px/1 "Black Han Sans","Noto Sans KR",sans-serif;color:var
 .grid{display:grid;gap:10px;margin-top:22px}
 a.card{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--tile);border-radius:16px;padding:16px;border:2px solid transparent}
 a.card:hover,a.card:focus-visible{border-color:var(--acc);outline:none}
-.card .ic{flex:none;width:52px;height:52px;border-radius:14px;background:var(--acc);color:#000;display:grid;place-items:center;font:400 24px "Black Han Sans",sans-serif}
+.card .ic{flex:none;width:68px;height:68px;border-radius:16px;background:var(--acc);color:#000;display:grid;place-items:center;font:400 24px "Black Han Sans",sans-serif}
 .card h2{margin:0;font:400 22px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
 .card p{margin:3px 0 0;color:var(--dim);font-size:14px}
 .card.soon{opacity:.5;pointer-events:none}
@@ -32,6 +32,7 @@ a.card:hover,a.card:focus-visible{border-color:var(--acc);outline:none}
 .how{margin-top:22px;background:var(--tile);border-radius:16px;padding:14px 16px;color:var(--dim);font-size:14px}
 .how b{color:var(--ink)}
 .how ol{margin:6px 0 0;padding-left:20px}
+.card .ic img{display:block;width:48px;height:48px}
 </style>
 </head>
 <body>
@@ -41,11 +42,11 @@ a.card:hover,a.card:focus-visible{border-color:var(--acc);outline:none}
   <button id="me" title="이 기기로 타는 라이더 고르기">내 이니셜</button>
  </div>
  <div class="grid">
-  <a class="card" href="board/"><span class="ic">보</span><div><h2>대세 보드</h2><p>팀 기록판. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p></div></a>
-  <a class="card" href="meter/"><span class="ic">미</span><div><h2>대세 미터</h2><p>평로라 파워·케이던스. 30초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p></div></a>
-  <a class="card" href="hilltime/"><span class="ic">힐</span><div><h2>대세 힐타임</h2><p>게이트가 떨어지는 쾅 소리부터 언덕 아래 선까지 시간 재기. 기록이 보드에 올라가요</p></div></a>
-  <a class="card" href="gate/"><span class="ic">게</span><div><h2>대세 게이트</h2><p>실제 출발처럼 무작위 신호를 내고, 긴 삐부터 움직일 때까지 반응 시간 재기. 기록이 보드에 올라가요</p></div></a>
-  <a class="card" href="form/"><span class="ic">폼</span><div><h2>대세 폼</h2><p>옆에서 찍은 슬로모션 영상으로 자세 각도와 페달 구간 보기. 영상은 기기 밖으로 안 나가고, 결과가 보드에 올라가요</p></div></a>
+  <a class="card" href="board/"><span class="ic"><img src="icons/board.svg" alt="" width="48" height="48"></span><div><h2>대세 보드</h2><p>팀 기록판. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p></div></a>
+  <a class="card" href="meter/"><span class="ic"><img src="icons/meter.svg" alt="" width="48" height="48"></span><div><h2>대세 미터</h2><p>평로라 파워·케이던스. 30초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p></div></a>
+  <a class="card" href="hilltime/"><span class="ic"><img src="icons/hilltime.svg" alt="" width="48" height="48"></span><div><h2>대세 힐타임</h2><p>게이트가 떨어지는 쾅 소리부터 언덕 아래 선까지 시간 재기. 기록이 보드에 올라가요</p></div></a>
+  <a class="card" href="gate/"><span class="ic"><img src="icons/gate.svg" alt="" width="48" height="48"></span><div><h2>대세 게이트</h2><p>실제 출발처럼 무작위 신호를 내고, 긴 삐부터 움직일 때까지 반응 시간 재기. 기록이 보드에 올라가요</p></div></a>
+  <a class="card" href="form/"><span class="ic"><img src="icons/form.svg" alt="" width="48" height="48"></span><div><h2>대세 폼</h2><p>옆에서 찍은 슬로모션 영상으로 자세 각도와 페달 구간 보기. 영상은 기기 밖으로 안 나가고, 결과가 보드에 올라가요</p></div></a>
  </div>
  <div class="how">
   <b>처음 쓰는 기기라면</b>
