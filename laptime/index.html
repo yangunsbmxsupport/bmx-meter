@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 랩타임 · 한 바퀴 시간</title>
-<meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 분홍 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 준비를 누르면 무작위 출발 신호(Riders ready, Watch the gate 말소리와 632Hz 삐 소리, 신호등)를 낼 수 있고, 라이더가 처음 띠를 지날 때 시계가 시작돼요. 크기 맞추기로 멀리 지나가는 사람은 무시하고, 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
+<meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 준비를 누르면 무작위 출발 신호(Riders ready, Watch the gate 말소리와 632Hz 삐 소리, 신호등)를 낼 수 있고, 라이더가 처음 띠를 지날 때 시계가 시작돼요. 폰이 흔들리면 띠와 화면 테두리가 빨강이 되고 시작이 막히며, 멈춰 있으면 초록이 돼요. 크기 맞추기로 멀리 지나가는 사람은 무시하고, 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,13 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 @media (orientation:landscape) and (min-width:700px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}#camBox{grid-row:span 5}}
-#camBox{position:relative;background:#0a0a0a;border-radius:14px;overflow:hidden;height:min(46vh,62vw);touch-action:none}
+#camBox{position:relative;background:#0a0a0a;border-radius:14px;overflow:hidden;height:min(46vh,62vw);touch-action:none;border:5px solid #2c2c2c;transition:border-color .2s,box-shadow .2s}
+#camBox.shaky{border-color:#ff2d2d;box-shadow:0 0 16px rgba(255,45,45,.6)}
+#camBox.steady{border-color:#2bff6a;box-shadow:0 0 16px rgba(43,255,106,.45)}
+#steady{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:14px;font-weight:700;padding:4px 12px;border-radius:999px}
+#steady:empty{display:none}
+#steady.shaky{background:#ff2d2d;color:#fff}
+#steady.steady{background:#2bff6a;color:#000}
 @media (orientation:landscape) and (min-width:700px){#camBox{height:calc(100vh - 70px);height:calc(100dvh - 70px)}}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #ov{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -124,10 +130,11 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="ov"></canvas>
   <div id="camTip"></div>
+  <div id="steady" role="status" aria-live="polite"></div>
   <div id="start">
    <ol>
     <li><b>결승선 옆</b>에 폰이나 패드를 세워요. 라이더가 화면을 가로질러 지나가게요.</li>
-    <li>화면을 눌러 <b>분홍 띠</b>를 결승선에 맞춰요.</li>
+    <li>화면을 눌러 <b>띠</b>를 결승선에 맞춰요. 폰이 멈춰 있으면 화면 테두리가 <b>초록</b>, 흔들리면 <b>빨강</b>이에요. 빨강일 때는 시작이 안 돼요.</li>
     <li><b>준비</b>를 누르면 출발 신호가 나고, 라이더가 <b>처음 띠를 지날 때</b> 시계가 시작돼요. 그다음부터 지날 때마다 한 바퀴씩 재요.</li>
     <li>다 탔으면 <b>끝내기</b>. 기록은 바퀴마다 보드에 저절로 올라가요.</li>
    </ol>
@@ -308,6 +315,7 @@ function frame(t) {
   const cur = new Float32Array(n);
   for (let a = 0, k = 0; a < along; a++) for (let c = c0; c < c1; c++, k++) cur[k] = S.vertical ? L(a * AW + c) : L(c * AW + a);
   const G = []; for (let i = 0; i < AW * AH; i += 9) G.push(L(i));
+  shakeImg(G, AH, t);
   if (!bg || bg.length !== n || bgG.length !== G.length) { bg = cur.slice(); bgG = G.slice(); nF = 1; curR = curExt = 0; return; }
   nF++;
   // 화면 전체 밝기가 같이 바뀐 만큼(구름, 자동 노출)은 빼요. 가운데 값이라 라이더 한 명으로는 안 흔들려요
@@ -339,6 +347,59 @@ function frame(t) {
   const now = performance.now();
   if (!fpsT) fpsT = now;
   if (now - fpsT >= 1000) { fps = Math.round(frameN * 1000 / (now - fpsT)); frameN = 0; fpsT = now; showPrec(); }
+}
+// ---------- 흔들림: 폰이 움직이면 띠와 테두리가 빨강, 멈춰 있으면 초록 ----------
+// 움직임 센서(회전 속도)를 먼저 쓰고, 센서가 없으면 화면 전체가 한꺼번에 바뀌는지로 봐요.
+// 화면으로 볼 때는 띠 근처를 빼고 봐서, 라이더가 지나가는 건 흔들림으로 안 쳐요
+let shaky = true, calmFrom = 0, prevG = null, imgE = 0, rotE = 0, motionLast = 0;
+const motionOn = () => motionLast && performance.now() - motionLast < 1000;
+function updShake(v, on, off, t) {
+  if (v > on) { calmFrom = 0; if (!shaky) setShaky(true); }
+  else if (v < off) { if (!calmFrom) calmFrom = t; if (shaky && t - calmFrom >= 1000) setShaky(false); }
+  else calmFrom = 0;
+}
+function shakeImg(G, AH, t) {
+  if (!prevG || prevG.length !== G.length) { prevG = G; return; }
+  const d = [];
+  for (let i = 0, j = 0; j < G.length; i += 9, j++) {
+    const v = S.vertical ? (i % AW) / AW : Math.floor(i / AW) / AH;
+    if (Math.abs(v - S.pos) >= 0.2) d.push(G[j] - prevG[j]);
+  }
+  prevG = G;
+  if (d.length < 50) return;
+  d.sort((a, b) => a - b);
+  const m = d[d.length >> 1];   // 화면 전체 밝기 변화는 빼요
+  const a = d.map(v => Math.abs(v - m)).sort((p, q) => p - q);
+  imgE += (a[Math.floor(a.length * 0.7)] - imgE) * 0.3;
+  if (!motionOn()) updShake(imgE, 8, 5, t);
+}
+function onMotion(e) {
+  const r = e.rotationRate;
+  if (!r || r.alpha == null) return;
+  const now = performance.now();
+  motionLast = now;
+  rotE += (Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0) - rotE) * 0.2;   // 1초에 몇 도 돌아가는지
+  updShake(rotE, 3, 1.5, now);
+}
+function listenMotion() {
+  // 아이폰·아이패드는 버튼을 누른 순간에 물어봐야 해요. 허락하지 않으면 화면으로 봐요
+  if (!window.DeviceMotionEvent) return;
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    DeviceMotionEvent.requestPermission().then(p => { if (p === 'granted') addEventListener('devicemotion', onMotion); }).catch(() => {});
+  } else addEventListener('devicemotion', onMotion);
+}
+const SHAKE_MSG = '휴대폰이 흔들려서 시작할 수 없어요. 멈춰 두면 초록이 돼요';
+function setShaky(v) {
+  shaky = v; calmFrom = 0; showShake();
+  if (mode === 'idle') { $('mainBtn').disabled = v || !!cal; $('state').textContent = v ? SHAKE_MSG : '멈췄어요. 준비를 누르면 시작해요'; }
+}
+function showShake() {
+  const box = $('camBox'), p = $('steady');
+  if (!camStream || mode === 'off') { box.classList.remove('shaky', 'steady'); p.className = ''; p.textContent = ''; return; }
+  box.classList.toggle('shaky', shaky); box.classList.toggle('steady', !shaky);
+  p.className = shaky ? 'shaky' : 'steady';
+  p.textContent = shaky ? (mode === 'run' ? '흔들려요 · 바퀴를 잘못 셀 수 있어요' : '흔들려요 · 폰을 고정하면 시작할 수 있어요')
+    : mode === 'idle' ? '멈췄어요 · 시작할 수 있어요' : '멈췄어요';
 }
 function detect(t, r, ext, thr) {
   const big = ext >= S.size / 100;
@@ -420,9 +481,11 @@ function draw() {
   ovc.clearRect(0, 0, r.W, r.H);
   if (!camStream) return;
   const thr = thrOf(S.sens), hot = curR >= thr, big = curExt >= S.size / 100;
-  const col = hot && big ? '#ff520d' : '#ff3d9a';
+  // 띠: 흔들리면 빨강, 멈춰 있으면 초록, 누가 지나가는 순간은 하늘색
+  const pass = hot && big;
+  const col = pass ? '#40d9ff' : shaky ? '#ff2d2d' : '#2bff6a';
   const bw = S.band / 100;
-  ovc.fillStyle = hot && big ? 'rgba(255,82,13,.28)' : 'rgba(255,61,154,.2)';
+  ovc.fillStyle = pass ? 'rgba(64,217,255,.35)' : shaky ? 'rgba(255,45,45,.28)' : 'rgba(43,255,106,.18)';
   ovc.strokeStyle = col; ovc.lineWidth = 2;
   let bx, by, bW, bH;
   if (S.vertical) { bx = r.x + (S.pos - bw / 2) * r.w; by = r.y; bW = bw * r.w; bH = r.h; }
@@ -440,7 +503,7 @@ function draw() {
   // 움직임 막대 (오른쪽 위)
   const mw = Math.min(200, r.W - 24), mx = r.W - mw - 10, my = 40;
   ovc.fillStyle = 'rgba(0,0,0,.6)'; ovc.fillRect(mx - 4, my - 4, mw + 8, 16);
-  ovc.fillStyle = hot ? (big ? '#ff520d' : '#a6a6a6') : '#40d9ff'; ovc.fillRect(mx, my, mw * Math.min(1, curR / (thr * 2)), 8);
+  ovc.fillStyle = hot ? (big ? '#fff' : '#a6a6a6') : '#40d9ff'; ovc.fillRect(mx, my, mw * Math.min(1, curR / (thr * 2)), 8);
   ovc.fillStyle = '#ff3d9a'; ovc.fillRect(mx + mw / 2 - 1, my - 3, 3, 14);
   if (hot) {
     ovc.font = '700 13px "Noto Sans KR",sans-serif'; ovc.textAlign = 'right';
@@ -487,17 +550,18 @@ function setMode(m, sub) {
   mode = m;
   const st = $('state'), ck = $('clock'), mb = $('mainBtn'), sb = $('stopBtn');
   st.className = ck.className = '';
-  if (m === 'idle') { st.textContent = sub || '준비를 누르면 시작해요'; if (!live) ck.textContent = '0.00'; }
+  if (m === 'idle') { st.textContent = sub || (shaky ? SHAKE_MSG : '준비를 누르면 시작해요'); if (!live) ck.textContent = '0.00'; }
   if (m === 'signal') { st.className = 'sig'; st.textContent = sub || '출발 신호'; ck.textContent = '0.00'; }
   if (m === 'wait') { st.className = 'wait'; st.textContent = sub || '띠를 처음 지나면 시계가 시작돼요'; ck.textContent = '0.00'; }
   if (m === 'run') { st.className = ck.className = 'run'; st.textContent = sub || '재는 중 · 띠를 지날 때마다 한 바퀴'; }
   if (m === 'off') st.textContent = sub || '카메라를 켜 주세요';
-  mb.disabled = m === 'off' || !!cal;
+  mb.disabled = m === 'off' || !!cal || (m === 'idle' && shaky);
   mb.textContent = m === 'run' ? '손으로 한 바퀴' : (m === 'signal' || m === 'wait') ? '손으로 시작' : '준비';
   mb.className = m === 'run' || m === 'signal' || m === 'wait' ? 'hand' : 'go';
   sb.hidden = !(m === 'signal' || m === 'wait' || m === 'run');
   sb.textContent = m === 'run' ? '끝내기' : '취소';
   if (m !== 'signal') { lightTimers.forEach(clearTimeout); if (m !== 'wait') lights(-1); }
+  showShake();
 }
 function mainPress(t) {
   if ($('mainBtn').disabled) return;
@@ -513,7 +577,7 @@ $('stopBtn').addEventListener('click', () => {
   stopSignal(); setMode('idle', '취소했어요');
 });
 function arm() {
-  if (!camStream) return;
+  if (!camStream || shaky) return;
   armed = false; quietN = 0;   // 띠에 이미 누가 서 있으면, 비워진 뒤부터 세요
   if (S.signal) runSignal(); else setMode('wait');
 }
@@ -781,6 +845,7 @@ async function start() {
   $('startErr').textContent = '';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('startErr').textContent = '이 브라우저는 카메라를 못 써요. 크롬이나 사파리로 열어 주세요.'; return; }
   $('startBtn').disabled = true;
+  listenMotion();
   // 소리 장치와 말소리는 버튼을 누른 순간에 깨워야 아이폰에서 나와요
   ensureCtx();
   if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
@@ -790,9 +855,10 @@ async function start() {
     await video.play().catch(() => {});
     try { const st = camStream.getVideoTracks()[0].getSettings(); if (st.frameRate) fps = Math.round(st.frameRate); } catch (e) {}
     resetDetect();
+    shaky = true; calmFrom = 0; prevG = null;
     startLoop();
     $('start').hidden = true;
-    $('camTip').textContent = '화면을 눌러 분홍 띠를 결승선에 맞춰요';
+    $('camTip').textContent = '화면을 눌러 띠를 결승선에 맞춰요';
     setTimeout(() => { $('camTip').textContent = ''; }, 6000);
     keepAwake();
     setMode('idle');
