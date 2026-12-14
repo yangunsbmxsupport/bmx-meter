@@ -44,7 +44,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .ctl label{color:var(--dim);font-size:14px}
 #chartWrap{position:relative;height:clamp(240px,46vh,420px)}
 #chart{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
-#tip{position:absolute;pointer-events:none;background:#000;border:1px solid #555;border-radius:10px;padding:6px 10px;font-size:13px;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px))}
+#tip{position:absolute;pointer-events:none;background:#000;border:1px solid #555;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.4;width:max-content;max-width:calc(100% - 8px);box-sizing:border-box;transform:translate(-50%,calc(-100% - 12px))}
 #tip[hidden]{display:none}
 #tip b{font:800 18px var(--num);display:block}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-top:6px}
@@ -140,15 +140,17 @@ const META = {
   '힐타임': { label: '대세 힐타임', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
   '폼': { label: '대세 폼', main: '페달 고르기(%)', low: [] },
-  '대회': { label: '대회', main: '순위(위)', low: ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)', '순위(위)'] }
 };
+// 대회 기록은 경기장마다 코스 길이가 달라서 경기장별 탭으로 나눠요.
+const VENUES = ['양양', '세종', '강화'];
+for (const p of VENUES) META['대회 ' + p] = { label: p + ' 대회', main: '가장 빠른 기록(초)', low: ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)', '가장 빠른 기록(초)', '순위(위)'] };
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
 
 const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best' };
 
 // ---------- 대회 기록 (연맹 경기실적에서 가져와 races.json에 넣어 둔 것. 기록장과 따로예요) ----------
-const RACE = '대회';
-const isRace = () => V.app === RACE;
+const isRaceName = n => /^대회 /.test(n);
+const isRace = () => isRaceName(V.app);
 const W = () => isRace() ? '대회' : '훈련';
 const rides = n => isRace() ? `대회 ${n}번` : `${n}번 탐`;
 let races = null;
@@ -157,12 +159,14 @@ async function loadRaces() {
   try {
     const res = await fetch('races.json', { cache: 'no-cache' });
     const j = await res.json();
-    races = { name: RACE, updated: j.updated, headers: ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)],
-      rows: j.rows.map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) };
-  } catch (e) { races = { name: RACE, headers: [], rows: [] }; }
+    const headers = ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)], vi = j.headers.indexOf('경기장');
+    races = VENUES.map(p => ({ name: '대회 ' + p, updated: j.updated, headers,
+      rows: j.rows.filter(r => r[vi] === p).map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) }))
+      .filter(a => a.rows.length);
+  } catch (e) { races = []; }
   return races;
 }
-const withRaces = apps => (!V.demo && races && races.rows.length) ? apps.filter(a => a.name !== RACE).concat([races]) : apps;
+const withRaces = apps => (!V.demo && races && races.length) ? apps.filter(a => !isRaceName(a.name)).concat(races) : apps;
 
 // ---------- 불러오기 ----------
 function message(html) { $('msg').innerHTML = html; $('msg').hidden = !html; }
@@ -262,7 +266,7 @@ function bestOf(recs, k) { let b = null; for (const o of recs) { const v = o.v[k
 function drawAll() {
   const A = app();
   $('raceNote').hidden = !isRace();
-  if (isRace()) $('raceNote').textContent = `대한자전거연맹 BMX 대회 경기실적에서 가져온 2025년부터의 대회 기록이에요 (${races.updated} 기준). 표에 모토 1·2·3, 준결승, 결승 기록이 차례로 나와요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요. 대회마다 코스가 달라서 기록은 같은 대회끼리 비교해요. 예선·준결승에서 끝난 경기는 순위 없이 비고에 적었어요.`;
+  if (isRace()) $('raceNote').textContent = `대한자전거연맹 BMX 대회 경기실적에서 가져온 2025년부터의 ${V.app.slice(3)} 경기장 대회 기록이에요 (${races[0].updated} 기준). 경기장마다 코스 길이가 달라서 경기장별로 나눴어요. 같은 경기장 안에서는 그래프와 '처음보다' 칸으로 몇 초 줄었는지 볼 수 있어요. '가장 빠른 기록'은 그날 모토 1·2·3, 준결승, 결승 가운데 가장 빠른 기록이에요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요.`;
   $('tabs').innerHTML = V.apps.map(a => `<button role="tab" data-app="${esc(a.name)}" aria-selected="${a.name === V.app}">${esc((META[a.name] || {}).label || a.name)}</button>`).join('');
   const riders = [...new Set(A.recs.map(o => o.rider))].sort();
   if (V.rider && !riders.includes(V.rider)) V.rider = '';
@@ -516,7 +520,7 @@ async function loadOrphans() {
   orphans = [];
   if (!isAdmin()) return;
   try {
-    const all = await D.riders(), used = new Set(V.apps.filter(a => a.name !== RACE).flatMap(a => a.recs.map(o => o.rider)));
+    const all = await D.riders(), used = new Set(V.apps.filter(a => !isRaceName(a.name)).flatMap(a => a.recs.map(o => o.rider)));
     orphans = all.filter(r => !used.has(r));
   } catch (e) {}
   drawAdminBar();
@@ -526,7 +530,7 @@ function drawAdminBar() {
   $('adminBtn').hidden = V.demo;
   $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
-  const n = V.rider ? V.apps.filter(a => a.name !== RACE).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
+  const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
   bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요.</b>' +
     (V.rider ? `<button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">기록 없는 이니셜: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 명단에서 빼기">${esc(r)} ✕</button>`).join('')}</span>` : '');
@@ -552,7 +556,7 @@ $('table').addEventListener('click', async e => {
 $('adminBar').addEventListener('click', async e => {
   const b = e.target.closest('button[data-delrider]'); if (!b || !isAdmin()) return;
   const r = b.dataset.delrider;
-  const n = V.apps.filter(a => a.name !== RACE).reduce((t, a) => t + a.recs.filter(o => o.rider === r).length, 0);
+  const n = V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === r).length, 0);
   const q = n ? `${r}의 기록 ${n}개를 모든 도구에서 지우고 명단에서도 뺄까요?\n지우면 되돌릴 수 없어요.` : `${r}을(를) 선수 명단에서 뺄까요?`;
   if (!confirm(q)) return;
   b.disabled = true;
