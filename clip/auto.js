@@ -248,7 +248,81 @@
     return { mv, rider: maskSignal(diffs, top), gate: maskSignal(diffs, low), top, low };
   }
 
-  const api = { refineTone, riderGate, fft, scan, toneSegments, startTone, slam, cells, cellDiff, movingRows, maskSignal, bandMask, lineMask, bursts, median };
+
+  /**
+   * 소리 덩어리 찾기 (목소리 "준비, 출발", 호루라기, 다른 신호음 등). 높이와 상관없이 소리 크기만 봐요.
+   * 조용하다가 커진 곳이 한 덩어리의 시작이에요. 실제 0.12초 넘게 조용하면 다음 덩어리로 나눠요.
+   * af: 소리 1초가 실제 몇 분의 1초인지 (슬로모션으로 느려진 배율). 돌려주는 t는 소리 파일 시간이에요.
+   */
+  function soundEvents(x, sr, t0, t1, af) {
+    af = af || 1;
+    const hop = Math.max(8, Math.round(0.002 * af * sr)), win = hop * 2;
+    const i0 = Math.max(0, Math.floor(t0 * sr)), i1 = Math.min(x.length, Math.floor(t1 * sr));
+    if (i1 - i0 < win * 10) return [];
+    // 낮은 웅웅거림(바람·차 소리)을 줄이는 아주 약한 거르기
+    const a = Math.exp(-2 * Math.PI * 20 / sr);
+    const y = new Float32Array(i1 - i0); let px = x[i0] || 0, py = 0;
+    for (let i = i0; i < i1; i++) { const v = x[i]; py = a * (py + v - px); px = v; y[i - i0] = py; }
+    const db = [];
+    for (let j = 0; j + win <= y.length; j += hop) { let e = 0; for (let k = j; k < j + win; k++) e += y[k] * y[k]; db.push(10 * Math.log10(e / win + 1e-12)); }
+    const sorted = db.slice().sort((p, q) => p - q);
+    const floor = sorted[Math.floor(sorted.length * 0.2)], peak = sorted[sorted.length - 1];
+    if (peak - floor < 15) return [];
+    const on = floor + Math.max(10, 0.3 * (peak - floor)), off = floor + 6;
+    const gap = Math.max(1, Math.round(0.12 * af * sr / hop));
+    const ev = []; let cur = null, quiet = 0;
+    for (let j = 0; j < db.length; j++) {
+      if (cur) {
+        if (db[j] < off) { if (++quiet >= gap) { cur.j1 = j - quiet; ev.push(cur); cur = null; } }
+        else { quiet = 0; if (db[j] > cur.peak) cur.peak = db[j]; }
+      } else if (db[j] >= on) {
+        let s = j; while (s > 0 && db[s - 1] > off) s--; // 커지기 시작한 곳까지 거슬러 가요
+        if (ev.length && s <= ev[ev.length - 1].j1) s = j;
+        cur = { j0: s, peak: db[j] }; quiet = 0;
+      }
+    }
+    if (cur) { cur.j1 = db.length - 1; ev.push(cur); }
+    const at = j => (i0 + j * hop + hop) / sr;
+    return ev.map(e => ({ t: at(e.j0), t1: at(e.j1), db: e.peak - floor }));
+  }
+
+  /**
+   * 크게 움직이기 시작한 곳 (선수가 균형 잡느라 살짝 흔들리는 건 무시해요).
+   * 확실히 크게 달라진 곳(가장 큰 변화의 절반)을 먼저 찾고, 거기서 거꾸로 가며
+   * 가만히 있을 때 수준으로 돌아가는 곳까지 가요. 그 다음 장면이 움직이기 시작한 순간이에요.
+   * v: 기준 장면과의 차이(시간 순), base: 앞쪽 몇 개가 가만히 있는 부분인지
+   */
+  function departure(v, base, o) {
+    o = o || {};
+    base = Math.max(3, Math.min(v.length - 3, base));
+    const head = v.slice(0, base).filter(Number.isFinite);
+    const md = median(head), sd = mad(head, md);
+    const lo = md + Math.max(3 * sd, o.floor || 1.5);
+    let mx = -Infinity, im = -1;
+    for (let i = 0; i < v.length; i++) if (v[i] > mx) { mx = v[i]; im = i; }
+    if (!(mx - md > Math.max(10 * sd, o.min || 6))) return { i: -1, thr: lo };
+    const hi = md + 0.5 * (mx - md);
+    let h = -1;
+    for (let i = 0; i < v.length - 1; i++) if (v[i] > hi && v[i + 1] > hi) { h = i; break; }
+    if (h < 0) h = im;
+    let i = h;
+    while (i > 0 && v[i - 1] > lo) i--;
+    return { i, thr: lo, hi };
+  }
+
+
+  /**
+   * 휴대폰이 움직인 곳 찾기: 화면 대부분의 칸이 같이 달라지면 휴대폰이 움직인 거예요(라이더는 화면 일부만 차지해요).
+   * diffs 앞쪽 noiseN개는 가만히 있는 부분. 돌려주는 값: { cut: 휴대폰이 움직이기 시작한 자리(없으면 -1), still: 가만히 있을 때 흔들림 }
+   */
+  function cameraCut(diffs, noiseN) {
+    const g = diffs.map(d => { const a = Array.from(d, Math.abs).sort((p, q) => p - q); return a[a.length >> 1]; });
+    const still = median(g.slice(0, noiseN)), lim = Math.max(3, 3 * still);
+    for (let i = noiseN; i < g.length - 1; i++) if (g[i] > lim && g[i + 1] > lim) return { cut: i, still, g };
+    return { cut: -1, still, g };
+  }
+
+  const api = { cameraCut, soundEvents, departure, refineTone, riderGate, fft, scan, toneSegments, startTone, slam, cells, cellDiff, movingRows, maskSignal, bandMask, lineMask, bursts, median };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DaeseAuto = api;
 })(typeof window !== 'undefined' ? window : this);
