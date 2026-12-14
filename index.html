@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 · 대전BMX유소년팀 훈련 연구소</title>
-<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 위쪽 점선 상자에 재는 도구 5개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 결승선을 지날 때마다 한 바퀴 시간을 재는 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼)가 있고, 분홍 선이 아래로 모여 큰 카드인 팀 기록판 대세 보드로 이어져요. 5개 도구 기록이 모두 대세 보드로 저절로 모인다는 구조를 보여 줘요. 기기마다 라이더 이니셜을 한 번 고르면 모든 도구가 그 이니셜로 기록을 저장해요. 처음 쓰는 사람을 위한 움직이는 사용법(guide/)으로 가는 버튼도 있어요.">
+<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 위쪽 점선 상자에 재는 도구 5개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 결승선을 지날 때마다 한 바퀴 시간을 재는 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼)가 있고, 분홍 선이 아래로 모여 큰 카드인 팀 기록판 대세 보드로 이어져요. 5개 도구 기록이 모두 대세 보드로 저절로 모인다는 구조를 보여 줘요. 기기마다 라이더 이니셜을 한 번 고르면 모든 도구가 그 이니셜로 기록을 저장해요. 보드 아래에는 보드와 연결하지 않고 누구나 바로 쓰는 대세 랜덤게이트(랜덤 출발 신호 소리만 내는 도구, randomgate/)가 따로 있어요. 처음 쓰는 사람을 위한 움직이는 사용법(guide/)으로 가는 버튼도 있어요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,6 +48,16 @@ a.board:hover,a.board:focus-visible{background:linear-gradient(135deg,#3d1127,#1
 .board .go{margin-left:auto;font-size:26px;color:var(--acc)}
 .tag{display:inline-block;white-space:nowrap;font-size:12px;line-height:1.5;color:#000;background:var(--acc);border-radius:999px;padding:0 8px;vertical-align:5px;font-family:"Noto Sans KR",sans-serif}
 @media (max-width:420px){.board{gap:12px;padding:16px 12px}.board .ic{width:62px;height:62px}.board .ic img{width:44px;height:44px}.board h2{font-size:23px}}
+.solo{margin-top:22px}
+.solo h3{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--dim)}
+a.free{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--tile);border:2px solid #333;color:inherit;text-decoration:none}
+a.free:hover,a.free:focus-visible{border-color:var(--acc);outline:none}
+a.free .ic{flex:none;width:56px;height:56px;border-radius:14px;background:var(--acc);display:grid;place-items:center}
+a.free .ic img{display:block;width:40px;height:40px}
+a.free h2{margin:0;font:400 20px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
+a.free p{margin:2px 0 0;color:var(--dim);font-size:13px;line-height:1.35}
+a.free .go{margin-left:auto;font-size:22px;color:var(--acc)}
+.tag.nb{background:#333;color:var(--ink)}
 .how{margin-top:22px;background:var(--tile);border-radius:16px;padding:14px 16px;color:var(--dim);font-size:14px}
 .how b{color:var(--ink)}
 .how ol{margin:6px 0 0;padding-left:20px}
@@ -80,6 +90,10 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
    <span class="head"></span>
   </div>
   <a class="board" href="board/"><span class="ic"><img src="icons/board.svg" alt="" width="52" height="52"></span><div><h2>대세 보드 <span class="tag">팀 기록판</span></h2><p>5개 도구 기록이 내 이니셜로 다 여기 모여요. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p></div><span class="go" aria-hidden="true">›</span></a>
+ </section>
+ <section class="solo" aria-label="보드와 연결하지 않는 도구">
+  <h3>보드 연결 없이 누구나 바로 써요</h3>
+  <a class="free" href="randomgate/"><span class="ic"><img src="icons/randomgate.svg" alt="" width="40" height="40"></span><div><h2>대세 랜덤게이트 <span class="tag nb">기록 저장 없음</span></h2><p>랜덤 출발 신호 소리만 내요. 이니셜도 팀 코드도 필요 없어요</p></div><span class="go" aria-hidden="true">›</span></a>
  </section>
  <div class="how">
   <b>처음 쓰는 기기라면</b>
