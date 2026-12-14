@@ -1,0 +1,185 @@
+/* 대세 공통 — 대세 기록장(구글 시트) 연결, 이니셜·팀 코드, 이니셜 고르기 창
+ * 모든 대세 페이지(보드, 미터, 앞으로 힐타임·게이트·폼)가 이 파일 하나를 같이 써요.
+ * 이니셜과 팀 코드는 기기마다 한 번만 고르면 모든 대세 페이지에 똑같이 적용돼요.
+ */
+(function () {
+  // ▼ 구글 시트에서 [배포] 후 받은 웹 앱 주소 (https://script.google.com/macros/s/…/exec)
+  const API = '';
+
+  const K_RIDER = 'daese_rider', K_CODE = 'daese_code';
+  const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const RIDER_RE = /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/;
+  const ERR = {
+    code: '팀 코드가 맞지 않아요.',
+    setup: '기록장 스크립트에 팀 코드가 아직 안 들어갔어요.',
+    net: '기록장에 연결하지 못했어요. 인터넷을 확인해 주세요.',
+    noapi: '기록장 주소가 아직 연결되지 않았어요.'
+  };
+  const fail = (e, msg) => { const x = new Error(msg || ERR[e] || '기록장에서 오류가 났어요.'); x.kind = e; return x; };
+
+  async function call(params, post) {
+    if (!API) throw fail('noapi');
+    const body = Object.assign({ code: get(K_CODE) }, params);
+    let res;
+    try {
+      res = post
+        ? await fetch(API, { method: 'POST', body: JSON.stringify(body) }) // text/plain 이라 미리 묻는 요청 없이 바로 가요
+        : await fetch(API + '?' + new URLSearchParams(body), { cache: 'no-store' });
+    } catch (e) { throw fail('net'); }
+    let j;
+    try { j = await res.json(); } catch (e) { throw fail('net'); }
+    if (!j.ok) throw fail(j.error, j.error === 'server' ? '기록장 오류: ' + (j.message || '') : '');
+    return j;
+  }
+
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+
+  const D = {
+    configured: !!API,
+    rider: () => get(K_RIDER),
+    code: () => get(K_CODE),
+    setRider: r => set(K_RIDER, r),
+    setCode: c => set(K_CODE, c),
+    newId,
+    riders: () => call({ action: 'riders' }).then(j => j.riders),
+    list: () => call({ action: 'list' }).then(j => j.apps),
+    addRider: r => call({ action: 'addRider', rider: r }, true).then(j => j.riders),
+    /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. */
+    save: (app, values, id) => call({ action: 'save', app, rider: get(K_RIDER), id, at: new Date().toISOString(), values }, true),
+    /** 페이지를 닫거나 다른 앱으로 넘어갈 때 조용히 보내기 */
+    beacon(app, values, id) {
+      if (!API || !navigator.sendBeacon || !get(K_RIDER)) return false;
+      const body = JSON.stringify({ code: get(K_CODE), action: 'save', app, rider: get(K_RIDER), id, at: new Date().toISOString(), values });
+      try { return navigator.sendBeacon(API, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e) { return false; }
+    },
+    pick,
+    toast
+  };
+  window.Daese = D;
+
+  // ---------- 화면 조각 (다크 테마, 노랑 포인트) ----------
+  const css = `
+.ds-back{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+.ds-box{width:min(420px,100%);max-height:100%;overflow-y:auto;background:#141414;color:#f4f4f4;border-radius:16px;padding:18px;font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;box-shadow:0 10px 40px #000}
+.ds-box h2{margin:0 0 4px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#ffd400}
+.ds-box p{margin:6px 0;color:#a6a6a6;font-size:14px}
+.ds-box label{display:block;margin-top:14px;font-size:14px;color:#d0d0d0}
+.ds-box input{display:block;width:100%;margin-top:6px;min-height:46px;font:700 18px "Noto Sans KR",sans-serif;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 12px;text-transform:uppercase;box-sizing:border-box}
+.ds-box input.ds-code{text-transform:none}
+.ds-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ds-chips button,.ds-row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;cursor:pointer}
+.ds-chips button[aria-pressed=true]{background:#ffd400;color:#000;border-color:#ffd400}
+.ds-row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.ds-row .ds-go{background:#ffd400;color:#000;border-color:#ffd400}
+.ds-row .ds-skip{margin-right:auto;background:none;border:0;color:#a6a6a6;text-decoration:underline;font-weight:400;font-size:14px;padding:0 4px}
+.ds-err{color:#ff8a5c!important;min-height:1.2em}
+.ds-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);background:#222;color:#fff;border:1px solid #444;border-radius:12px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 6px 24px #000}
+.ds-toast.ok{border-color:#ffd400}.ds-toast.bad{border-color:#ff520d}
+.ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ffd400;color:#000;cursor:pointer}
+`;
+  let styled = false;
+  const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
+
+  let toastEl = null, toastTimer = 0;
+  function toast(msg, kind, action) {
+    style();
+    if (toastEl) toastEl.remove();
+    clearTimeout(toastTimer);
+    toastEl = document.createElement('div');
+    toastEl.className = 'ds-toast ' + (kind || '');
+    toastEl.setAttribute('role', 'status');
+    toastEl.innerHTML = `<span>${esc(msg)}</span>`;
+    if (action) {
+      const b = document.createElement('button'); b.textContent = action.label;
+      b.onclick = () => { toastEl.remove(); toastEl = null; action.run(); };
+      toastEl.appendChild(b);
+    }
+    document.body.appendChild(toastEl);
+    if (!action) toastTimer = setTimeout(() => { if (toastEl) { toastEl.remove(); toastEl = null; } }, 3500);
+  }
+
+  /**
+   * 이니셜(과 처음이면 팀 코드)을 고르는 창. 고른 이니셜을 돌려주고, 건너뛰면 null.
+   * opts: { title, note, skipLabel }
+   */
+  function pick(opts) {
+    opts = opts || {};
+    style();
+    return new Promise(resolve => {
+      const back = document.createElement('div'); back.className = 'ds-back';
+      const needCode = !get(K_CODE);
+      back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsT">
+  <h2 id="dsT">${esc(opts.title || '누가 타나요?')}</h2>
+  <p>${esc(opts.note || '이 기기에서 한 번 고르면 대세 미터·보드에 똑같이 적용돼요. 기록은 이니셜로만 저장돼요.')}</p>
+  <label>팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드"></label>
+  <div id="dsList"><label>이니셜 고르기</label><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
+  <label>처음이면 이니셜 쓰기<input id="dsNew" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: HD"></label>
+  <p class="ds-err" id="dsErr"></p>
+  <div class="ds-row">${opts.skipLabel ? `<button class="ds-skip" id="dsSkip">${esc(opts.skipLabel)}</button>` : ''}<button id="dsCancel">닫기</button><button class="ds-go" id="dsOk">확인</button></div>
+</div>`;
+      document.body.appendChild(back);
+      const $ = id => back.querySelector('#' + id);
+      const codeIn = $('dsCode'), newIn = $('dsNew'), chips = $('dsChips'), err = $('dsErr');
+      codeIn.value = get(K_CODE);
+      if (!needCode) codeIn.parentElement.style.display = 'none';
+      let chosen = get(K_RIDER);
+      const close = v => { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = e => { if (e.key === 'Escape') close(null); };
+      document.addEventListener('keydown', onKey);
+
+      function drawChips(list) {
+        if (!list.length) { chips.innerHTML = '<p>아직 명단이 없어요. 아래에 이니셜을 써 주세요.</p>'; return; }
+        chips.innerHTML = list.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === chosen}">${esc(r)}</button>`).join('');
+      }
+      chips.addEventListener('click', e => {
+        const b = e.target.closest('button[data-r]'); if (!b) return;
+        chosen = b.dataset.r; newIn.value = '';
+        chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      });
+      newIn.addEventListener('input', () => { if (newIn.value) chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', false)); });
+
+      async function load() {
+        if (!API) { chips.innerHTML = '<p>기록장 연결 전이라 명단이 없어요. 아래에 이니셜을 써 주세요.</p>'; return; }
+        if (!get(K_CODE)) { chips.innerHTML = '<p>팀 코드를 넣고 확인을 누르면 명단이 나와요.</p>'; return; }
+        try { drawChips(await D.riders()); err.textContent = ''; }
+        catch (e) {
+          chips.innerHTML = '';
+          err.textContent = e.message;
+          if (e.kind === 'code') { codeIn.parentElement.style.display = ''; set(K_CODE, ''); }
+        }
+      }
+      load();
+
+      $('dsCancel').onclick = () => close(null);
+      if ($('dsSkip')) $('dsSkip').onclick = () => close('');
+      back.addEventListener('click', e => { if (e.target === back) close(null); });
+      $('dsOk').onclick = async () => {
+        err.textContent = '';
+        const code = codeIn.value.trim();
+        if (API && !code) { err.textContent = '팀 코드를 넣어 주세요.'; codeIn.focus(); return; }
+        if (code !== get(K_CODE)) {
+          set(K_CODE, code);
+          if (API) {
+            try { drawChips(await D.riders()); }
+            catch (e) { err.textContent = e.message; if (e.kind === 'code') set(K_CODE, ''); return; }
+            if (!newIn.value.trim() && !chosen) { err.textContent = '이니셜을 고르거나 써 주세요.'; return; }
+          }
+        }
+        const typed = newIn.value.trim().toUpperCase();
+        const r = typed || chosen;
+        if (!r) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
+        if (!RIDER_RE.test(r)) { err.textContent = '이니셜은 영어나 한글 1~6글자로 써 주세요.'; newIn.focus(); return; }
+        if (typed && API) {
+          $('dsOk').disabled = true;
+          try { await D.addRider(r); }
+          catch (e) { err.textContent = e.message; $('dsOk').disabled = false; return; }
+        }
+        set(K_RIDER, r);
+        close(r);
+      };
+      (needCode && API ? codeIn : newIn).focus();
+    });
+  }
+})();
