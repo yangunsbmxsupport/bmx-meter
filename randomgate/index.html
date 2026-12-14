@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대세 랜덤게이트 · 랜덤 출발 신호 소리</title>
+<meta name="claude:search" content="대세 랜덤게이트: 누구나 바로 쓰는 BMX 레이싱 랜덤 게이트 출발 신호 소리 웹페이지예요. 출발 신호를 누르면 Riders ready, Watch the gate 말소리 뒤 무작위로 기다렸다가 규정 출발 신호(632Hz 짧은 삐 3번과 긴 삐)와 신호등(빨강·노랑·노랑·초록)이 나와요. 한국어 말소리, 준비·출발 목소리, 말소리 없이도 고를 수 있고, 몇 초마다 저절로 계속 반복할 수도 있어요. 카메라·마이크를 안 쓰고, 팀 코드나 이니셜이 필요 없고, 기록을 재거나 대세 보드에 저장하지 않아요. 반응 시간을 재려면 대세 게이트를 써요.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px 8px;background:var(--acc);color:#000}
+h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
+h1 a{color:inherit;text-decoration:none}
+.home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#000;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
+.home:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+@media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
+.tic{flex:none;display:block;width:30px;height:30px}
+.desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
+button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--acc);color:#000;border-color:var(--acc)}
+a{color:var(--me)}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
+#clockBox{background:var(--tile);border-radius:14px;padding:16px 14px 18px;text-align:center;user-select:none;-webkit-user-select:none}
+#lights{display:flex;justify-content:center;gap:clamp(10px,4vw,24px);margin:4px 0 12px}
+#lights i{width:clamp(44px,16vw,84px);aspect-ratio:1;border-radius:50%;background:#2a2a2a;border:2px solid #333;transition:background .04s}
+#lights i.on.r{background:#ff2d2d;border-color:#ff2d2d;box-shadow:0 0 22px #ff2d2d}
+#lights i.on.y{background:#ffd400;border-color:#ffd400;box-shadow:0 0 22px #ffd400}
+#lights i.on.g{background:#2bff6a;border-color:#2bff6a;box-shadow:0 0 28px #2bff6a}
+#state{font:400 clamp(26px,8vw,40px)/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--dim);min-height:1.25em}
+#state.seq{color:var(--acc)}#state.done{color:var(--ok)}
+#sub{font-size:14px;color:var(--dim);min-height:1.4em;margin-top:4px}
+#goBtn{min-height:76px;font-size:22px;border-radius:16px}
+#goBtn.stop{background:#262626;color:var(--ink);border-color:#444}
+.box{background:var(--tile);border-radius:14px;padding:10px 12px}
+.box h2{margin:0 0 4px;font-size:15px;color:var(--dim);font-weight:700}
+label{display:block;font-size:15px;margin-top:10px}
+label small{color:var(--dim)}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+input[type=number],select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 10px;max-width:100%}
+input[type=number]{width:5.5em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tog{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
+.tog input{width:24px;height:24px;accent-color:var(--acc);flex:none}
+.note{font-size:13px;color:var(--dim);margin:6px 0 0}
+.note b{color:var(--ink)}
+.free{display:inline-block;font-size:12px;line-height:1.5;color:#000;background:var(--me);border-radius:999px;padding:0 8px;font-weight:700}
+a.more{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid #5a1838;background:#120509;color:var(--ink);text-decoration:none}
+a.more .ic{flex:none;width:40px;height:40px;border-radius:10px;background:var(--acc);display:grid;place-items:center}
+a.more .ic img{width:28px;height:28px;display:block}
+a.more b{display:block;font:400 17px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+a.more span{font-size:13px;color:var(--dim)}
+a.more .go{margin-left:auto;font-size:22px;color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+ <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
+ <img class="tic" src="../icons/randomgate.svg" alt="" width="30" height="30"><h1><a href="../">대세</a> 랜덤게이트</h1><p class="desc">누구나 바로 쓰는 랜덤 출발 신호 소리. 로그인도 이니셜도 필요 없고, 기록은 저장하지 않아요</p>
+</header>
+<main>
+ <div id="clockBox">
+  <div id="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="y"></i><i class="g"></i></div>
+  <div id="state" aria-live="polite">준비됐어요</div>
+  <div id="sub">출발 신호를 누르면 시작해요</div>
+ </div>
+
+ <button class="go" id="goBtn">출발 신호</button>
+
+ <section class="box">
+  <h2>신호 고르기 <span class="free">기록 저장 없음</span></h2>
+  <label>말소리 <select id="voice"><option value="en">Riders ready. Watch the gate.</option><option value="ko">라이더 준비. 게이트를 보세요.</option><option value="go">준비, 출발 (삐 없이 목소리로 출발)</option><option value="off">말소리 없이 삐 소리만</option></select></label>
+  <label>무작위로 기다리는 시간 <small>말소리 끝나고 첫 삐까지 (규정 0.1~2.7초)</small></label>
+  <div class="row"><input type="number" id="rMin" min="0" max="5" step="0.1" inputmode="decimal"> ~ <input type="number" id="rMax" min="0.1" max="8" step="0.1" inputmode="decimal"> 초</div>
+  <label>소리 크기 <small id="volLbl"></small><input type="range" id="vol" min="0.1" max="1" step="0.05"></label>
+  <label class="tog"><input type="checkbox" id="auto"> 저절로 계속 반복</label>
+  <label id="gapRow">다음 출발까지 <small id="gapLbl"></small><input type="range" id="gap" min="4" max="60" step="1"></label>
+  <p class="note">아이폰은 <b>무음 스위치</b>를 꺼야 소리가 나요. 크게 쓰려면 블루투스 스피커를 연결해도 돼요. 여기서는 시간을 재지 않아서 스피커가 조금 늦게 나와도 괜찮아요.</p>
+  <p class="note">고른 설정은 이 기기에만 남아요.</p>
+ </section>
+
+ <a class="more" href="../gate/"><span class="ic"><img src="../icons/gate.svg" alt="" width="28" height="28"></span><div><b>반응 시간도 재고 싶다면</b><span>대세 게이트는 같은 신호를 내고 카메라로 출발 반응 시간을 재서 보드에 올려요</span></div><span class="go" aria-hidden="true">›</span></a>
+</main>
+
+<script>
+'use strict';
+// 출발 신호는 대세 게이트와 같아요: 짧은 삐 0.06초 3번(0.12초 간격) 뒤 긴 삐 2.25초, 632Hz
+const HZ = 632, SHORT = 0.06, GAPS = 0.12, LONG = 2.25;
+const $ = id => document.getElementById(id);
+
+// ---------- 설정 (이 기기에만 저장) ----------
+const K_SET = 'daese_rgate';
+const DEF = { voice: 'en', rMin: 0.1, rMax: 2.7, vol: 0.9, auto: false, gap: 10 };
+const S = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(K_SET) || 'null') || {}); } catch (e) { return Object.assign({}, DEF); } })();
+const saveS = () => { try { localStorage.setItem(K_SET, JSON.stringify(S)); } catch (e) {} };
+
+// ---------- 오디오 ----------
+let ctx = null, master = null;
+const clockWin = []; let clockK = null;   // 오디오 시계 → 화면 시계 맞추기 (신호등을 소리에 맞춰요)
+function sampleClock() {
+  if (!ctx || ctx.state !== 'running') return;
+  const p = performance.now(), d = p - ctx.currentTime * 1000;
+  clockWin.push([p, d]);
+  while (clockWin.length && p - clockWin[0][0] > 4000) clockWin.shift();
+  let m = Infinity; for (const w of clockWin) if (w[1] < m) m = w[1];
+  clockK = m;
+}
+const ctxToPerf = t => t * 1000 + (clockK == null ? performance.now() - ctx.currentTime * 1000 : clockK);
+function outInfo() {
+  if (ctx.getOutputTimestamp) {
+    const o = ctx.getOutputTimestamp();
+    if (o && o.performanceTime > 0 && o.contextTime > 0) return { how: 'ts', p: o.performanceTime, c: o.contextTime };
+  }
+  return { how: 'lat', lat: ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000 };
+}
+const ctxToOut = (t, o) => o.how === 'ts' ? o.p + (t - o.c) * 1000 : ctxToPerf(t) + o.lat;
+function ensureCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!ctx) {
+    ctx = new AC({ latencyHint: 'interactive' });
+    master = ctx.createGain(); master.gain.value = S.vol; master.connect(ctx.destination);
+    clockWin.length = 0; clockK = null;
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+function audioSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
+/** 삐 소리 하나 예약. 기기 스피커가 작아도 잘 들리게 네모 파형이에요 */
+const playing = [];
+function tone(f, t, dur) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'square'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.003);
+  g.gain.setValueAtTime(0.5, t + dur - 0.004); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  playing.push(o);
+  o.onended = () => { const i = playing.indexOf(o); if (i >= 0) playing.splice(i, 1); };
+}
+function hush() { while (playing.length) { try { playing.pop().stop(); } catch (e) {} } }
+function speak(text, lang, rate) {
+  return new Promise(res => {
+    if (!text || !('speechSynthesis' in window)) { setTimeout(res, text ? 1800 : 600); return; }
+    let done = false;
+    const fin = () => { if (done) return; done = true; clearTimeout(to); res(); };
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = rate || 0.95; u.volume = 1;
+    const v = speechSynthesis.getVoices().find(x => (x.lang || '').replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2)));
+    if (v) u.voice = v;
+    u.onend = fin; u.onerror = fin;
+    const to = setTimeout(fin, 1500 + text.length * 110);   // 말이 끝났다는 알림이 안 오는 폰도 있어요
+    try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
+  });
+}
+const VOICE = { en: ['Riders ready. Watch the gate.', 'en-US'], ko: ['라이더 준비. 게이트를 보세요.', 'ko-KR'], go: ['준비', 'ko-KR'], off: ['', ''] };
+
+// ---------- 신호등 ----------
+const lightEls = [...document.querySelectorAll('#lights i')];
+let timers = [];
+const later = (fn, ms) => { timers.push(setTimeout(fn, Math.max(0, ms))); };
+function lights(n) { lightEls.forEach((el, i) => el.classList.toggle('on', i < n)); }
+
+// ---------- 흐름: idle → seq(말소리·기다림·삐) → done → (반복이면) seq … ----------
+let mode = 'idle', gen = 0, count = 0, countTimer = 0;
+const busy = () => mode === 'seq';
+function setState(text, cls, sub) {
+  $('state').textContent = text; $('state').className = cls || '';
+  if (sub !== undefined) $('sub').textContent = sub;
+}
+function setBtn() {
+  const waiting = mode === 'seq' || (mode === 'done' && S.auto);
+  $('goBtn').textContent = mode === 'seq' ? '멈추기' : (mode === 'done' && S.auto ? '반복 멈추기' : '출발 신호');
+  $('goBtn').classList.toggle('stop', waiting);
+}
+function stop(msg) {
+  gen++; hush(); timers.forEach(clearTimeout); timers = []; clearInterval(countTimer);
+  try { speechSynthesis.cancel(); } catch (e) {}
+  lights(0); mode = 'idle';
+  setState('준비됐어요', '', msg || '출발 신호를 누르면 시작해요');
+  setBtn();
+}
+$('goBtn').addEventListener('click', () => {
+  if (mode === 'seq' || (mode === 'done' && S.auto)) { stop('멈췄어요'); return; }
+  // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
+  audioSession('playback');
+  ensureCtx();
+  if (!ctx) { setState('소리를 못 내요', '', '이 브라우저는 소리 장치를 못 써요. 크롬이나 사파리로 열어 주세요.'); return; }
+  keepAwake();
+  run();
+});
+
+async function run() {
+  const g = ++gen;
+  timers.forEach(clearTimeout); timers = []; clearInterval(countTimer);
+  mode = 'seq'; setBtn(); lights(0);
+  const [text, lang] = VOICE[S.voice] || VOICE.en;
+  setState(S.voice === 'go' ? '준비…' : (S.voice === 'ko' ? '라이더 준비…' : 'Riders ready…'), 'seq', '');
+  await speak(text, lang);
+  if (g !== gen) return;
+  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+  const lo = Math.min(S.rMin, S.rMax), hi = Math.max(S.rMin, S.rMax);
+  const wait = lo + Math.random() * (hi - lo);
+  if (S.voice === 'go') {
+    // 준비 → 무작위 기다림 → "출발" (삐 없이 목소리로)
+    lights(2);
+    later(async () => {
+      if (g !== gen) return;
+      lights(4); setState('출발!', 'done');
+      await speak('출발', 'ko-KR', 1.1);
+      if (g === gen) done(g);
+    }, wait * 1000);
+    return;
+  }
+  setState(S.voice === 'ko' ? '게이트를 보세요…' : 'Watch the gate…', 'seq');
+  // 첫 삐까지 무작위로 기다려요. 소리는 오디오 시계에 미리 예약해서 화면이 바빠도 밀리지 않아요
+  const T0 = ctx.currentTime + 0.15 + wait, Tg = T0 + 3 * GAPS;
+  for (let i = 0; i < 3; i++) tone(HZ, T0 + i * GAPS, SHORT);
+  tone(HZ, Tg, LONG);
+  const oi = outInfo(), now = performance.now();
+  [0, 1, 2, 3].forEach(i => later(() => { if (g !== gen) return; lights(i + 1); if (i === 3) setState('출발!', 'done'); }, ctxToOut(T0 + i * GAPS, oi) - now));
+  later(() => { if (g === gen) done(g); }, ctxToOut(Tg + LONG, oi) - now);
+}
+function done(g) {
+  count++;
+  mode = 'done';
+  const n = `이 화면에서 ${count}번째 출발`;
+  if (S.auto) {
+    let left = S.gap;
+    later(() => { if (g === gen && mode === 'done') lights(0); }, 800);
+    setState(`${left}초 뒤 다음 출발`, '', n);
+    countTimer = setInterval(() => {
+      if (g !== gen || mode !== 'done') { clearInterval(countTimer); return; }
+      left--;
+      if (left > 0) setState(`${left}초 뒤 다음 출발`, '', n);
+    }, 1000);
+    later(() => { if (g === gen && mode === 'done') { lights(0); run(); } }, S.gap * 1000);
+  } else {
+    later(() => { if (g === gen && mode === 'done') lights(0); }, 1500);
+    setState('준비됐어요', '', n + ' · 다시 누르면 또 나와요');
+  }
+  setBtn();
+}
+
+// ---------- 화면 켜 두기 ----------
+let wake = null;
+async function keepAwake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { if (mode !== 'idle') stop('다른 화면에 다녀와서 멈췄어요'); return; }
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+});
+
+// ---------- 설정 ----------
+function fill() {
+  $('voice').value = S.voice; $('rMin').value = S.rMin; $('rMax').value = S.rMax;
+  $('vol').value = S.vol; $('volLbl').textContent = Math.round(S.vol * 100) + '%';
+  $('auto').checked = S.auto; $('gap').value = S.gap; $('gapLbl').textContent = `${S.gap}초`;
+  $('gapRow').hidden = !S.auto;
+}
+const num = (id, lo, hi) => { const v = parseFloat($(id).value); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null; };
+$('voice').addEventListener('change', () => { S.voice = $('voice').value; saveS(); });
+$('rMin').addEventListener('change', () => { const v = num('rMin', 0, 5); if (v != null) { S.rMin = v; saveS(); } fill(); });
+$('rMax').addEventListener('change', () => { const v = num('rMax', 0.1, 8); if (v != null) { S.rMax = v; saveS(); } fill(); });
+$('vol').addEventListener('input', () => { S.vol = +$('vol').value; saveS(); if (master) master.gain.value = S.vol; fill(); });
+$('auto').addEventListener('change', () => {
+  S.auto = $('auto').checked; saveS(); fill();
+  if (!S.auto && mode === 'done') stop('반복을 껐어요');
+  setBtn();
+});
+$('gap').addEventListener('input', () => { S.gap = +$('gap').value; saveS(); fill(); });
+if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } catch (e) {} }
+
+fill(); setBtn();
+(function tick() { sampleClock(); requestAnimationFrame(tick); })();
+</script>
+</body>
+</html>
