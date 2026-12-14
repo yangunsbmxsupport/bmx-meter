@@ -29,6 +29,18 @@
     torso: [35, 45], armpit: [80, 95], elbow: [150, 165]
   };
 
+  // 대세 기준 (처음 세운 값 — 팀 영상을 모아 맞춰 가요)
+  // good: 좋아요 / ok: 보통이에요 / 그 밖: 고쳐 봐요. w: 점수에서 차지하는 몫
+  const STD = {
+    swing:   { name: '페달 고르기',     good: 2,  ok: 4,  w: 25, unit: '%', low: true },   // 한 바퀴 속도 흔들림(%)
+    hipSway: { name: '골반 흔들림',     good: 4,  ok: 8,  w: 20, unit: '%', low: true },   // 한 바퀴 골반 위아래 폭 (허벅지 길이 대비 %)
+    shSway:  { name: '상체 흔들림',     good: 6,  ok: 12, w: 15, unit: '%', low: true },   // 한 바퀴 어깨 위아래 폭 (허벅지 길이 대비 %)
+    kneeRep: { name: '바퀴마다 같은 동작', good: 3, ok: 6, w: 15, unit: '°', low: true },  // 바퀴마다 무릎 펴짐 차이(°)
+    kneeMax: { name: '무릎 펴짐',       good: [135, 165], ok: [120, 172], w: 15, unit: '°' },   // 서서 밟을 때 6시 근처
+    ankle:   { name: '발목 쓰기',       good: [15, 35], ok: [10, 45], w: 10, unit: '°' }
+  };
+  const PTS = { good: 100, ok: 65, fix: 30 };
+
   const P = (f, name, side, o) => {
     const p = f.lm && f.lm[J[name][side]];
     if (!p) return null;
@@ -328,8 +340,35 @@
       out.ankling = front.length >= 5 && back.length >= 5 ? median(back) - median(front) : NaN;
     }
 
+    // 흔들림: 한 바퀴 동안 골반·어깨가 위아래로 움직인 폭 (허벅지 길이 대비 %)
+    const thigh = median(frames.map(f => { const h = P(f, 'hip', side, o), k = P(f, 'kn', side, o); return h && k && h.v > 0.35 && k.v > 0.35 ? Math.hypot(h.x - k.x, h.y - k.y) : NaN; }));
+    out.thigh = thigh;
+    const ys = n => frames.map(f => { const p = P(f, n, side, o); return { t: f.t, y: p && p.v > 0.35 ? p.y : NaN }; });
+    const sm = (x, k) => x.map((_, i) => { let a = 0, c = 0; for (let j = i - k; j <= i + k; j++) if (j >= 0 && j < x.length) { a += x[j]; c++; } return a / c; });
+    const sway = n => {
+      const a = ys(n);
+      if (!(thigh > 0)) return NaN;
+      if (cyc) {
+        const g = new Map();
+        for (const q of a) { const c = cyc(q.t); if (c == null || !Number.isFinite(q.y)) continue; if (!g.has(c)) g.set(c, []); g.get(c).push(q.y); }
+        // 점 흔들림(측정 잡음)을 줄이려고 살짝 고르게 한 뒤, 위아래 5%씩 빼고 폭을 재요
+        const v = [...g.values()].filter(x => x.length >= 6).map(x => { const m = sm(x, Math.max(1, Math.round(x.length / 24))); return pct(m, 0.95) - pct(m, 0.05); });
+        if (v.length >= 2) return median(v) / thigh * 100;
+      }
+      const y = a.map(q => q.y); return (pct(y, 0.95) - pct(y, 0.05)) / thigh * 100;
+    };
+    out.sway = { hip: sway('hip'), sh: sway('sh') };
+    out.kneeRep = (() => {
+      if (!cyc) return NaN;
+      const g = new Map();
+      for (const q of per) { const c = cyc(q.t); if (c == null || !Number.isFinite(q.knee)) continue; if (!g.has(c)) g.set(c, []); g.get(c).push(q.knee); }
+      const v = [...g.values()].filter(x => x.length >= 6).map(x => Math.max(...x));
+      if (v.length < 3) return NaN;
+      const m = mean(v); return Math.sqrt(mean(v.map(x => (x - m) ** 2)));
+    })();
     out.reliability = reliability(out, frames, side, o);
     out.verdict = verdict(out);
+    out.grade = grade(out);
     return out;
   }
 
@@ -367,6 +406,38 @@
     const phase = Math.min(Math.pow(sc.reduce((a, b) => a * Math.max(b, 0.01), 1), 1 / sc.length), Math.min(...sc) + 0.35);
     const level = phase >= 0.7 ? 'high' : phase >= 0.45 ? 'mid' : 'low';
     return { pose, phase, items, level };
+  }
+
+  /** 대세 기준으로 항목마다 좋아요·보통이에요·고쳐 봐요, 그리고 100점 만점 점수 */
+  function grade(r) {
+    const lv = (k, v) => {
+      const c = STD[k];
+      if (!Number.isFinite(v)) return null;
+      if (c.low) return v <= c.good ? 'good' : v <= c.ok ? 'ok' : 'fix';
+      const inR = (x, g) => x >= g[0] && x <= g[1];
+      return inR(v, c.good) ? 'good' : inR(v, c.ok) ? 'ok' : 'fix';
+    };
+    const rel = r.reliability || { level: 'low', pose: 0 };
+    const phaseOk = r.h && rel.level !== 'low' && (r.h[1].snr >= TH.snr || r.h[1].se * 2 <= TH.precise);
+    const vals = {
+      swing: phaseOk ? r.swing : NaN,
+      hipSway: r.sway ? r.sway.hip : NaN,
+      shSway: r.sway ? r.sway.sh : NaN,
+      kneeRep: r.kneeRep,
+      kneeMax: r.pose ? r.pose.kneeMax : NaN,
+      ankle: r.pose ? r.pose.ankleRange : NaN
+    };
+    const items = [];
+    let sw = 0, sp = 0;
+    for (const k of Object.keys(STD)) {
+      const level = lv(k, vals[k]);
+      items.push({ key: k, name: STD[k].name, value: vals[k], unit: STD[k].unit, level, std: STD[k] });
+      if (level) { sw += STD[k].w; sp += STD[k].w * PTS[level]; }
+    }
+    const counted = items.filter(i => i.level).length;
+    const score = counted >= 3 ? Math.round(sp / sw) : NaN;
+    const fix = items.filter(i => i.level === 'fix').map(i => i.key);
+    return { items, score, fix, counted };
   }
 
   /** 시계 숫자 (영상에서 보이는 그대로). th: 0 = 12시, 앞쪽으로 커짐 */
@@ -417,7 +488,7 @@
     return v;
   }
 
-  const api = { analyze, fitCircle, timingFit, speedAt, harmonic, clockHour, poseAngles, pickSide, facing, pedalPoint, crank, ang, TH, REF, J, TAU };
+  const api = { analyze, grade, STD, fitCircle, timingFit, speedAt, harmonic, clockHour, poseAngles, pickSide, facing, pedalPoint, crank, ang, TH, REF, J, TAU };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DaeseForm = api;
 })(typeof window !== 'undefined' ? window : globalThis);
