@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 · 대전BMX유소년팀 훈련 연구소</title>
-<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 팀 기록판 대세 보드, 평로라 파워·케이던스 미터 대세 미터, 스타트 언덕 시간을 재는 대세 힐타임, 무작위 출발 신호로 반응 시간을 재는 대세 게이트, 슬로모션 영상으로 페달 한 바퀴 360도 내내 힘이 들어가는지 보는 대세 폼으로 가는 큰 버튼이 있어요. 기기마다 라이더 이니셜을 한 번 고르면 모든 도구가 그 이니셜로 기록을 저장해요. 처음 쓰는 사람을 위한 움직이는 사용법(guide/)으로 가는 버튼도 있어요.">
+<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 위쪽 ① 도구로 재요 칸에 재는 도구 4개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 페달 360도 힘을 영상으로 보는 대세 폼)가 있고, 분홍 선이 아래로 모여 ② 보드에서 봐요 칸의 팀 기록판 대세 보드로 이어져요. 4개 도구 기록이 모두 대세 보드로 저절로 모인다는 구조를 보여 줘요. 기기마다 라이더 이니셜을 한 번 고르면 모든 도구가 그 이니셜로 기록을 저장해요. 처음 쓰는 사람을 위한 움직이는 사용법(guide/)으로 가는 버튼도 있어요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,19 +20,38 @@ h1{margin:0;font:400 64px/1 "Black Han Sans","Noto Sans KR",sans-serif;color:var
 .sub{color:var(--dim);margin:6px 0 0}
 #me{margin-left:auto;font:800 20px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--me);background:#0d2730;color:var(--me);cursor:pointer}
 #me.none{font:700 14px "Noto Sans KR",sans-serif;border-color:#444;background:#222;color:var(--ink)}
-.grid{display:grid;gap:10px;margin-top:22px}
-a.card{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--tile);border-radius:16px;padding:16px;border:2px solid transparent}
-a.card:hover,a.card:focus-visible{border-color:var(--acc);outline:none}
-.card .ic{flex:none;width:68px;height:68px;border-radius:16px;background:var(--acc);color:#000;display:grid;place-items:center;font:400 24px "Black Han Sans",sans-serif}
-.card h2{margin:0;font:400 22px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
-.card p{margin:3px 0 0;color:var(--dim);font-size:14px}
-.card.soon{opacity:.5;pointer-events:none}
-.card.soon .ic{background:#333;color:var(--dim)}
-.tag{font-size:12px;color:#000;background:var(--dim);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:3px;font-family:"Noto Sans KR",sans-serif}
+.flow{margin-top:22px}
+.step{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--dim);font:700 14px "Noto Sans KR",sans-serif}
+.step .n{width:22px;height:22px;border-radius:50%;background:var(--acc);color:#000;display:grid;place-items:center;font:800 14px "Barlow Condensed",sans-serif}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:8px;border:2px dashed #5a2340;border-radius:18px}
+@media (min-width:600px){.tools{grid-template-columns:repeat(4,1fr)}}
+a.tool{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-height:132px;justify-content:center;padding:12px 6px;border-radius:14px;background:var(--tile);color:inherit;text-decoration:none;border:2px solid transparent}
+a.tool:hover,a.tool:focus-visible{border-color:var(--acc);outline:none}
+.tool .ic{width:56px;height:56px;border-radius:14px;background:var(--acc);display:grid;place-items:center}
+.tool .ic img{display:block;width:40px;height:40px}
+.tool h2{margin:0;font:400 18px/1.15 "Black Han Sans","Noto Sans KR",sans-serif}
+.tool p{margin:0;color:var(--dim);font-size:13px;line-height:1.3}
+.pipe{position:relative;height:74px;margin:0 8px}
+.pipe svg{position:absolute;inset:0 0 14px 0;width:100%;height:calc(100% - 14px);overflow:visible}
+.pipe .ln{fill:none;stroke:var(--acc);stroke-width:3;vector-effect:non-scaling-stroke;opacity:.85}
+.pipe .dot{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:5 200;animation:flow 2.4s linear infinite}
+.pipe .dot.d2{animation-delay:1.2s}
+@keyframes flow{from{stroke-dashoffset:5}to{stroke-dashoffset:-100}}
+@media (prefers-reduced-motion:reduce){.pipe .dot{display:none}}
+.pipe .head{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid var(--acc)}
+.pipe .lbl{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);white-space:nowrap;background:#000;color:var(--ink);font:700 13px "Noto Sans KR",sans-serif;padding:3px 10px;border-radius:999px;border:1px solid var(--acc)}
+a.board{display:flex;gap:14px;align-items:center;padding:18px 16px;border-radius:18px;border:2px solid var(--acc);background:linear-gradient(135deg,#2e0d1d,#120509);color:inherit;text-decoration:none;box-shadow:0 0 0 4px #ff3d9a22}
+a.board:hover,a.board:focus-visible{background:linear-gradient(135deg,#3d1127,#1a070d);outline:none}
+.board .ic{flex:none;width:76px;height:76px;border-radius:18px;background:var(--acc);display:grid;place-items:center}
+.board .ic img{display:block;width:52px;height:52px}
+.board h2{margin:0;font:400 26px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+.board p{margin:4px 0 0;color:#d6c4cc;font-size:14px}
+.board .go{margin-left:auto;font-size:26px;color:var(--acc)}
+.tag{display:inline-block;white-space:nowrap;font-size:12px;line-height:1.5;color:#000;background:var(--acc);border-radius:999px;padding:0 8px;vertical-align:5px;font-family:"Noto Sans KR",sans-serif}
+@media (max-width:420px){.board{gap:12px;padding:16px 12px}.board .ic{width:62px;height:62px}.board .ic img{width:44px;height:44px}.board h2{font-size:23px}}
 .how{margin-top:22px;background:var(--tile);border-radius:16px;padding:14px 16px;color:var(--dim);font-size:14px}
 .how b{color:var(--ink)}
 .how ol{margin:6px 0 0;padding-left:20px}
-.card .ic img{display:block;width:48px;height:48px}
 a.guide{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:16px;border:2px solid var(--acc);background:#1f0a14;color:var(--ink);text-decoration:none}
 a.guide:hover,a.guide:focus-visible{background:#2e0d1d;outline:none}
 a.guide .play{flex:none;width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
@@ -48,13 +67,22 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <button id="me" title="이 기기로 타는 라이더 고르기">내 이니셜</button>
  </div>
  <a class="guide" href="guide/"><span class="play"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="#000"/></svg></span><div><b>처음이에요? 사용법 보기</b><span>화면을 따라 움직이는 그림으로 도구마다 누르는 순서를 보여 줘요</span></div><span class="go" aria-hidden="true">›</span></a>
- <div class="grid">
-  <a class="card" href="board/"><span class="ic"><img src="icons/board.svg" alt="" width="48" height="48"></span><div><h2>대세 보드</h2><p>팀 기록판. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p></div></a>
-  <a class="card" href="meter/"><span class="ic"><img src="icons/meter.svg" alt="" width="48" height="48"></span><div><h2>대세 미터</h2><p>평로라 파워·케이던스. 30초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p></div></a>
-  <a class="card" href="hilltime/"><span class="ic"><img src="icons/hilltime.svg" alt="" width="48" height="48"></span><div><h2>대세 힐타임</h2><p>게이트가 떨어지는 쾅 소리부터 언덕 아래 선까지 시간 재기. 기록이 보드에 올라가요</p></div></a>
-  <a class="card" href="gate/"><span class="ic"><img src="icons/gate.svg" alt="" width="48" height="48"></span><div><h2>대세 게이트</h2><p>실제 출발처럼 무작위 신호를 내고, 긴 삐부터 움직일 때까지 반응 시간 재기. 기록이 보드에 올라가요</p></div></a>
-  <a class="card" href="form/"><span class="ic"><img src="icons/form.svg" alt="" width="48" height="48"></span><div><h2>대세 폼</h2><p>옆에서 찍은 슬로모션 영상으로 페달 한 바퀴 360도 내내 힘이 들어가는지 보기. 영상은 기기 밖으로 안 나가고, 결과가 보드에 올라가요</p></div></a>
- </div>
+ <section class="flow" aria-label="대세 도구가 기록을 모으는 구조">
+  <p class="step"><span class="n">1</span>도구로 재요</p>
+  <div class="tools">
+   <a class="tool" href="meter/"><span class="ic"><img src="icons/meter.svg" alt="" width="40" height="40"></span><h2>대세 미터</h2><p>평로라 파워·케이던스</p></a>
+   <a class="tool" href="hilltime/"><span class="ic"><img src="icons/hilltime.svg" alt="" width="40" height="40"></span><h2>대세 힐타임</h2><p>스타트 언덕 시간</p></a>
+   <a class="tool" href="gate/"><span class="ic"><img src="icons/gate.svg" alt="" width="40" height="40"></span><h2>대세 게이트</h2><p>출발 반응 시간</p></a>
+   <a class="tool" href="form/"><span class="ic"><img src="icons/form.svg" alt="" width="40" height="40"></span><h2>대세 폼</h2><p>페달 360도 힘 영상 분석</p></a>
+  </div>
+  <div class="pipe" aria-hidden="true">
+   <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="ln" d="M12.5 0 C12.5 55 50 45 50 100 M37.5 0 C37.5 50 50 50 50 100 M62.5 0 C62.5 50 50 50 50 100 M87.5 0 C87.5 55 50 45 50 100"/><path class="dot" pathLength="100" d="M12.5 0 C12.5 55 50 45 50 100"/><path class="dot d2" pathLength="100" d="M87.5 0 C87.5 55 50 45 50 100"/></svg>
+   <span class="lbl">기록이 저절로 모여요</span>
+   <span class="head"></span>
+  </div>
+  <p class="step"><span class="n">2</span>보드에서 봐요</p>
+  <a class="board" href="board/"><span class="ic"><img src="icons/board.svg" alt="" width="52" height="52"></span><div><h2>대세 보드 <span class="tag">팀 기록판</span></h2><p>4개 도구 기록이 내 이니셜로 다 여기 모여요. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p></div><span class="go" aria-hidden="true">›</span></a>
+ </section>
  <div class="how">
   <b>처음 쓰는 기기라면</b>
   <ol>
