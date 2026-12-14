@@ -318,7 +318,7 @@ function measureFps() {
     };
     const cb = (now, md) => { ts.push(md.mediaTime); if (ts.length >= 25) finish(); else vid.requestVideoFrameCallback(cb); };
     vid.requestVideoFrameCallback(cb);
-    vid.playbackRate = 1;
+    vid.playbackRate = 1; vid.muted = true;
     const p = vid.play(); if (p && p.catch) p.catch(() => finish());
     setTimeout(finish, 1500);
   });
@@ -362,7 +362,8 @@ const step = () => 1 / (V.fileFps || 30);
 $('pos').addEventListener('input', () => { if (V.busy) return; vid.pause(); seek(+$('pos').value / 1000 * V.dur).then(drawOverlay); });
 $('prevF').addEventListener('click', () => { if (V.busy) return; vid.pause(); seek(vid.currentTime - step()).then(drawOverlay); });
 $('nextF').addEventListener('click', () => { if (V.busy) return; vid.pause(); seek(vid.currentTime + step()).then(drawOverlay); });
-$('playB').addEventListener('click', () => { if (V.busy) return; if (vid.paused) vid.play(); else vid.pause(); });
+// 직접 재생할 때는 소리도 켜요 (영상을 처음 열 때는 소리 없이 돌려서 초당 장수를 재요)
+$('playB').addEventListener('click', () => { if (V.busy) return; if (vid.paused) { vid.muted = false; vid.play(); } else vid.pause(); });
 vid.addEventListener('play', () => { $('playB').textContent = '멈춤'; });
 vid.addEventListener('pause', () => { $('playB').textContent = '재생'; drawOverlay(); });
 vid.addEventListener('timeupdate', () => { $('tLabel').textContent = vid.currentTime.toFixed(2) + '초'; if (V.dur) $('pos').value = Math.round(vid.currentTime / V.dur * 1000); });
