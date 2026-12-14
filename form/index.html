@@ -251,7 +251,7 @@ details table{margin-top:6px}
 </main>
 
 <script src="../daese.js?v=21"></script>
-<script src="analysis.js"></script>
+<script src="analysis.js?v=f2"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -270,6 +270,7 @@ const MP_VER = '0.10.35';
 const MP_BASES = [`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`, `https://unpkg.com/@mediapipe/tasks-vision@${MP_VER}`];
 const MODEL = q => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${q}/float16/latest/pose_landmarker_${q}.task`;
 const QNAME = { lite: '빠르게', full: '보통', heavy: '정밀' };
+const FORM_VER = 'f2';   // 분석 버전: 바뀌면 화면에 보이는 숫자도 바뀌어요
 const MAX_FRAMES = 900;
 const LIMIT = 10;      // 실제 시간으로 이만큼까지만 분석해요 (초)
 const FILE_MAX = 180;  // 파일이 이보다 길면 받지 않아요 (초)
@@ -284,7 +285,7 @@ $('newBtn').addEventListener('click', () => $('file').click());
 async function openVideo(file) {
   if (V.busy) { DS.toast('분석이 끝나거나 멈춘 뒤에 다른 영상을 골라 주세요.'); return; }
   if (V.url) URL.revokeObjectURL(V.url);
-  Object.assign(V, { url: URL.createObjectURL(file), name: file.name || '영상', fileFps: 0, bb: null, bbMode: false, frames: [], res: null, id: DS.newId() });
+  Object.assign(V, { url: URL.createObjectURL(file), name: file.name || '영상', fileFps: 0, bb: null, bbMode: false, frames: [], res: null, ran: false, why0: '', id: DS.newId() });
   bbLabel(); $('goBtn').textContent = '분석하기'; $('prog').hidden = true; $('progText').textContent = '';
   showResults(null);
   $('prec').textContent = '영상 여는 중…';
@@ -491,8 +492,54 @@ async function landmarker(q) {
   let m;
   try { m = await lib.PoseLandmarker.createFromOptions(fs, opts('GPU')); }
   catch (e) { m = await lib.PoseLandmarker.createFromOptions(fs, opts('CPU')); }
+  m._ts = 0; m._base = 0;   // 영상 모드는 시간표가 계속 커져야 해요. 다시 분석하거나 다른 영상을 열어도 이어서 세요
   marks[q] = m;
   return m;
+}
+function dropLandmarker(q) { const m = marks[q]; delete marks[q]; try { m && m.close(); } catch (e) {} }
+
+// 영상 장면을 그림판(캔버스)에 옮겨 그려서 자세 프로그램에 줘요.
+// 아이폰 영상은 옆으로 누운 채 저장되고(돌림 정보만 붙어 있어요) HDR로 찍히는 일이 많아서,
+// 영상을 바로 주면 프로그램이 누운 그림이나 빈 그림을 받을 수 있어요. 그림판에 그리면 보이는 그대로 들어가요.
+const DET_MAX = 720;
+const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+function grab(rot) {
+  const W = vid.videoWidth, H = vid.videoHeight, s = Math.min(1, DET_MAX / Math.max(W, H));
+  const w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s));
+  const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h;
+  if (cv.width !== sw || cv.height !== sh) { cv.width = sw; cv.height = sh; }
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#000'; cx.fillRect(0, 0, sw, sh);
+  if (rot === 90) cx.setTransform(0, 1, -1, 0, sw, 0);
+  else if (rot === 270) cx.setTransform(0, -1, 1, 0, 0, sh);
+  else if (rot === 180) cx.setTransform(-1, 0, 0, -1, sw, sh);
+  cx.drawImage(vid, 0, 0, w, h);
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  return cv;
+}
+/** 그림판이 거의 한 색(검은 화면)인지: 기기가 영상 그림을 못 꺼냈을 때 */
+function blankCanvas() {
+  try {
+    const d = cx.getImageData(0, 0, cv.width, cv.height).data, step = 4 * 37;
+    let n = 0, s = 0, s2 = 0;
+    for (let i = 0; i < d.length; i += step) { const y = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; n++; s += y; s2 += y * y; }
+    const m = s / n;
+    return Math.sqrt(Math.max(0, s2 / n - m * m)) < 3;
+  } catch (e) { return false; }
+}
+/** 돌려서 찾은 점을 보이는 영상 기준(0~1)으로 되돌려요 */
+function unrot(o, rot) {
+  const u = o.x, v = o.y;
+  if (rot === 90) return { x: v, y: 1 - u };
+  if (rot === 270) return { x: 1 - v, y: u };
+  if (rot === 180) return { x: 1 - u, y: 1 - v };
+  return { x: u, y: v };
+}
+/** 한 장면 찾기. 시간표는 이 프로그램이 켜진 뒤로 계속 커지게 해요 */
+function detectOnce(lm, src, mt) {
+  const ts = Math.max(lm._ts + 1, lm._base + Math.round(mt * 1000));
+  lm._ts = ts;
+  const r = lm.detectForVideo(src, ts);
+  return r && r.landmarks && r.landmarks[0] || null;
 }
 
 $('goBtn').addEventListener('click', () => { if (V.busy) { V.stop = true; return; } run(); });
@@ -500,28 +547,68 @@ $('goBtn').addEventListener('click', () => { if (V.busy) { V.stop = true; return
 async function run() {
   if (!V.url) return;
   if (overLimit()) { drawRange(); DS.toast(`실제 ${LIMIT}초 안쪽만 분석해요. 여기부터·여기까지로 줄여 주세요.`, 'bad'); return; }
-  V.busy = true; V.stop = false; vid.pause();
+  V.busy = true; V.stop = false; V.ran = false; V.why0 = ''; vid.pause();
   $('goBtn').textContent = '멈추기'; $('prog').hidden = false; $('progFill').style.width = '0';
   const q = $('quality').value;
   $('progText').textContent = `자세 찾는 프로그램 받는 중 (${QNAME[q]})…`;
   let lm;
   try { lm = await landmarker(q); }
-  catch (e) { $('progText').textContent = e.message || '자세 찾는 프로그램을 켜지 못했어요.'; endRun(); return; }
+  catch (e) { $('progText').textContent = (e.message || '자세 찾는 프로그램을 켜지 못했어요.') + ` · 분석 버전 ${FORM_VER}`; endRun(); return; }
+  lm._base = lm._ts + 1000 - Math.round(V.a * 1000);
+
+  // 먼저 몇 장면으로 어떻게 줘야 사람이 보이는지 알아봐요 (그대로, 돌려서, 그림판 없이)
+  $('progText').textContent = '사람이 어디 있는지 먼저 살펴보는 중…';
+  const probeT = [0.2, 0.5, 0.8].map(k => V.a + (V.b - V.a) * k);
+  let mode = { src: 'canvas', rot: 0 }, blank = 0, errs = 0, lastErr = '';
+  const tryMode = async (md) => {
+    let hit = 0;
+    for (const t of probeT) {
+      if (V.stop) break;
+      const mt = await seek(t);
+      let src = vid;
+      if (md.src === 'canvas') { src = grab(md.rot); if (md.rot === 0 && blankCanvas()) blank++; }
+      try { if (detectOnce(lm, src, mt)) hit++; } catch (e) { errs++; lastErr = (e && e.message) || String(e); }
+    }
+    return hit;
+  };
+  const modes = [{ src: 'canvas', rot: 0 }, { src: 'canvas', rot: 90 }, { src: 'canvas', rot: 270 }, { src: 'video', rot: 0 }, { src: 'canvas', rot: 180 }];
+  let best = -1;
+  for (const md of modes) {
+    const hit = await tryMode(md);
+    if (hit > best) { best = hit; mode = md; }
+    if (hit >= 2) break;
+    if (errs >= 3 && best === 0) { // 프로그램이 고장 났으면 새로 켜서 다시 봐요
+      dropLandmarker(q); errs = 0;
+      try { lm = await landmarker(q); lm._base = 1000 - Math.round(V.a * 1000); } catch (e) { break; }
+      const again = await tryMode(md);
+      if (again > best) { best = again; mode = md; }
+      if (again >= 2) break;
+    }
+  }
+  if (best <= 0) mode = blank >= 2 ? { src: 'video', rot: 0 } : { src: 'canvas', rot: 0 };
+  const how = mode.src === 'video' ? '영상 그대로' : mode.rot ? `${mode.rot}° 돌려서` : '보이는 그대로';
+
   const total = Math.max(1, Math.round((V.b - V.a) * V.fileFps));
   const stride = Math.max(1, Math.ceil(total / MAX_FRAMES));
   const dt = stride / V.fileFps;
-  const frames = []; let lastTs = 0, lastMt = -1, n = 0, found = 0;
+  const frames = []; let lastMt = -1, n = 0, found = 0, runErr = 0;
+  lm._base = lm._ts + 1000 - Math.round(V.a * 1000);
   const count = Math.floor((V.b - V.a) / dt) + 1;
   for (let t = V.a; t <= V.b + 1e-6 && !V.stop; t += dt) {
     const mt = await seek(t + 0.25 / V.fileFps);
     n++;
     if (mt <= lastMt + 1e-6) continue; // 같은 장면
     lastMt = mt;
-    const ts = Math.max(lastTs + 1, Math.round(mt * 1000)); lastTs = ts;
-    let r = null;
-    try { r = lm.detectForVideo(vid, ts); } catch (e) { r = null; }
-    const p = r && r.landmarks && r.landmarks[0];
-    if (p) { found++; frames.push({ t: mt, lm: p.map(o => ({ x: o.x, y: o.y, visibility: o.visibility == null ? 1 : o.visibility })) }); }
+    let p = null;
+    try { p = detectOnce(lm, mode.src === 'canvas' ? grab(mode.rot) : vid, mt); }
+    catch (e) {
+      runErr++; lastErr = (e && e.message) || String(e);
+      if (runErr === 5 && !found) { dropLandmarker(q); try { lm = await landmarker(q); lm._base = 1000 - Math.round(V.a * 1000); } catch (e2) { break; } }
+    }
+    if (p) {
+      found++;
+      frames.push({ t: mt, lm: p.map(o => { const u = mode.src === 'canvas' ? unrot(o, mode.rot) : o; return { x: u.x, y: u.y, visibility: o.visibility == null ? 1 : o.visibility }; }) });
+    }
     if (n % 3 === 0) {
       $('progFill').style.width = Math.min(100, n / count * 100) + '%';
       $('progText').textContent = `${n} / ${count}장 보는 중 · 사람 찾은 장면 ${found}장`;
@@ -530,19 +617,26 @@ async function run() {
     }
   }
   V.frames = frames;
+  if (!found) {
+    V.why0 = runErr && runErr >= n / 2 ? `자세 찾는 프로그램이 장면을 읽다가 멈췄어요 (${lastErr.slice(0, 80) || '알 수 없는 오류'}). 페이지를 새로 고친 뒤 다시 분석해 보세요.`
+      : blank >= 2 ? '이 기기에서 영상 그림을 꺼내지 못했어요 (빈 화면으로 읽혀요). 카메라 설정에서 HDR 비디오를 끄고 찍은 영상이나, 사진 앱에서 한 번 편집해 저장한 영상으로 해 보세요.'
+      : '영상에서 사람을 한 장면도 찾지 못했어요. 옆에서 몸 전체(머리부터 발까지)가 보이게 찍었는지 봐 주세요.';
+  }
   $('progFill').style.width = '100%';
-  $('progText').textContent = V.stop ? `멈췄어요. 본 데까지 (${found}장) 분석해요.` : `다 봤어요. 사람 찾은 장면 ${found}장 / ${n}장.`;
+  $('progText').textContent = (V.stop ? `멈췄어요. 본 데까지 (${found}장) 분석해요.` : `다 봤어요. 사람 찾은 장면 ${found}장 / ${n}장.`) + ` (${how}) · 분석 버전 ${FORM_VER}`;
   endRun();
+  V.ran = true;
   rerun();
 }
 function endRun() { V.busy = false; V.stop = false; $('goBtn').textContent = '다시 분석하기'; }
 
 /** 받아 둔 자세 점으로 다시 계산 (배율·크랭크 가운데를 바꿨을 때) */
 function rerun() {
-  if (!V.frames.length) return;
+  if (!V.frames.length && !V.ran) return;
   let f = factor();
   const opt = { W: vid.videoWidth, H: vid.videoHeight, factor: f, bb: V.bb, crankMm: +$('crankMm').value || 0, heightCm: +$('heightCm').value || 0 };
   let res = F.analyze(V.frames, opt);
+  if (!res.ok && V.why0) res.why = V.why0;
   // 배율이 "자동"인데 케이던스가 말이 안 되게 빠르면, 보통 속도 영상을 슬로모션으로 잘못 본 거예요
   if ($('factor').value === 'auto' && f > 1 && res.rpm > 260 && res.rpm / f >= 30 && res.rpm / f <= 260) {
     f = 1; res = F.analyze(V.frames, Object.assign(opt, { factor: 1 })); res.normalGuess = true;
@@ -708,7 +802,8 @@ const r0 = v => Number.isFinite(v) ? Math.round(v) : undefined;
 async function saveResult() {
   const r = V.res, note = $('saveNote');
   note.className = '';
-  if (!r || !r.ok) { note.textContent = ''; return; }
+  if (!r) { note.textContent = ''; return; }
+  if (!r.ok) { note.textContent = `보드에 저장하지 않았어요. ${r.why || '분석이 되지 않았어요.'}`; note.className = 'err'; return; }
   if (!cur || cur === '-') { note.textContent = cur === '-' ? '연습이라 저장하지 않아요.' : '누구 영상인지 고르면 보드에 저장해요.'; return; }
   if (!DS.configured) { note.textContent = '기록장 연결 전이라 저장하지 않았어요.'; return; }
   const p = r.pose, vals = {
