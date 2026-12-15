@@ -12,6 +12,7 @@
   const set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const RIDER_RE = /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/;
+  const NEW_RE = /^[A-Z]{3,4}$/;   // 새로 쓰는 이니셜은 성까지 영어 세 글자 (예: 홍길동 → HGD)
   const ERR = {
     code: '팀 코드가 맞지 않아요.',
     setup: '기록장 스크립트에 팀 코드가 아직 안 들어갔어요.',
@@ -41,7 +42,20 @@
     let j;
     try { j = await res.json(); } catch (e) { throw fail('net'); }
     if (!j.ok) throw fail(j.error, j.error === 'server' ? '기록장 오류: ' + (j.message || '') : '');
+    if (j.renamed) follow(j.renamed);
     return j;
+  }
+
+  /** 관리자가 이니셜을 바꾸면(예: HD → YHD) 이 기기의 내 이니셜과 우리 아이 칩도 새 이니셜로 */
+  function follow(map) {
+    const to = r => { for (let i = 0; i < 5 && r && map[r]; i++) r = map[r]; return r; };
+    let changed = false;
+    const me = get(K_RIDER), me2 = to(me);
+    if (me2 !== me && RIDER_RE.test(me2)) { set(K_RIDER, me2); changed = true; }
+    const a = kids(), b = [];
+    a.forEach(r => { const n = to(r); if (RIDER_RE.test(n) && !b.includes(n)) b.push(n); });
+    if (b.join() !== a.join()) { setKids(b); changed = true; }
+    if (changed) notify();
   }
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
@@ -96,6 +110,9 @@
     checkAdmin: c => call({ action: 'admin', admin: c }, true),
     del: (app, id) => call({ action: 'delete', app, id, admin: get(K_ADMIN) }, true),
     delRider: r => call({ action: 'deleteRider', rider: r, admin: get(K_ADMIN) }, true),
+    /** 한 선수의 이니셜을 모든 기록에서 바꿔요 (관리자) */
+    renameRider: (from, to) => call({ action: 'renameRider', from, to, admin: get(K_ADMIN) }, true),
+    newRe: NEW_RE,
     adminLogin,
     pick,
     toast,
@@ -232,7 +249,7 @@
   ${opts.remember === false ? '' : '<p>아이가 여럿이면 한 명씩 골라 두세요. 위쪽 <b>우리 아이</b> 칩으로 바로 바꿔요.</p>'}
   <label>팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드"></label>
   <div id="dsList"><label>이니셜 고르기</label><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
-  <label>처음이면 이니셜 쓰기<input id="dsNew" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: HD"></label>
+  <label>처음이면 이니셜 쓰기 (성까지 영어 세 글자)<input id="dsNew" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: 홍길동 → HGD"></label>
   <div id="dsMineW"${opts.remember === false ? ' hidden' : ''}><label>이 기기 아이 칩</label><div class="ds-mine" id="dsMine"></div></div>
   <p class="ds-err" id="dsErr"></p>
   <div class="ds-row">${opts.skipLabel ? `<button class="ds-skip" id="dsSkip">${esc(opts.skipLabel)}</button>` : ''}<button id="dsCancel">닫기</button><button class="ds-go" id="dsOk">확인</button></div>
@@ -298,7 +315,8 @@
         const typed = newIn.value.trim().toUpperCase();
         const r = typed || chosen;
         if (!r) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
-        if (!RIDER_RE.test(r)) { err.textContent = '이니셜은 영어나 한글 1~6글자로 써 주세요.'; newIn.focus(); return; }
+        if (typed && !NEW_RE.test(typed)) { err.textContent = '이니셜은 성까지 영어 세 글자로 써 주세요. 예: 홍길동 → HGD'; newIn.focus(); return; }
+        if (!RIDER_RE.test(r)) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
         if (typed && API) {
           $('dsOk').disabled = true;
           try { await D.addRider(r); }

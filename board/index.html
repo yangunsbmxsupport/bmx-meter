@@ -160,7 +160,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="footRow"><p class="foot" id="foot"></p><button class="linkBtn" id="adminBtn">관리</button></div>
  </div>
 </main>
-<script src="../daese.js?v=22"></script>
+<script src="../daese.js?v=23"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -801,7 +801,7 @@ function drawAdminBar() {
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
   bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요.</b>' +
-    (V.rider ? `<button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
+    (V.rider ? `<button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">기록 없는 이니셜: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 명단에서 빼기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
 }
@@ -823,6 +823,8 @@ $('table').addEventListener('click', async e => {
   catch (err) { b.disabled = false; b.textContent = '지우기'; adminFail(err); }
 });
 $('adminBar').addEventListener('click', async e => {
+  const rb = e.target.closest('button[data-rename]');
+  if (rb && isAdmin()) { renameRider(rb.dataset.rename, rb); return; }
   const b = e.target.closest('button[data-delrider]'); if (!b || !isAdmin()) return;
   const r = b.dataset.delrider;
   const n = V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === r).length, 0);
@@ -837,6 +839,27 @@ $('adminBar').addEventListener('click', async e => {
     await afterDelete(n ? `${r} 기록 ${j.deleted}개를 지우고 명단에서 뺐어요` : `${r}을(를) 명단에서 뺐어요`);
   } catch (err) { b.disabled = false; adminFail(err); }
 });
+
+// 이니셜 바꾸기: 모든 도구의 기록이 새 이니셜로 옮겨가고, 옛 이니셜을 쓰던 기기도 저절로 따라와요
+async function renameRider(r, b) {
+  const v = prompt(`${r}의 새 이니셜을 써 주세요.\n성까지 영어 세 글자예요. 예: 홍길동 → HGD`, '');
+  if (v == null) return;
+  const to = v.trim().toUpperCase();
+  if (!D.newRe.test(to)) { D.toast('이니셜은 성까지 영어 세 글자로 써 주세요. 예: YHD', 'bad'); return; }
+  if (to === r) return;
+  let all = [];
+  try { all = await D.riders(); } catch (e) {}
+  if (all.includes(to) && !confirm(`${to}은(는) 이미 명단에 있어요.\n${r} 기록을 ${to}에 합칠까요? 합치면 되돌리기 어려워요.`)) return;
+  b.disabled = true;
+  try {
+    const j = await D.renameRider(r, to);
+    forgetHist(r); forgetHist(to);
+    if (V.rider === r) V.rider = to;
+    meLabel();
+    await afterDelete(`${r} → ${to}로 바꿨어요 (기록 ${j.moved}개)`);
+    if (V.rider) ensureHist(V.rider);
+  } catch (err) { b.disabled = false; adminFail(err); }
+}
 
 // ---------- 고르기 ----------
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-app]'); if (!b) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
@@ -853,7 +876,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
 function demoData() {
-  const riders = { HD: 1, JW: 1.25, SY: 0.85, MK: 1.1, YJ: 0.95 }, rows = [];
+  const riders = { YHD: 1, KJW: 1.25, LSY: 0.85, PMK: 1.1, CYJ: 0.95 }, rows = [];
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const sat = new Date(); sat.setHours(10, 0, 0, 0); sat.setDate(sat.getDate() - ((sat.getDay() + 1) % 7)); // 지난 토요일
   Object.entries(riders).forEach(([r, f]) => {
