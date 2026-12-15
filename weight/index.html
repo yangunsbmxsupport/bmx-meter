@@ -30,6 +30,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 button.run{background:#0d2730;color:var(--me);border-color:var(--me)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
+#kids{max-width:720px;margin:0 auto;padding:8px 8px 0}
 main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 .it{background:var(--tile);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
 .it.on{box-shadow:inset 0 0 0 2px var(--acc)}
@@ -60,9 +61,10 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
  <img class="tic" src="../icons/weight.svg" alt="" width="30" height="30"><h1><a href="../">대세</a> 웨이트</h1><p class="desc">실내 체력 측정</p>
  <button id="me" title="누구 기록인지 고르기">내 이니셜</button>
 </header>
+<div id="kids"></div>
 <main id="list"></main>
 <div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
-<script src="../daese.js"></script>
+<script src="../daese.js?v=22"></script>
 <script>
 'use strict';
 const APP = '웨이트';
@@ -193,6 +195,7 @@ async function save() {
 $('save').addEventListener('click', save);
 $('clear').addEventListener('click', () => { stopRun(false); ITEMS.forEach((it, i) => { inp(i).value = ''; const c = $('cd' + i); if (c) c.textContent = ''; }); refresh(); });
 $('me').addEventListener('click', async () => { await DS.pick({ title: '누구 기록이에요?' }); drawLast(); });
+DS.kidBar($('kids'), drawLast);
 drawLast(); refresh();
 </script>
 </body>

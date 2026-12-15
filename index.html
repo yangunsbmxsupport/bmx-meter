@@ -19,6 +19,7 @@ main{max-width:720px;margin:0 auto;padding:22px 16px 40px}
 h1{margin:0;font:400 64px/1 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc);letter-spacing:2px}
 .sub{color:var(--dim);margin:6px 0 0}
 #me{margin-left:auto;font:800 20px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--me);background:#0d2730;color:var(--me);cursor:pointer}
+#kids{margin-top:12px}
 #me.none{font:700 14px "Noto Sans KR",sans-serif;border-color:#444;background:#222;color:var(--ink)}
 .box{margin-top:22px;padding:12px 10px 10px;border:2px solid #5a2340;border-radius:20px}
 .bh{margin:0 4px 10px;font:400 22px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
@@ -63,6 +64,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <div><h1>대세</h1><p class="sub">대전BMX유소년팀 훈련 연구소</p></div>
   <button id="me" title="이 기기로 타는 라이더 고르기">내 이니셜</button>
  </div>
+ <div id="kids"></div>
  <a class="guide" href="guide/"><span class="play"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="#000"/></svg></span><div><b>처음이에요? 사용법 보기</b><span>화면을 따라 움직이는 그림으로 도구마다 누르는 순서를 보여 줘요</span></div><span class="go" aria-hidden="true">›</span></a>
  <section class="box" aria-labelledby="bTrain">
   <h2 class="bh" id="bTrain">훈련 도구</h2>
@@ -86,12 +88,13 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <p>Unauthorized copying, reproduction or distribution of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js"></script>
+<script src="daese.js?v=22"></script>
 <script>
 {
   const b = document.getElementById('me');
   const show = () => { const r = Daese.rider(); b.textContent = r || '내 이니셜'; b.classList.toggle('none', !r); };
   b.addEventListener('click', async () => { await Daese.pick({ title: '이 기기로 누가 타나요?' }); show(); });
+  Daese.kidBar(document.getElementById('kids'), show);
   show();
 }
 </script>
