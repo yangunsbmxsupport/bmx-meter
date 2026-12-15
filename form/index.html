@@ -673,9 +673,11 @@ function showResults(r) {
   if (capFps() < 120 && r.framesPerRev >= 30) lines.push(`보통 영상(초당 ${capFps()}장)이라 대략만 봤어요. 정밀하게 보려면 슬로모션(초당 240장)으로 찍어요.`);
   if (r.framesPerRev < 30) lines.push(`한 바퀴에 ${Math.round(r.framesPerRev)}장뿐이라 360도 힘 지도는 참고만 해요. 제대로 보려면 슬로모션(초당 240장)으로 찍어요.`);
   if (Number.isFinite(r.rpm)) lines.push(`케이던스 약 ${Math.round(r.rpm)}rpm${r.factorFromMeter ? ' (미터 값으로 맞춤)' : ` (×${r.factorUsed} 배율로 계산)`}` + (r.rpm > 260 || r.rpm < 30 ? ' · 배율이 맞는지 확인해 주세요' : ''));
+  const ringOk = !!(r.push && r.push.length && r.push.every(Number.isFinite));
+  $('clockWrap').hidden = !ringOk;
+  if (ringOk) drawClock(r);
+  else if (r.profile) lines.push('360도 힘 원은 이번 영상으로 그리지 못했어요.');
   $('vLines').innerHTML = lines.map(l => `<li>${l.includes('<b>') ? l : esc(l)}</li>`).join('');
-  $('clockWrap').hidden = !r.profile;
-  if (r.profile) drawClock(r);
   drawFit(r);
   // 근거
   $('why').innerHTML = rel.items.map(i => `<li class="${i.good ? '' : 'bad'}">${esc(i.text)}</li>`).join('');

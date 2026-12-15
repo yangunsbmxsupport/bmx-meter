@@ -67,6 +67,7 @@ td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #chart{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 #ringWrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #ring{width:min(240px,64vw);aspect-ratio:1;flex:none}
+#ring[hidden]{display:none}
 #ringNote{font-size:13px;color:var(--dim);flex:1;min-width:150px}
 #ringNote p{margin:4px 0}
 #ringNote i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
@@ -806,8 +807,16 @@ function parseRing(x) {
 function drawRing() {
   const card = $('ringCard'), A = V.app !== RES && app(), rk = A && (META[A.name] || {}).ring;
   const list = rk ? A.recs.filter(o => (!V.rider || o.rider === V.rider) && parseRing(o.v[rk])) : [];
-  card.hidden = !list.length;
-  if (!list.length) return;
+  const anyForm = rk && A.recs.some(o => !V.rider || o.rider === V.rider);
+  card.hidden = !anyForm;
+  if (!anyForm) return;
+  if (!list.length) { // 예전 버전으로 분석한 기록만 있어요
+    $('ringTitle').textContent = '360도 힘 원';
+    const cv = $('ring'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.hidden = true;
+    $('ringNote').innerHTML = '<p>아직 원이 있는 기록이 없어요. 원은 새 대세 폼(분석 버전 f4)으로 분석한 기록부터 생겨요.</p><p>대세 폼에서 같은 영상을 한 번 다시 분석하면 같은 줄에 원이 붙어요.</p>';
+    return;
+  }
+  $('ring').hidden = false;
   const o = list.find(x => String(x.id) === String(V.ringId)) || list[list.length - 1], g = parseRing(o.v[rk]);
   $('ringTitle').textContent = `${o.rider} · ${when(o.at)} 360도 힘 원`;
   const cv = $('ring'), d = window.devicePixelRatio || 1, S = cv.getBoundingClientRect().width || 240, TAU = Math.PI * 2;
