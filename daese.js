@@ -283,7 +283,7 @@
       const needCode = !get(K_CODE);
       back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsT">
   <h2 id="dsT">${esc(opts.title || '누가 타나요?')}</h2>
-  <p>${esc(opts.note || '이 기기에서 한 번 고르면 대세 미터·보드에 똑같이 적용돼요. 기록은 이니셜로만 저장돼요.')}</p>
+  <p>${esc(opts.note || '이 기기에서 한 번 고르면 대세 페달·보드에 똑같이 적용돼요. 기록은 이니셜로만 저장돼요.')}</p>
   ${opts.remember === false ? '' : '<p>아이가 여럿이면 한 명씩 골라 두세요. 위쪽 <b>우리 아이</b> 칩으로 바로 바꿔요.</p>'}
   <label>팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드"></label>
   <div id="dsList"><label>이니셜 고르기</label><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>

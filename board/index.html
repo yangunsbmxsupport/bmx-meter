@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 보드 · 팀 기록판</title>
-<meta name="claude:search" content="대세 보드: 대전BMX유소년팀 팀 기록판 웹페이지예요. 대세 미터 같은 훈련 도구가 라이더 이니셜로 구글 시트(대세 기록장)에 저장한 기록을 불러와, 훈련한 날짜별로 묶어 선수별 최고 기록 순위와 처음보다 늘어난 만큼 순위 막대그래프, 한 선수의 훈련일별 꺾은선 그래프, 지난번·처음 대비 증가값과 평균 통계, 훈련일별 표로 보여 줘요. 검은 화면에 분홍색 포인트예요.">
+<meta name="claude:search" content="대세 보드: 대전BMX유소년팀 팀 기록판 웹페이지예요. 대세 페달 같은 훈련 도구가 라이더 이니셜로 구글 시트(대세 기록장)에 저장한 기록을 불러와, 훈련한 날짜별로 묶어 선수별 최고 기록 순위와 처음보다 늘어난 만큼 순위 막대그래프, 한 선수의 훈련일별 꺾은선 그래프, 지난번·처음 대비 증가값과 평균 통계, 훈련일별 표로 보여 줘요. 검은 화면에 분홍색 포인트예요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -185,7 +185,7 @@ const ACC = '#ff3d9a', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = 
 
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
-  '미터': { label: '대세 미터', main: '평균 파워(W)', low: [] },
+  '미터': { label: '대세 페달', main: '평균 파워(W)', low: [] },
   '힐타임': { label: '대세 힐타임', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
   '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)', '평균 랩(초)', '총 시간(초)'] },
@@ -337,7 +337,7 @@ function useApps(apps) {
   });
   appsVer++;
   if (!V.apps.length) {
-    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 미터에서 30초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
+    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 페달에서 30초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
     $('board').hidden = true; return;
   }
   // 새로고침하기 전에 보던 탭(주소의 t), 또는 첫 화면 '경기 실적'에서 왔으면(board/?s=race) 대회 결과를 열어요.
@@ -531,7 +531,7 @@ function drawAll_() {
   $('sect').hidden = !hasRaces;
   $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
   const tabs = inR ? [{ name: RES, label: '대회별 결과' }].concat(V.apps.filter(a => isRaceName(a.name)).map(a => ({ name: a.name, label: META[a.name].label })))
-    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name })); // 훈련 탭은 '대세' 없이 짧게 (미터, 웨이트, 랩타임, 폼…)
+    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로)
   $('tabs').innerHTML = tabs.map(t => `<button role="tab" data-app="${esc(t.name)}" aria-selected="${t.name === V.app}">${esc(t.label)}</button>`).join('');
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;

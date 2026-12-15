@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 사용법</title>
-<meta name="claude:search" content="대세 사용법: 대전BMX유소년팀 훈련 도구(대세 미터, 대세 힐타임, 대세 게이트, 대세 랩타임(한 바퀴 시간), 찍어 둔 영상으로 재기, 대세 폼(360도 힘 지도), 대세 웨이트(실내 체력 측정), 대세 보드, 출발 신호 소리를 내는 대세 랜덤게이트)와 처음 한 번 하는 팀 코드·이니셜 고르기를, 실제 화면을 본뜬 움직이는 그림으로 한 단계씩 보여 주는 안내 페이지예요. 분홍 동그라미가 누를 곳을 가리키고, 단계를 눌러 그 장면으로 가거나 멈출 수 있어요. 도구마다 준비물과 알아 두기가 있고, 실제 영상을 넣으면 실제 영상 보기 버튼이 생겨요.">
+<meta name="claude:search" content="대세 사용법: 대전BMX유소년팀 훈련 도구(대세 페달, 대세 힐타임, 대세 게이트, 대세 랩타임(한 바퀴 시간), 찍어 둔 영상으로 재기, 대세 폼(360도 힘 지도), 대세 웨이트(실내 체력 측정), 대세 보드, 출발 신호 소리를 내는 대세 랜덤게이트)와 처음 한 번 하는 팀 코드·이니셜 고르기를, 실제 화면을 본뜬 움직이는 그림으로 한 단계씩 보여 주는 안내 페이지예요. 분홍 동그라미가 누를 곳을 가리키고, 단계를 눌러 그 장면으로 가거나 멈출 수 있어요. 도구마다 준비물과 알아 두기가 있고, 실제 영상을 넣으면 실제 영상 보기 버튼이 생겨요.">
 <meta name="theme-color" content="#ff3d9a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,7 +213,7 @@ const crankSvg = `<svg viewBox="0 0 120 70" width="100%" height="70"><circle cx=
 
 // 첫 화면 (대세)
 const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div><h1>대세</h1><div class="dim" style="font-size:9px">대전BMX유소년팀 훈련 연구소</div></div><span class="me${me ? ' set' : ''}" id="me">${me || '내 이니셜'}</span></div>
- <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '대세 미터'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['laptime', '대세 랩타임'], ['form', '대세 폼'], ['weight', '대세 웨이트']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
+ <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '대세 페달'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['laptime', '대세 랩타임'], ['form', '대세 폼'], ['weight', '대세 웨이트']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
  <div class="harr">▼ 기록이 저절로 모여요 ▼</div><div class="hc hb"><span class="ic">${IC('board')}</span><b>훈련 기록</b></div></div>
  <div class="hp"><div class="hc"><span class="ic">${IC('race')}</span><b>경기 실적</b></div><div class="hc"><span class="ic">${IC('randomgate')}</span><b>랜덤게이트</b></div></div></div>`;
 const pickPop = (code, list, on, typed) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
@@ -223,8 +223,8 @@ const pickPop = (code, list, on, typed) => `<div class="shade"></div><div class=
  <div class="dim">처음이면 이니셜 쓰기</div>${fld('', '<span class="dim">예: YHD</span>')}
  <div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">닫기</span><span class="bt go" id="ok" style="flex:none">확인</span></div></div>`;
 
-// 대세 미터
-const meterScr = o => `${hd('대세 미터', 'meter', '센서·설정')}<div class="bd">
+// 대세 페달
+const meterScr = o => `${hd('대세 페달', 'meter', '센서·설정')}<div class="bd">
  <div class="tiles"><div class="tile"><b>케이던스</b><span class="num" id="cad">${o.cad || '--'}</span><i>rpm</i></div><div class="tile"><b>예상 파워 3초</b><span class="num" id="pow">${o.pow || '--'}</span><i>W</i></div></div>
  <div class="bx" style="text-align:center">${crankSvg}<div class="dim" id="pace">${o.pace || '멈춤'}</div></div>
  <div class="bx" style="height:54px;position:relative;overflow:hidden"><h4>최근 1분 <i style="color:var(--acc)">파워</i></h4><svg viewBox="0 0 200 30" width="100%" height="30" preserveAspectRatio="none"><path id="graph" d="M0 30" stroke="#ff3d9a" stroke-width="2" fill="none"/></svg></div>
@@ -282,7 +282,7 @@ const tline = (a, b) => `<div class="tl"><div class="sel" id="sel" style="left:$
 
 // 대세 보드
 const boardScr = o => `${hd('대세 보드', 'board', 'ABC')}<div class="bd">
- <div class="ch" id="tabsB">${['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
+ <div class="ch" id="tabsB">${['페달', '힐타임', '게이트', '랩타임', '폼', '웨이트'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
  <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['ABC', 'DEF', 'GHI'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
  <div style="margin-top:6px">${fld('항목', o.metric || '힐 타임(초)', 'metric')}</div></div>
  <div class="bx" style="min-height:120px">${o.chart}</div>
@@ -310,7 +310,7 @@ const G = {
   ]
  },
  meter: {
-  tab: '미터', ic: 'meter', title: '대세 미터', href: '../meter/',
+  tab: '페달', ic: 'meter', title: '대세 페달', href: '../meter/',
   what: '평로라에서 페달을 밟으면 케이던스(1분에 몇 바퀴)와 예상 파워를 보여 줘요. 30초 넘게 타고 끝·저장을 누르면 보드에 올라가요.',
   need: ['평로라에 올린 자전거', '블루투스 <b>케이던스·속도 센서</b>', '안드로이드는 <b>크롬</b>, 아이폰·아이패드는 <b>Bluefy</b> 앱 (사파리는 블루투스가 안 돼요)'],
   tips: ['아이폰·아이패드는 <b>사파리도 크롬도</b> 블루투스가 안 돼요. <b>Bluefy</b> 앱으로 주소를 열어요. 카카오톡 안에서 연 링크도 안 되니 꼭 바깥 앱으로 열어요.', '센서가 목록에 안 나오면 페달을 몇 바퀴 돌려 깨워요. 다른 앱이 센서를 잡고 있으면 그 앱 연결을 먼저 끊어요.', '30초보다 짧게 타면 저장하지 않고 초기화돼요.', '파워는 진짜 파워미터가 아니라 케이던스·속도로 계산한 <b>예상값</b>이에요. 같은 로라·같은 기어끼리 비교해요.', '몸무게·기어·타이어가 틀리면 파워도 틀려요. 기어를 바꾸면 <b>센서·설정</b>도 같이 바꿔요.', '센서 없이 둘러보려면 <b>센서·설정 › 체험 모드</b>를 켜요.'],
@@ -427,7 +427,7 @@ const G = {
   need: ['처음 한 번 넣은 <b>팀 코드</b> (안 넣었으면 <b>처음 한 번</b> 안내를 봐요)'],
   tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요. <b>연습</b>으로 잰 기록은 안 올라와요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요. 같은 기록이 두 줄로 들어갔을 때도 여기서 지워요.'],
   steps: [
-   { say: '위에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '미터', metric: '평균 파워(W)', chart: rank() }), tap: '#t힐타임' },
+   { say: '위에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '평균 파워(W)', chart: rank() }), tap: '#t힐타임' },
    { say: '<b>항목</b>에서 볼 기록을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
    { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '힐타임', chart: rank(true) })), 400) },
    { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '힐타임', chart: rank(true) }), tap: '#bABC', fx: c => c.later(() => { c.swap(boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },

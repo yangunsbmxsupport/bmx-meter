@@ -12,7 +12,7 @@
  */
 window.GUIDE_VIDEOS = {
   setup: '',    // 처음 한 번 (팀 코드·이니셜)
-  meter: '',    // 대세 미터
+  meter: '',    // 대세 페달
   hilltime: '', // 대세 힐타임
   gate: '',     // 대세 게이트
   laptime: '',  // 대세 랩타임
