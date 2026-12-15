@@ -178,7 +178,7 @@ details table{margin-top:6px}
     <label>키 <small>(cm, 있으면)</small><br><input type="number" id="heightCm" inputmode="decimal" min="80" max="220" placeholder="예: 130"></label>
    </div>
    <p class="note">크랭크 길이와 키를 넣으면 다리 길이를 mm로 바꿔서, 맞는 크랭크 길이도 알려 줘요. 이니셜마다 이 기기에 기억해요.</p>
-   <label>그때 대세 미터 케이던스 <small>(있으면, 배율을 맞춰요)</small><br><input type="number" id="meterRpm" inputmode="decimal" min="20" max="300" placeholder="rpm"></label>
+   <label>그때 대세 페달 케이던스 <small>(있으면, 배율을 맞춰요)</small><br><input type="number" id="meterRpm" inputmode="decimal" min="20" max="300" placeholder="rpm"></label>
    <label>찾는 정밀도<br><select id="quality"><option value="lite">빠르게</option><option value="full" selected>보통</option><option value="heavy">정밀 (오래 걸려요)</option></select></label>
   </div>
 
@@ -672,7 +672,7 @@ function showResults(r) {
   if (r.normalGuess) lines.push('케이던스로 보니 보통 속도 영상 같아서 ×1로 계산했어요. 아니면 영상 정보에서 배율을 골라 주세요.');
   if (capFps() < 120 && r.framesPerRev >= 30) lines.push(`보통 영상(초당 ${capFps()}장)이라 대략만 봤어요. 정밀하게 보려면 슬로모션(초당 240장)으로 찍어요.`);
   if (r.framesPerRev < 30) lines.push(`한 바퀴에 ${Math.round(r.framesPerRev)}장뿐이라 360도 힘 지도는 참고만 해요. 제대로 보려면 슬로모션(초당 240장)으로 찍어요.`);
-  if (Number.isFinite(r.rpm)) lines.push(`케이던스 약 ${Math.round(r.rpm)}rpm${r.factorFromMeter ? ' (미터 값으로 맞춤)' : ` (×${r.factorUsed} 배율로 계산)`}` + (r.rpm > 260 || r.rpm < 30 ? ' · 배율이 맞는지 확인해 주세요' : ''));
+  if (Number.isFinite(r.rpm)) lines.push(`케이던스 약 ${Math.round(r.rpm)}rpm${r.factorFromMeter ? ' (페달 케이던스로 맞춤)' : ` (×${r.factorUsed} 배율로 계산)`}` + (r.rpm > 260 || r.rpm < 30 ? ' · 배율이 맞는지 확인해 주세요' : ''));
   const ringOk = !!(r.push && r.push.length && r.push.every(Number.isFinite));
   $('clockWrap').hidden = !ringOk;
   if (ringOk) drawClock(r);
