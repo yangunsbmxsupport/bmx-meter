@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 · 대전BMX유소년팀 훈련 연구소</title>
-<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 큰 훈련 도구 박스 하나 안에 재는 도구 5개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 한 바퀴 시간 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼)와, 그 기록이 내 이니셜로 저절로 모이는 대세 보드 훈련 기록이 있어요. 그 아래 한 줄에 작은 박스 두 개: 경기 실적(대세 보드 대회 결과, board/?s=race)과 랜덤게이트(randomgate/). 위쪽에 움직이는 사용법(guide/) 버튼과 내 이니셜 고르기 버튼이 있어요.">
+<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 큰 훈련 도구 박스 하나 안에 재는 도구 5개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 한 바퀴 시간 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼)와, 그 기록이 내 이니셜로 저절로 모이는 대세 보드 훈련 기록이 있어요. 그 아래 한 줄에 작은 박스 두 개: 경기 실적(대세 보드 대회 결과, board/?s=race)과 랜덤게이트(randomgate/). 위쪽에 움직이는 사용법(guide/) 버튼과 내 이니셜 고르기 버튼이 있고, 맨 아래에 Copyright 문구가 있어요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,9 +48,8 @@ a.mini:hover,a.mini:focus-visible{border-color:var(--acc);outline:none}
 .mini .ic img{display:block;width:24px;height:24px}
 .mini b{font:400 17px/1.15 "Black Han Sans","Noto Sans KR",sans-serif}
 @media (max-width:360px){.mini .ic{width:28px;height:28px}.mini .ic img{width:20px;height:20px}.mini b{font-size:15px}}
-.how{margin-top:22px;background:var(--tile);border-radius:16px;padding:14px 16px;color:var(--dim);font-size:14px}
-.how b{color:var(--ink)}
-.how ol{margin:6px 0 0;padding-left:20px}
+.foot{margin-top:34px;padding-top:14px;border-top:1px solid #222;text-align:center;color:#6f6f6f;font-size:12px;line-height:1.5}
+.foot p{margin:0 0 4px}
 a.guide{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:16px;border:2px solid var(--acc);background:#1f0a14;color:var(--ink);text-decoration:none}
 a.guide:hover,a.guide:focus-visible{background:#2e0d1d;outline:none}
 a.guide .play{flex:none;width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
@@ -82,15 +81,10 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <a class="mini" href="board/?s=race"><span class="ic"><img src="icons/race.svg" alt="" width="24" height="24"></span><b>경기 실적</b></a>
   <a class="mini" href="randomgate/"><span class="ic"><img src="icons/randomgate.svg" alt="" width="24" height="24"></span><b>랜덤게이트</b></a>
  </nav>
- <div class="how">
-  <b>처음 쓰는 기기라면</b>
-  <ol>
-   <li>오른쪽 위 <b>내 이니셜</b>을 눌러요.</li>
-   <li>코치님께 받은 <b>팀 코드</b>를 넣고, 내 이니셜을 고르거나 처음이면 써요.</li>
-   <li>그다음부터는 모든 대세 도구가 이 이니셜로 기록을 저장해요. 기록장에는 이니셜만 남아요.</li>
-  </ol>
-  <p style="margin:8px 0 0">움직이는 그림으로 보려면 <a href="guide/#setup" style="color:var(--acc)">사용법 › 처음 한 번</a>을 봐요.</p>
- </div>
+ <footer class="foot">
+  <p>Copyright &copy; 2026 DAESE · 대전BMX유소년팀 훈련 연구소. All rights reserved.</p>
+  <p>Unauthorized copying, reproduction or distribution of any part of this site is prohibited.</p>
+ </footer>
 </main>
 <script src="daese.js"></script>
 <script>
