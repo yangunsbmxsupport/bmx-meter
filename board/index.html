@@ -339,8 +339,17 @@ function useApps(apps) {
     message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 미터에서 30초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
     $('board').hidden = true; return;
   }
-  // 첫 화면 '경기 실적'에서 왔으면(board/?s=race) 대회 결과부터 열어요. 대회 기록이 오면 한 번만요
-  if (V.want === 'race' && races && races.length && !V.demo) { V.want = ''; V.app = RES; }
+  // 새로고침하기 전에 보던 탭(주소의 t), 또는 첫 화면 '경기 실적'에서 왔으면(board/?s=race) 대회 결과를 열어요.
+  // 대회 탭이면 대회 기록이 온 뒤에 한 번만요
+  if (V.want) {
+    const hasR = !!(races && races.length && !V.demo), w = V.want;
+    const needR = w.t ? (w.t === RES || isRaceName(w.t)) : w.s === 'race';
+    if (!needR || hasR || V.demo || races !== null) { // 대회 기록을 못 받았으면 기다리지 않고 기본 탭을 열어요
+      if (w.t && (w.t === RES ? hasR : V.apps.some(a => a.name === w.t))) V.app = w.t;
+      else if (w.s === 'race' && hasR) V.app = RES;
+      V.want = null;
+    }
+  }
   if (V.app === RES && !(races && races.length && !V.demo)) V.app = '';
   if (V.app !== RES && !V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
   $('board').hidden = false;
@@ -505,7 +514,18 @@ const changeHtml = (k, c, withPct) => `<span class="${!c || c.same ? '' : c.good
 
 function bestOf(recs, k) { let b = null; for (const o of recs) { const v = o.v[k]; if (typeof v === 'number' && (!b || better(k, v, b.v[k]))) b = o; } return b; }
 
-function drawAll() {
+// 보던 곳(큰 탭, 도구 탭, 고른 선수)을 주소에 적어 둬요. 새로고침해도 그 자리로 다시 열려요
+function keepPlace() {
+  if (V.want || V.demo || !V.app || !history.replaceState) return; // 주소의 자리를 아직 여는 중이면 그대로 둬요
+  const p = new URLSearchParams(), r = V.rider || V.wantRider;
+  if (isRace()) p.set('s', 'race');
+  p.set('t', V.app);
+  if (r && V.app !== RES) p.set('r', r);
+  const plain = !isRace() && !r && V.app === '미터'; // 처음 여는 자리면 주소를 깔끔하게 둬요
+  try { history.replaceState(null, '', location.pathname + (plain ? '' : '?' + p)); } catch (e) {}
+}
+function drawAll() { drawAll_(); keepPlace(); }
+function drawAll_() {
   const hasRaces = !V.demo && races && races.length, inR = isRace();
   $('sect').hidden = !hasRaces;
   $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
@@ -522,6 +542,8 @@ function drawAll() {
   if (inR) $('raceNote').textContent = `${V.app.slice(3)} 경기장 대회 기록만 모았어요. 그래프와 '처음보다' 칸으로 몇 초 줄었는지 볼 수 있어요. '가장 빠른 기록'은 그날 모토 1·2·3, 준결승, 결승 가운데 가장 빠른 기록이에요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요.`;
   const riders = [...new Set(A.recs.map(o => o.rider).concat(A.capped ? roster : []))].sort();
   if (V.rider && !riders.includes(V.rider)) V.rider = '';
+  // 주소에 있던 선수는 명단에 보이면 그때 골라요 (예전 기록 명단이 늦게 올 수 있어요)
+  if (V.wantRider && riders.includes(V.wantRider)) { V.rider = V.wantRider; V.wantRider = ''; ensureHist(V.rider); }
   const mine = D.rider();
   $('riders').innerHTML = `<button class="all" data-r="" aria-pressed="${!V.rider}">전체 순위</button>` +
     riders.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
@@ -574,7 +596,7 @@ $('sect').addEventListener('click', e => {
   const toRace = b.dataset.s === 'race'; if (toRace === isRace()) return;
   if (toRace) { V.lastTrain = V.app; V.app = RES; }
   else V.app = V.apps.some(a => a.name === V.lastTrain) ? V.lastTrain : (V.apps.find(a => a.name === '미터') || V.apps.find(a => !isRaceName(a.name)) || V.apps[0]).name;
-  V.metric = ''; V.shown = 30; V.rider = ''; drawAll(); window.scrollTo({ top: 0 });
+  V.metric = ''; V.shown = 30; V.rider = ''; V.wantRider = ''; drawAll(); window.scrollTo({ top: 0 });
 });
 
 // ---------- 그래프 ----------
@@ -943,7 +965,7 @@ async function renameRider(r, b) {
 
 // ---------- 고르기 ----------
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-app]'); if (!b) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
-$('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
+$('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); });
 $('modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; V.mode = b.dataset.m; drawChart(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
@@ -973,7 +995,11 @@ function demoData() {
   return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows }];
 }
 
-if (/[?&]s=race\b/.test(location.search)) V.want = 'race';
+{
+  const q = new URLSearchParams(location.search), s = q.get('s'), t = q.get('t');
+  if (s === 'race' || t) V.want = { s, t };
+  V.wantRider = (q.get('r') || '').trim().toUpperCase();
+}
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
 else load().then(loadOrphans);
 $('adminBtn').hidden = V.demo;
