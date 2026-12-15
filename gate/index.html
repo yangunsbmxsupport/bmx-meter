@@ -217,7 +217,7 @@ header{padding-left:8px}
  </div>
 </div>
 
-<script src="../daese.js?v=23"></script>
+<script src="../daese.js?v=24"></script>
 <script src="../hilltime/gate-onset.js"></script>
 <script src="move-onset.js"></script>
 <script>
@@ -560,7 +560,7 @@ function cancel(msg) {
 $('goBtn').addEventListener('click', () => {
   if (mode === 'done' && nextTimer && usePlay()) { clearTimeout(nextTimer); clearInterval(countTimer); nextTimer = 0; setMode('idle', '저절로 다음 출발을 멈췄어요'); return; }
   if (busy()) { cancel('취소했어요'); return; }
-  if (usePlay()) runSeq(); else { G = { gen: ++seqGen, green: null, firm: false, taps: [] }; setMode('listen'); }
+  if (usePlay()) { DS.sound.on('playback'); runSeq(); } else { G = { gen: ++seqGen, green: null, firm: false, taps: [] }; setMode('listen'); }
 });
 
 async function runSeq() {
@@ -571,7 +571,9 @@ async function runSeq() {
   setMode('seq', text || '준비…');
   await speak(text, lang);
   if (gen !== seqGen) return;
-  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+  // 소리 장치 시계가 안 가면 삐가 안 나고 반응 시간도 틀려요. 그럴 땐 재지 않고 멈춰요
+  if (!(await DS.sound.ready(ctx))) { if (gen === seqGen) { cancel('아이폰이 소리 장치를 막아서 신호를 못 냈어요. 출발 신호를 한 번 더 눌러 주세요.'); try { ctx.close(); } catch (e) {} ctx = null; } return; }
+  if (gen !== seqGen) return;
   const lo = Math.min(S.rMin, S.rMax), hi = Math.max(S.rMin, S.rMax);
   const wait = lo + Math.random() * (hi - lo);
   if (S.voice === 'go') {
@@ -895,7 +897,7 @@ async function start() {
   $('startBtn').disabled = true;
   try {
     // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
-    audioSession(needMic ? 'play-and-record' : 'playback');
+    DS.sound.on(needMic ? 'play-and-record' : 'playback');
     ensureCtx();
     if (usePlay() && 'speechSynthesis' in window) { try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
     if (needCam || needMic) {
