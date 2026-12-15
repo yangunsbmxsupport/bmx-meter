@@ -25,6 +25,8 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 /* 도구 고르기 */
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
+.tabs.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+@media (min-width:600px),(hover:hover) and (pointer:fine){.tabs{flex-wrap:wrap;overflow:visible}.tabs.more{-webkit-mask-image:none;mask-image:none}}
 .tabs button{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 14px 0 6px;border-radius:14px;border:2px solid #333;background:var(--tile);color:var(--ink);font:400 16px "Black Han Sans","Noto Sans KR",sans-serif;cursor:pointer}
 .tabs button .ti{width:34px;height:34px;border-radius:10px;background:#333;display:grid;place-items:center;font:800 17px var(--num);color:var(--dim)}
 .tabs button .ti img{width:24px;height:24px;display:block}
@@ -279,7 +281,7 @@ const tline = (a, b) => `<div class="tl"><div class="sel" id="sel" style="left:$
 
 // 대세 보드
 const boardScr = o => `${hd('대세 보드', 'board', 'AB')}<div class="bd">
- <div class="ch" id="tabsB">${['미터', '힐타임', '게이트', '랩타임', '폼'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
+ <div class="ch" id="tabsB">${['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
  <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['AB', 'CD', 'EF'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
  <div style="margin-top:6px">${fld('항목', o.metric || '힐 타임(초)', 'metric')}</div></div>
  <div class="bx" style="min-height:120px">${o.chart}</div>
@@ -580,6 +582,9 @@ function setMode(m) {
 // ---------- 연결 ----------
 $('tabs').innerHTML = ORDER.map(k => { const g = G[k]; return `<button role="tab" data-k="${k}" aria-selected="false"><span class="ti">${g.ic ? `<img src="../icons/${g.ic}.svg" alt="">` : g.ti}</span>${g.tab}</button>`; }).join('');
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(b.dataset.k); });
+// 폰에서 옆으로 더 있으면 오른쪽 끝을 흐리게 해서 밀어 볼 수 있다고 알려요
+const tabsEl = $('tabs'), tabsMore = () => tabsEl.classList.toggle('more', tabsEl.scrollWidth - tabsEl.clientWidth - tabsEl.scrollLeft > 8);
+tabsEl.addEventListener('scroll', tabsMore, { passive: true }); addEventListener('resize', tabsMore); tabsMore();
 $('steps').addEventListener('click', e => { const b = e.target.closest('button[data-j]'); if (!b) return; P.play = false; drawPlay(); show(+b.dataset.j); if (innerWidth <= 700) phone.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
 $('prevB').onclick = () => { P.play = false; drawPlay(); show(P.i - 1); };
 $('nextB').onclick = () => { P.play = false; drawPlay(); show(P.i + 1); };
