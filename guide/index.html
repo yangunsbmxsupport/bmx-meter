@@ -204,7 +204,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 const IC = n => `<img src="../icons/${n}.svg" alt="">`;
 const hd = (t, ic, r) => `<div class="hd"><span class="hm">⌂ 처음</span>${ic ? IC(ic) : ''}<span>${t}</span>${r ? `<span class="r" id="hdR">${r}</span>` : ''}</div>`;
 const bt = (label, id, cls) => `<span class="bt ${cls || ''}" id="${id}">${label}</span>`;
-const chips = (on, id) => `<div class="ch" id="${id || 'chips'}">${['AB', 'CD', 'EF', 'GH'].map(r => `<span id="r${r}"${r === on ? ' class="on"' : ''}>${r}</span>`).join('')}</div>`;
+const chips = (on, id) => `<div class="ch" id="${id || 'chips'}">${['ABC', 'DEF', 'GHI', 'JKL'].map(r => `<span id="r${r}"${r === on ? ' class="on"' : ''}>${r}</span>`).join('')}</div>`;
 const fld = (k, v, id) => `<div class="fld"${id ? ` id="${id}"` : ''}><span class="dim">${k}</span><b>${v}</b></div>`;
 const bubble = `<div class="bubble" id="bub"></div>`;
 const toast = (t) => `<div class="toast" id="toast">${t}</div>`;
@@ -219,7 +219,7 @@ const pickPop = (code, list, on, typed) => `<div class="shade"></div><div class=
  <div class="dim" style="font-size:9px">한 번 고르면 모든 대세 도구에 똑같이 적용돼요.</div>
  <div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}
  <div class="dim">이니셜 고르기</div>${list ? chips(on) : '<div class="dim" style="font-size:9px">팀 코드를 넣고 확인을 누르면 명단이 나와요.</div>'}
- <div class="dim">처음이면 이니셜 쓰기</div>${fld('', '<span class="dim">예: AB</span>')}
+ <div class="dim">처음이면 이니셜 쓰기</div>${fld('', '<span class="dim">예: YHD</span>')}
  <div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">닫기</span><span class="bt go" id="ok" style="flex:none">확인</span></div></div>`;
 
 // 대세 미터
@@ -274,38 +274,38 @@ const clipScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('ga
 const thumb = (t, c) => `<div style="flex:1"><div style="height:62px;border-radius:7px;background:linear-gradient(#243443 0 58%,#4a3c2a 58%);display:grid;place-items:center;font-size:28px;border:2px solid ${c}">🚴</div><div class="dim" style="text-align:center;font-size:9px">${t}</div></div>`;
 
 // 대세 폼
-const wtScr = o => `${hd('대세 웨이트', 'weight', 'AB')}<div class="bd">${[['제자리 멀리뛰기', 'cm', o.done ? '182' : '–'], ['점프 스쿼트', '회', o.done ? '4' : '–', 1], ['푸시업', '회', '–'], ['플랭크', '초', o.done ? '62.4' : '–', 0, 1], ['윗몸일으키기', '회', '–']].map(([n, u, v, pm, tm], i) => `<div class="bx wt${v !== '–' ? ' on' : ''}" id="w${i}"><div class="row" style="justify-content:space-between;align-items:center"><b style="font:400 13px 'Black Han Sans'">${n} <span class="dim" style="font:700 9px 'Noto Sans KR'">${u}</span></b><span class="row" style="align-items:center">${pm ? bt('−', 'mi' + i) : ''}<b class="wv" id="n${i}">${v}</b>${pm ? bt('+', 'pl' + i, 'go') : ''}</span></div>${tm ? `<div style="margin-top:4px">${bt('▶ 재기 시작', 'tm' + i, 'wide')}</div>` : ''}</div>`).join('')}${bt('보드에 저장', 'wsave', 'go wide')}</div>`;
+const wtScr = o => `${hd('대세 웨이트', 'weight', 'ABC')}<div class="bd">${[['제자리 멀리뛰기', 'cm', o.done ? '182' : '–'], ['점프 스쿼트', '회', o.done ? '4' : '–', 1], ['푸시업', '회', '–'], ['플랭크', '초', o.done ? '62.4' : '–', 0, 1], ['윗몸일으키기', '회', '–']].map(([n, u, v, pm, tm], i) => `<div class="bx wt${v !== '–' ? ' on' : ''}" id="w${i}"><div class="row" style="justify-content:space-between;align-items:center"><b style="font:400 13px 'Black Han Sans'">${n} <span class="dim" style="font:700 9px 'Noto Sans KR'">${u}</span></b><span class="row" style="align-items:center">${pm ? bt('−', 'mi' + i) : ''}<b class="wv" id="n${i}">${v}</b>${pm ? bt('+', 'pl' + i, 'go') : ''}</span></div>${tm ? `<div style="margin-top:4px">${bt('▶ 재기 시작', 'tm' + i, 'wide')}</div>` : ''}</div>`).join('')}${bt('보드에 저장', 'wsave', 'go wide')}</div>`;
 const formScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('form')}<span>대세 폼</span></div><div class="bd">${o.body}</div>`;
 const sideVid = `<div class="cam" style="height:120px;display:grid;place-items:center"><span class="tag">슬로모션 240</span><span style="font-size:58px">🚴</span></div>`;
 const tline = (a, b) => `<div class="tl"><div class="sel" id="sel" style="left:${a}%;right:${100 - b}%"></div></div><div class="row" style="justify-content:space-between"><span class="dim" style="font-size:9px">보통 속도</span><span class="dim" style="font-size:9px">느린 부분</span><span class="dim" style="font-size:9px">보통 속도</span></div>`;
 
 // 대세 보드
-const boardScr = o => `${hd('대세 보드', 'board', 'AB')}<div class="bd">
+const boardScr = o => `${hd('대세 보드', 'board', 'ABC')}<div class="bd">
  <div class="ch" id="tabsB">${['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
- <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['AB', 'CD', 'EF'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
+ <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['ABC', 'DEF', 'GHI'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
  <div style="margin-top:6px">${fld('항목', o.metric || '힐 타임(초)', 'metric')}</div></div>
  <div class="bx" style="min-height:120px">${o.chart}</div>
- ${o.table ? `<div class="bx"><h4>최근 기록</h4><table class="tbl"><tr><th>날짜</th><th>이니셜</th><th>힐 타임(초)</th></tr><tr><td>12/14</td><td>AB</td><td>2.43</td></tr><tr><td>12/14</td><td>CD</td><td>2.51</td></tr><tr><td>12/13</td><td>AB</td><td>2.49</td></tr></table></div>` : ''}
+ ${o.table ? `<div class="bx"><h4>최근 기록</h4><table class="tbl"><tr><th>날짜</th><th>이니셜</th><th>힐 타임(초)</th></tr><tr><td>12/14</td><td>ABC</td><td>2.43</td></tr><tr><td>12/14</td><td>DEF</td><td>2.51</td></tr><tr><td>12/13</td><td>ABC</td><td>2.49</td></tr></table></div>` : ''}
  ${o.admin ? `<div class="row" style="justify-content:flex-end"><span class="dim" style="font-size:9px">기록장과 연결됨</span><span class="bt" id="admin" style="flex:none">관리</span></div>` : ''}
 </div>`;
 const rank = (grow) => `<div class="row" style="margin-bottom:6px"><span class="bt${grow ? '' : ' go'}" id="best" style="flex:1;min-height:22px;font-size:9px">최고 기록 순위</span><span class="bt${grow ? ' go' : ''}" id="grow" style="flex:1;min-height:22px;font-size:9px">늘어난 만큼 순위</span></div>
- <div class="vbars">${(grow ? [['CD', 90, '−0.12'], ['AB', 66, '−0.08'], ['EF', 30, '−0.03']] : [['AB', 92, '2.43'], ['CD', 84, '2.51'], ['EF', 70, '2.66']]).map(([r, w, v]) => `<div><b>${r}</b><span style="width:${w}%"${r === 'AB' ? ' class="me"' : ''}></span><em>${v}</em></div>`).join('')}</div>`;
-const lineChart = `<h4>AB · 힐 타임(초) 변화 <i>작을수록 좋아요</i></h4><svg viewBox="0 0 200 80" width="100%" height="86"><path d="M0 20 H200 M0 50 H200" stroke="#262626"/><path id="ln" d="M10 18 L50 26 L90 30 L130 44 L170 52 L190 62" stroke="#ff3d9a" stroke-width="3" fill="none" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 1.6s ease"/><g fill="#ff3d9a">${[[10, 18], [50, 26], [90, 30], [130, 44], [170, 52], [190, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g></svg>`;
+ <div class="vbars">${(grow ? [['DEF', 90, '−0.12'], ['ABC', 66, '−0.08'], ['GHI', 30, '−0.03']] : [['ABC', 92, '2.43'], ['DEF', 84, '2.51'], ['GHI', 70, '2.66']]).map(([r, w, v]) => `<div><b>${r}</b><span style="width:${w}%"${r === 'ABC' ? ' class="me"' : ''}></span><em>${v}</em></div>`).join('')}</div>`;
+const lineChart = `<h4>ABC · 힐 타임(초) 변화 <i>작을수록 좋아요</i></h4><svg viewBox="0 0 200 80" width="100%" height="86"><path d="M0 20 H200 M0 50 H200" stroke="#262626"/><path id="ln" d="M10 18 L50 26 L90 30 L130 44 L170 52 L190 62" stroke="#ff3d9a" stroke-width="3" fill="none" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 1.6s ease"/><g fill="#ff3d9a">${[[10, 18], [50, 26], [90, 30], [130, 44], [170, 52], [190, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g></svg>`;
 
 // ---------- 안내 내용 ----------
 const G = {
  setup: {
   tab: '처음 한 번', ti: '1', title: '처음 한 번: 팀 코드와 내 이니셜', href: '../',
   what: '기기마다 딱 한 번만 하면, 그다음부터는 모든 대세 도구가 내 이니셜로 기록을 저장해요.',
-  need: ['코치님께 받은 <b>팀 코드</b>', '내 <b>이니셜</b> (영어나 한글 1~6글자, 예: AB)'],
+  need: ['코치님께 받은 <b>팀 코드</b>', '내 <b>이니셜</b> (성까지 영어 세 글자, 예: 홍길동 → HGD)'],
   tips: ['팀 코드나 이니셜을 안 넣으면 기록을 재도 <b>보드에 저장되지 않아요</b>. 결과 아래 <b>팀 코드 넣기</b> 버튼이 보이면 저장이 안 된 거예요.', '팀 코드와 이니셜은 <b>기기마다, 브라우저마다</b> 따로 넣어요. 폰을 바꾸거나 다른 앱으로 열면 다시 넣어요.', '카메라·마이크를 써도 되냐고 물으면 <b>허용</b>을 눌러요. 실수로 막았으면 주소창 옆 설정에서 허용하고 다시 눌러요.', '연습만 할 때는 이니셜 대신 <b>연습 (저장 안 함)</b>을 고르면 보드에 안 올라가요.', '<b>아이가 여럿</b>이면 내 이니셜을 눌러 한 명씩 골라 두세요. 위쪽에 <b>우리 아이</b> 칩이 생겨서 한 번 눌러 바꿔요. 빼려면 이니셜 창의 칩 옆 ✕.', '한 기기로 여러 명이 탈 때는 대세 힐타임·게이트 화면의 <b>다음 라이더</b>에서 그때그때 골라요.', '사이트가 막 고쳐진 뒤에는 예전 화면이 10분쯤 더 보일 수 있어요. 조금 기다렸다가 <b>새로고침</b>해요.', '기록장에는 이니셜과 기록 숫자만 들어가요. 이름·생일·몸무게는 안 올라가요.'],
   steps: [
    { say: '첫 화면 오른쪽 위 <b>내 이니셜</b>을 눌러요.', s: homeScr(), tap: '#me' },
    { say: '코치님께 받은 <b>팀 코드</b>를 넣어요.', s: homeScr() + pickPop('', false, '', true), tap: '#code', fx: c => c.type('#codeV', '••••••') },
    { say: '<b>확인</b>을 누르면 우리 팀 명단이 나와요.', s: homeScr() + pickPop('••••••', false), tap: '#ok', fx: c => c.later(() => c.swap(homeScr() + pickPop('••••••', true)), 500) },
-   { say: '명단에서 <b>내 이니셜</b>을 눌러요. 처음이면 아래 칸에 써요.', s: homeScr() + pickPop('••••••', true), tap: '#rAB', fx: c => c.on('#rAB') },
-   { say: '<b>확인</b>을 눌러요.', s: homeScr() + pickPop('••••••', true, 'AB'), tap: '#ok' },
-   { say: '끝! 오른쪽 위에 내 이니셜이 보이면 준비 완료예요.', s: homeScr('AB'), ms: 3400 }
+   { say: '명단에서 <b>내 이니셜</b>을 눌러요. 처음이면 아래 칸에 써요.', s: homeScr() + pickPop('••••••', true), tap: '#rABC', fx: c => c.on('#rABC') },
+   { say: '<b>확인</b>을 눌러요.', s: homeScr() + pickPop('••••••', true, 'ABC'), tap: '#ok' },
+   { say: '끝! 오른쪽 위에 내 이니셜이 보이면 준비 완료예요.', s: homeScr('ABC'), ms: 3400 }
   ]
  },
  meter: {
@@ -318,9 +318,9 @@ const G = {
    { say: '<b>센서 추가</b>를 눌러요. 페달을 한 바퀴 돌려 센서를 깨워요.', s: meterScr({}) + meterSheet(false), tap: '#add' },
    { say: '목록에서 내 센서를 골라 <b>페어링</b>을 눌러요. 센서가 두 개면 한 번 더 해요.', s: meterScr({}) + meterSheet(false) + `<div class="pop" style="top:26%"><h3>기기 선택</h3><div class="list"><div id="sen" style="padding:7px 3px">CADENCE 2134</div><div style="padding:7px 3px">SPEED 8812</div></div><div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">취소</span><span class="bt go" id="pair" style="flex:none">페어링</span></div></div>`, tap: '#sen', fx: c => { c.$('#sen').style.background = '#2a0d1b'; c.later(() => c.tapAt('#pair'), 900); }, ms: 3600 },
    { say: '몸무게·자전거 무게·기어·타이어를 넣고 <b>닫기</b>. 처음 한 번만 해요.', s: meterScr({}) + meterSheet(true), tap: '#close', ms: 3600 },
-   { say: '<b>누구?</b>를 눌러 타는 사람 이니셜을 골라요.', s: meterScr({}), tap: '#who', fx: c => c.later(() => { c.$('#who').textContent = 'AB'; }, 500) },
-   { say: '<b>시작</b>을 누르고 페달을 힘껏 밟아요.', s: meterScr({ who: 'AB' }), tap: '#rec', fx: c => c.ride(), ms: 5200 },
-   { say: '30초 넘게 탔으면 <b>끝·저장</b>! 기록이 보드에 올라가요.', s: meterScr({ who: 'AB', cad: 108, pow: 462, clock: '00:41', st: '기록 중', rec: '끝·저장', pace: '108 rpm' }) + toast('AB 기록을 보드에 저장했어요 ✓'), tap: '#rec', fx: c => c.later(() => c.show('#toast'), 500), ms: 3400 }
+   { say: '<b>누구?</b>를 눌러 타는 사람 이니셜을 골라요.', s: meterScr({}), tap: '#who', fx: c => c.later(() => { c.$('#who').textContent = 'ABC'; }, 500) },
+   { say: '<b>시작</b>을 누르고 페달을 힘껏 밟아요.', s: meterScr({ who: 'ABC' }), tap: '#rec', fx: c => c.ride(), ms: 5200 },
+   { say: '30초 넘게 탔으면 <b>끝·저장</b>! 기록이 보드에 올라가요.', s: meterScr({ who: 'ABC', cad: 108, pow: 462, clock: '00:41', st: '기록 중', rec: '끝·저장', pace: '108 rpm' }) + toast('ABC 기록을 보드에 저장했어요 ✓'), tap: '#rec', fx: c => c.later(() => c.show('#toast'), 500), ms: 3400 }
   ]
  },
  hilltime: {
@@ -333,10 +333,10 @@ const G = {
    { say: '<b>카메라·마이크 켜기</b>를 눌러요.', s: htScr({}), tap: '#start' },
    { say: '화면을 눌러 <b>분홍 선</b>을 결승선에 맞춰요.', s: htScr({ on: 1, line: 78 }), tapXY: ['#cam', .45, .5], fx: c => c.later(() => { c.$('#line').style.left = '45%'; }, 100) },
    { say: '<b>설정</b>에 게이트에서 폰까지 거리(m)를 넣어요. 한 번만 하면 돼요.', s: htScr({ on: 1, line: 45 }) + `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">설정</h3><span class="bt" style="flex:none">닫기</span></div><div class="bx"><h4>출발 소리</h4>${fld('출발 소리', '삐 소리 (기본)')}<div style="height:5px"></div>${fld('게이트에서 이 기기까지 거리', '<span id="distV">0</span> m', 'dist')}</div><div class="bx"><h4>소리·카메라 맞추기</h4>${bt('맞추기 시작', 'cal', 'wide')}</div></div>`, tap: '#dist', fx: c => { c.$('#dist').classList.add('hot'); c.later(() => { c.$('#distV').textContent = '30'; }, 500); }, ms: 3400 },
-   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: htScr({ on: 1, line: 45 }), tap: '#rAB', fx: c => c.on('#rAB') },
-   { say: '<b>준비</b>를 누르고 출발 신호를 기다려요.', s: htScr({ on: 1, line: 45, who: 'AB', timer: '0.00' }), tap: '#arm', ms: 2400 },
-   { say: '삐 삐 삐 삐— <b>마지막 긴 삐</b>에 시계가 시작되고, 라이더가 <b>선을 지나면</b> 멈춰요.', s: htScr({ on: 1, line: 45, who: 'AB', timer: '0.00', camTag: '출발 소리 기다리는 중…' }), fx: c => c.hillRun(), ms: 6800 },
-   { say: '기록이 보드에 저장돼요. 3초 뒤 저절로 다시 준비해요.', s: htScr({ on: 1, line: 45, who: 'AB', timer: '2.43', runs: '<div><span>AB</span><b>2.43초</b></div>' }) + toast('AB 2.43초 · 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 300), ms: 3600 }
+   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: htScr({ on: 1, line: 45 }), tap: '#rABC', fx: c => c.on('#rABC') },
+   { say: '<b>준비</b>를 누르고 출발 신호를 기다려요.', s: htScr({ on: 1, line: 45, who: 'ABC', timer: '0.00' }), tap: '#arm', ms: 2400 },
+   { say: '삐 삐 삐 삐— <b>마지막 긴 삐</b>에 시계가 시작되고, 라이더가 <b>선을 지나면</b> 멈춰요.', s: htScr({ on: 1, line: 45, who: 'ABC', timer: '0.00', camTag: '출발 소리 기다리는 중…' }), fx: c => c.hillRun(), ms: 6800 },
+   { say: '기록이 보드에 저장돼요. 3초 뒤 저절로 다시 준비해요.', s: htScr({ on: 1, line: 45, who: 'ABC', timer: '2.43', runs: '<div><span>ABC</span><b>2.43초</b></div>' }) + toast('ABC 2.43초 · 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 300), ms: 3600 }
   ]
  },
  gate: {
@@ -347,11 +347,11 @@ const G = {
   steps: [
    { say: '출발대 옆에 폰을 <b>세워서 고정</b>하고 <b>켜기</b>를 눌러요.', s: gateScr({}), tap: '#on' },
    { say: '분홍 <b>네모 칸</b>을 끌어서 앞바퀴에 맞춰요. 다른 사람은 칸에 안 들어가게요.', s: gateScr({ on: 1, roi: 'left:10%;top:10%;width:20%;height:20%' }), tap: '#roi', drag: [.27, .36], fx: c => c.later(() => Object.assign(c.$('#roi').style, { left: '36%', top: '42%', width: '28%', height: '46%' }), 50), ms: 3400 },
-   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: gateScr({ on: 1, roi: 'left:36%;top:42%;width:28%;height:46%' }), tap: '#rAB', fx: c => c.on('#rAB') },
-   { say: '<b>출발 신호</b>를 눌러요.', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%' }), tap: '#go', ms: 2200 },
-   { say: '"Riders ready. Watch the gate." 잠깐 뒤 신호등이 빨강·노랑·노랑·<b>초록</b>. 초록(긴 삐)에 출발!', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%', res: '&nbsp;' }), fx: c => c.gateRun(false), ms: 6600 },
-   { say: '긴 삐부터 <b>움직이기 시작할 때</b>까지가 반응 시간이에요. 보드에 저장돼요.', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%', res: '0.28<span style="font-size:22px">초</span>' }) + toast('AB 0.28초 · 보드에 저장했어요 ✓'), fx: c => { c.lights(4); c.later(() => c.show('#toast'), 300); }, ms: 3400 },
-   { say: '긴 삐보다 0.10초 넘게 <b>먼저 움직이면 부정 출발</b>! 저장하지 않아요.', s: gateScr({ on: 1, who: 'AB', roi: 'left:36%;top:42%;width:28%;height:46%', res: '&nbsp;' }), fx: c => c.gateRun(true), ms: 5600 }
+   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: gateScr({ on: 1, roi: 'left:36%;top:42%;width:28%;height:46%' }), tap: '#rABC', fx: c => c.on('#rABC') },
+   { say: '<b>출발 신호</b>를 눌러요.', s: gateScr({ on: 1, who: 'ABC', roi: 'left:36%;top:42%;width:28%;height:46%' }), tap: '#go', ms: 2200 },
+   { say: '"Riders ready. Watch the gate." 잠깐 뒤 신호등이 빨강·노랑·노랑·<b>초록</b>. 초록(긴 삐)에 출발!', s: gateScr({ on: 1, who: 'ABC', roi: 'left:36%;top:42%;width:28%;height:46%', res: '&nbsp;' }), fx: c => c.gateRun(false), ms: 6600 },
+   { say: '긴 삐부터 <b>움직이기 시작할 때</b>까지가 반응 시간이에요. 보드에 저장돼요.', s: gateScr({ on: 1, who: 'ABC', roi: 'left:36%;top:42%;width:28%;height:46%', res: '0.28<span style="font-size:22px">초</span>' }) + toast('ABC 0.28초 · 보드에 저장했어요 ✓'), fx: c => { c.lights(4); c.later(() => c.show('#toast'), 300); }, ms: 3400 },
+   { say: '긴 삐보다 0.10초 넘게 <b>먼저 움직이면 부정 출발</b>! 저장하지 않아요.', s: gateScr({ on: 1, who: 'ABC', roi: 'left:36%;top:42%;width:28%;height:46%', res: '&nbsp;' }), fx: c => c.gateRun(true), ms: 5600 }
   ]
  },
  laptime: {
@@ -363,10 +363,10 @@ const G = {
    { say: '결승선 옆에 폰을 세우고 <b>카메라 켜기</b>를 눌러요.', s: ltScr({}), tap: '#start' },
    { say: '폰이 흔들리면 테두리가 <b>빨강</b>, 받침에 고정해서 멈추면 <b>초록</b>이 돼요. 초록이어야 시작할 수 있어요.', s: ltScr({ on: 1, band: 75, shaky: 1 }), fx: c => c.later(() => { const m = c.$('#cam'); m.classList.remove('shaky'); m.classList.add('steady'); c.$('#stp').textContent = '멈췄어요 · 시작할 수 있어요'; }, 1600), ms: 3600 },
    { say: '화면을 눌러 <b>띠</b>를 결승선에 맞춰요.', s: ltScr({ on: 1, band: 75 }), tapXY: ['#cam', .45, .5], fx: c => c.later(() => { c.$('#band').style.left = '45%'; }, 100) },
-   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: ltScr({ on: 1, band: 45 }), tap: '#rAB', fx: c => c.on('#rAB') },
-   { say: '<b>준비</b>를 누르면 출발 신호가 나와요. 초록불에 출발!', s: ltScr({ on: 1, band: 45, who: 'AB', clock: '0.00' }).replace('<div class="giant"', '<div class="lights" id="lights"><i></i><i></i><i></i><i></i></div><div class="giant"'), tap: '#main', fx: c => { [500, 1000, 1500, 2000].forEach((ms, j) => c.later(() => c.lights(j + 1), ms)); }, ms: 3400 },
-   { say: '라이더가 <b>띠를 처음 지나면</b> 시계가 시작되고, 다시 지날 때마다 한 바퀴가 쌓여요.', s: ltScr({ on: 1, band: 45, who: 'AB', clock: '0.00', laps: '', main: '손으로 한 바퀴', stop: '끝내기', camTag: '결승선 기다리는 중…' }), fx: c => c.lapRun(), ms: 7200 },
-   { say: '<b>끝내기</b>를 눌러요. 바퀴마다 보드에 저장돼서 대세 보드 <b>랩타임</b> 탭에서 봐요.', s: ltScr({ on: 1, band: 45, who: 'AB', clock: '1:37.10', laps: lapRow(3, '32.80초') + lapRow(2, '31.89초') + lapRow(1, '32.41초'), best: '가장 빠른 랩 31.89', main: '손으로 한 바퀴', stop: '끝내기' }) + toast('AB 가장 빠른 랩 31.89초 · 보드에 저장했어요 ✓'), tap: '#stop', fx: c => c.later(() => c.show('#toast'), 400), ms: 3600 }
+   { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: ltScr({ on: 1, band: 45 }), tap: '#rABC', fx: c => c.on('#rABC') },
+   { say: '<b>준비</b>를 누르면 출발 신호가 나와요. 초록불에 출발!', s: ltScr({ on: 1, band: 45, who: 'ABC', clock: '0.00' }).replace('<div class="giant"', '<div class="lights" id="lights"><i></i><i></i><i></i><i></i></div><div class="giant"'), tap: '#main', fx: c => { [500, 1000, 1500, 2000].forEach((ms, j) => c.later(() => c.lights(j + 1), ms)); }, ms: 3400 },
+   { say: '라이더가 <b>띠를 처음 지나면</b> 시계가 시작되고, 다시 지날 때마다 한 바퀴가 쌓여요.', s: ltScr({ on: 1, band: 45, who: 'ABC', clock: '0.00', laps: '', main: '손으로 한 바퀴', stop: '끝내기', camTag: '결승선 기다리는 중…' }), fx: c => c.lapRun(), ms: 7200 },
+   { say: '<b>끝내기</b>를 눌러요. 바퀴마다 보드에 저장돼서 대세 보드 <b>랩타임</b> 탭에서 봐요.', s: ltScr({ on: 1, band: 45, who: 'ABC', clock: '1:37.10', laps: lapRow(3, '32.80초') + lapRow(2, '31.89초') + lapRow(1, '32.41초'), best: '가장 빠른 랩 31.89', main: '손으로 한 바퀴', stop: '끝내기' }) + toast('ABC 가장 빠른 랩 31.89초 · 보드에 저장했어요 ✓'), tap: '#stop', fx: c => c.later(() => c.show('#toast'), 400), ms: 3600 }
   ]
  },
  clip: {
@@ -375,11 +375,11 @@ const G = {
   need: ['<b>슬로모션</b> 영상 (초당 240장이나 120장)', '찍을 때 폰을 <b>내려놓을 곳</b> (바닥이나 가방 위)', '영상에 <b>출발 소리</b>(삐 소리나 "준비, 출발")가 들어가야 해요'],
   tips: ['<b>슬로모션</b>(초당 240장이나 120장) 영상만 받아요. 3분이 넘는 영상은 안 돼요.', '<b>게이트 영상</b>: 혼자 출발한 영상만 돼요. 폰을 <b>바닥이나 가방 위에 내려놓고</b> 찍어요. 들고 찍으면 화면 전체가 흔들려서 못 재요.', '짧게 찍을수록 빨라요. 게이트는 신호 전부터 출발 뒤 2초까지 <b>5초 안쪽</b>, 힐타임은 신호부터 결승선을 지날 때까지 <b>10초 안쪽</b>이면 충분해요.', '진짜 게이트가 없어도 돼요. 다른 폰으로 분석 화면의 <b>출발 신호 틀기</b>를 누르고 그 소리가 들어가게 찍어요. 아이폰이면 무음 스위치를 꺼요.', '<b>힐타임 영상</b>: 결승선 옆에 두고 결승선이 화면 가운데 오게 찍어요. 여러 명이 지나가면 사진을 보고 잴 라이더를 눌러요.', '갤럭시 <b>슈퍼 슬로모션</b>은 소리가 빠져서 출발을 못 찾아요. 그냥 <b>슬로모션</b>으로 찍어요. 슬로모션이라 소리가 낮고 늘어져 들려도 괜찮아요.', '숫자가 이상하면 결과 아래 <b>고치기</b>를 열고 사진을 보며 장면을 바로잡아요.', '같은 영상을 다시 올리면 그 줄을 고쳐 써요. 카카오톡으로 다시 받거나 편집한 영상은 새 영상으로 쳐서 줄이 하나 더 생겨요. 겹친 줄은 코치님이 보드 <b>관리</b>에서 지워요.'],
   steps: [
-   { say: '대세 게이트나 대세 힐타임 맨 아래 <b>영상 올려서 분석</b>을 눌러요.', s: gateScr({ on: 1, who: 'AB' }).replace(/<div class="bx"><h4>다음 라이더[\s\S]*$/, '') + `<div class="bx"><h4>찍어 둔 영상으로 재기</h4><div class="dim" style="font-size:9px;margin-bottom:5px">슬로모션 영상을 올리면 같은 기록을 영상에서 재요.</div>${bt('영상 올려서 분석', 'clipBtn', 'go wide')}</div></div>`, tap: '#clipBtn' },
+   { say: '대세 게이트나 대세 힐타임 맨 아래 <b>영상 올려서 분석</b>을 눌러요.', s: gateScr({ on: 1, who: 'ABC' }).replace(/<div class="bx"><h4>다음 라이더[\s\S]*$/, '') + `<div class="bx"><h4>찍어 둔 영상으로 재기</h4><div class="dim" style="font-size:9px;margin-bottom:5px">슬로모션 영상을 올리면 같은 기록을 영상에서 재요.</div>${bt('영상 올려서 분석', 'clipBtn', 'go wide')}</div></div>`, tap: '#clipBtn' },
    { say: '<b>영상 올리기</b>를 눌러 찍어 둔 영상을 골라요. 영상은 이 기기 밖으로 안 나가요.', s: clipScr({ body: `<div class="bx"><h3 style="margin:0 0 4px;font:400 14px 'Black Han Sans';color:var(--acc)">분석할 영상 올리기</h3><div class="dim" style="font-size:10px">혼자 출발한 슬로모션 영상. 폰은 바닥에 내려놓고 찍어요.</div><div style="margin-top:7px" class="row">${bt('출발 신호 틀기', 'sig', '')}${bt('영상 올리기', 'up', 'go')}</div></div>` }), tap: '#up' },
-   { say: '<b>누구 기록</b>인지 이니셜을 골라요.', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}` }), tap: '#rAB', fx: c => c.on('#rAB') },
-   { say: '<b>분석하기</b>를 눌러요.', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips('AB')}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim" id="progT">소리에서 출발 신호 찾는 중…</div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#goB', fx: c => c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); c.later(() => { c.$('#progT').textContent = '라이더가 움직인 순간 찾는 중…'; }, 1200); }, 300), ms: 3800 },
-   { say: '결과와 <b>사진 두 장</b>(출발·움직임)이 나오고 보드에 저절로 저장돼요. 틀렸으면 아래 <b>고치기</b>를 열어요.', s: clipScr({ body: `<div class="bx"><h4>결과 <i>AB</i></h4><div class="giant">0.31<span style="font-size:22px">초</span></div><div class="row">${thumb('긴 삐 시작', '#ff3d9a')}${thumb('움직이기 시작', '#40d9ff')}</div></div><div class="bx" style="color:#8af0ad;font-weight:700">보드에 저장했어요 ✓</div><div class="bx" id="fix"><span class="dim">▸ 찾은 장면이 틀렸나요? 고치기</span></div>` }), tap: '#fix', ms: 3800 }
+   { say: '<b>누구 기록</b>인지 이니셜을 골라요.', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}` }), tap: '#rABC', fx: c => c.on('#rABC') },
+   { say: '<b>분석하기</b>를 눌러요.', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips('ABC')}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim" id="progT">소리에서 출발 신호 찾는 중…</div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#goB', fx: c => c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); c.later(() => { c.$('#progT').textContent = '라이더가 움직인 순간 찾는 중…'; }, 1200); }, 300), ms: 3800 },
+   { say: '결과와 <b>사진 두 장</b>(출발·움직임)이 나오고 보드에 저절로 저장돼요. 틀렸으면 아래 <b>고치기</b>를 열어요.', s: clipScr({ body: `<div class="bx"><h4>결과 <i>ABC</i></h4><div class="giant">0.31<span style="font-size:22px">초</span></div><div class="row">${thumb('긴 삐 시작', '#ff3d9a')}${thumb('움직이기 시작', '#40d9ff')}</div></div><div class="bx" style="color:#8af0ad;font-weight:700">보드에 저장했어요 ✓</div><div class="bx" id="fix"><span class="dim">▸ 찾은 장면이 틀렸나요? 고치기</span></div>` }), tap: '#fix', ms: 3800 }
   ]
  },
  form: {
@@ -392,8 +392,8 @@ const G = {
    { say: '<b>영상 올리기</b>를 눌러 영상을 골라요.', s: formScr({ body: `<div class="bx"><h3 style="margin:0 0 4px;font:400 14px 'Black Han Sans';color:var(--acc)">분석할 영상 올리기</h3><div class="dim" style="font-size:10px">옆에서 찍은 영상. 보통 영상도 되고, 정밀 분석은 슬로모션이에요.</div><div style="margin-top:7px">${bt('영상 올리기', 'up', 'go wide')}</div></div>` }), tap: '#up' },
    { say: '아이폰 슬로모션은 처음과 끝이 보통 속도예요. 느린 부분에서 <b>여기부터</b>·<b>여기까지</b>를 눌러요.', s: formScr({ body: `${sideVid}${tline(0, 100)}<div class="row">${bt('◀', 'p')}${bt('재생', 'pl')}${bt('▶', 'n')}</div><div class="row">${bt('여기부터', 'setA')}${bt('여기까지', 'setB')}</div>` }), tap: '#setA', fx: c => { c.later(() => { c.$('#sel').style.left = '18%'; }, 100); c.later(() => c.tapAt('#setB'), 1300); c.later(() => { c.$('#sel').style.right = '16%'; }, 2100); }, ms: 4000 },
    { say: '<b>찍은 초당 장수</b>를 맞추고, 크랭크 길이와 키를 넣어요.', s: formScr({ body: `<div class="bx"><h4>영상 정보</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('찍은 초당 장수', '240 (슬로모션)', 'fps')}${fld('느리게 저장된 배율', '자동')}${fld('크랭크 길이', '<span id="crk"></span> mm', 'crkF')}${fld('키', '<span id="hgt"></span> cm', 'hgtF')}</div></div>` }), tap: '#fps', fx: c => { c.later(() => c.tapAt('#crkF'), 1000); c.later(() => { c.$('#crk').textContent = '145'; }, 1600); c.later(() => c.tapAt('#hgtF'), 2200); c.later(() => { c.$('#hgt').textContent = '138'; }, 2800); }, ms: 4200 },
-   { say: '<b>누구 영상</b>인지 고르고 <b>분석하기</b>를 눌러요. 조금 걸려요.', s: formScr({ body: `<div class="bx"><h4>누구 영상이에요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim">몸 자세 찾는 중… <span class="spin">◐</span></div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#rAB', fx: c => { c.on('#rAB'); c.later(() => c.tapAt('#goB'), 1000); c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); }, 1600); }, ms: 4400 },
-   { say: '<b>360도 힘 고르기</b>와 크랭크 시계가 나와요. 분홍은 힘이 들어가는 곳, 파랑은 힘이 빠지는 곳이에요. 결과는 보드에 올라가요.', s: formScr({ body: `<div class="bx"><h4>360도 힘 지도 <i>AB</i></h4><div class="giant" style="font-size:46px">86<span style="font-size:18px">%</span></div><div class="dim" style="font-size:10px">360도 힘 고르기 · 힘 빠지는 곳 12시·6시</div><svg viewBox="0 0 80 80" width="110" height="110" style="display:block;margin:6px auto"><circle cx="40" cy="40" r="30" fill="none" stroke="#ff3d9a" stroke-width="10"/><circle cx="40" cy="40" r="30" fill="none" stroke="#408cff" stroke-width="10" stroke-dasharray="23.56 70.69" transform="rotate(-112.5 40 40)"/><text x="40" y="9" fill="#f4f4f4" font-size="7" text-anchor="middle">12</text><text x="40" y="77" fill="#f4f4f4" font-size="7" text-anchor="middle">6</text><text x="75" y="42" fill="#f4f4f4" font-size="7" text-anchor="middle">3</text><text x="5" y="42" fill="#f4f4f4" font-size="7" text-anchor="middle">9</text></svg><div style="font-weight:700">아래로 밀 때 힘이 몰리고, 12시·6시에서 힘이 빠져요</div></div><div class="bx"><h4>크랭크 길이 맞나요?</h4><span>다리 길이의 <b style="color:var(--acc)">21%</b> · 잘 맞아요</span></div>` }) + toast('AB 폼 결과를 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 800), ms: 4200 }
+   { say: '<b>누구 영상</b>인지 고르고 <b>분석하기</b>를 눌러요. 조금 걸려요.', s: formScr({ body: `<div class="bx"><h4>누구 영상이에요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim">몸 자세 찾는 중… <span class="spin">◐</span></div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#rABC', fx: c => { c.on('#rABC'); c.later(() => c.tapAt('#goB'), 1000); c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); }, 1600); }, ms: 4400 },
+   { say: '<b>360도 힘 고르기</b>와 크랭크 시계가 나와요. 분홍은 힘이 들어가는 곳, 파랑은 힘이 빠지는 곳이에요. 결과는 보드에 올라가요.', s: formScr({ body: `<div class="bx"><h4>360도 힘 지도 <i>ABC</i></h4><div class="giant" style="font-size:46px">86<span style="font-size:18px">%</span></div><div class="dim" style="font-size:10px">360도 힘 고르기 · 힘 빠지는 곳 12시·6시</div><svg viewBox="0 0 80 80" width="110" height="110" style="display:block;margin:6px auto"><circle cx="40" cy="40" r="30" fill="none" stroke="#ff3d9a" stroke-width="10"/><circle cx="40" cy="40" r="30" fill="none" stroke="#408cff" stroke-width="10" stroke-dasharray="23.56 70.69" transform="rotate(-112.5 40 40)"/><text x="40" y="9" fill="#f4f4f4" font-size="7" text-anchor="middle">12</text><text x="40" y="77" fill="#f4f4f4" font-size="7" text-anchor="middle">6</text><text x="75" y="42" fill="#f4f4f4" font-size="7" text-anchor="middle">3</text><text x="5" y="42" fill="#f4f4f4" font-size="7" text-anchor="middle">9</text></svg><div style="font-weight:700">아래로 밀 때 힘이 몰리고, 12시·6시에서 힘이 빠져요</div></div><div class="bx"><h4>크랭크 길이 맞나요?</h4><span>다리 길이의 <b style="color:var(--acc)">21%</b> · 잘 맞아요</span></div>` }) + toast('ABC 폼 결과를 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 800), ms: 4200 }
   ]
  },
  weight: {
@@ -405,7 +405,7 @@ const G = {
    { say: '<b>내 이니셜</b>을 골라요. 누구 기록인지예요.', s: wtScr({}), tap: '#hdR' },
    { say: '한 항목을 하고 숫자를 넣어요. 횟수는 <b>+</b>를 누르며 세요.', s: wtScr({}), tap: '#pl1', fx: c => { let n = 0; [0, 450, 900, 1350].forEach(ms => c.later(() => { c.$('#n1').textContent = ++n; c.$('#w1').classList.add('on'); }, ms + 200)); }, ms: 3000 },
    { say: '플랭크는 <b>재기 시작</b>을 누르고, 버티지 못하면 <b>멈추기</b>.', s: wtScr({}), tap: '#tm3', fx: c => { let t = 0; const id = setInterval(() => { t += 0.1; const e = c.$('#n3'); if (!e) return clearInterval(id); e.textContent = t.toFixed(1); }, 100); c.later(() => { clearInterval(id); c.$('#n3').textContent = '62.4'; c.$('#w3').classList.add('on'); }, 2400); }, ms: 3400 },
-   { say: '다 했으면 <b>보드에 저장</b>. 채운 항목만 올라가요.', s: wtScr({ done: 1 }) + toast('AB 기록 3개를 보드에 저장했어요 ✓'), tap: '#wsave', fx: c => c.later(() => c.show('#toast'), 700), ms: 3400 }
+   { say: '다 했으면 <b>보드에 저장</b>. 채운 항목만 올라가요.', s: wtScr({ done: 1 }) + toast('ABC 기록 3개를 보드에 저장했어요 ✓'), tap: '#wsave', fx: c => c.later(() => c.show('#toast'), 700), ms: 3400 }
   ]
  },
  randomgate: {
@@ -429,8 +429,8 @@ const G = {
    { say: '위에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '미터', metric: '평균 파워(W)', chart: rank() }), tap: '#t힐타임' },
    { say: '<b>항목</b>에서 볼 기록을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
    { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '힐타임', chart: rank(true) })), 400) },
-   { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '힐타임', chart: rank(true) }), tap: '#bAB', fx: c => c.later(() => { c.swap(boardScr({ tab: '힐타임', r: 'AB', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
-   { say: '아래 <b>최근 기록</b> 표에서 날짜별 기록을 봐요.', s: boardScr({ tab: '힐타임', r: 'AB', chart: lineChart.replace('stroke-dashoffset="260"', 'stroke-dashoffset="0"'), table: 1, admin: 1 }).replace('<div class="bd">', '<div class="bd" id="bd" style="transition:transform 1s ease">'), fx: c => c.later(() => { c.$('#bd').style.transform = 'translateY(-150px)'; }, 400), ms: 3400 }
+   { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '힐타임', chart: rank(true) }), tap: '#bABC', fx: c => c.later(() => { c.swap(boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
+   { say: '아래 <b>최근 기록</b> 표에서 날짜별 기록을 봐요.', s: boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart.replace('stroke-dashoffset="260"', 'stroke-dashoffset="0"'), table: 1, admin: 1 }).replace('<div class="bd">', '<div class="bd" id="bd" style="transition:transform 1s ease">'), fx: c => c.later(() => { c.$('#bd').style.transform = 'translateY(-150px)'; }, 400), ms: 3400 }
   ]
  }
 };

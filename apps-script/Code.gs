@@ -11,6 +11,9 @@
  * - 선수 탭: 이니셜, 처음 기록, 마지막 기록, 기록 수. 새 이니셜은 저절로 추가돼요.
  * - 지우기: 대세 보드에서 관리자 코드를 넣은 기기만 기록을 지울 수 있어요.
  *   시트에서 줄을 직접 지워도 돼요.
+ * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: HD → YHD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
+ *   옛 이니셜은 기억해 두어서, 아직 옛 이니셜을 쓰는 기기에서 저장해도 새 이니셜로 들어가고
+ *   그 기기도 다음에 기록장에 연결될 때 새 이니셜로 저절로 바뀌어요.
  */
 
 const TEAM_CODE = '여기에-팀코드';   // ← 팀원에게 알려 줄 코드로 바꾸세요 (예: daese2027)
@@ -37,14 +40,15 @@ function handle_(p) {
       if (bad) return out_({ ok: false, error: bad });
     }
     switch (p.action) {
-      case 'riders': return out_({ ok: true, riders: riders_() });
+      case 'riders': return out_({ ok: true, riders: riders_(), renamed: aliases_() });
       case 'addRider': return withLock_(() => { touchRider_(cleanRider_(p.rider), null, false); return { ok: true, riders: riders_() }; });
-      case 'list': return out_({ ok: true, apps: list_() });
+      case 'list': return out_({ ok: true, apps: list_(), renamed: aliases_() });
       case 'history': return out_({ ok: true, apps: history_(p) });
       case 'save': return withLock_(() => save_(p));
       case 'admin': return out_({ ok: true });
       case 'delete': return withLock_(() => delete_(p));
       case 'deleteRider': return withLock_(() => deleteRider_(p));
+      case 'renameRider': return withLock_(() => renameRider_(p));
       default: return out_({ ok: false, error: 'action' });
     }
   } catch (err) {
@@ -53,7 +57,7 @@ function handle_(p) {
 }
 
 // ---------- 관리자 (지우기) ----------
-const ADMIN_ACTIONS = ['admin', 'delete', 'deleteRider'];
+const ADMIN_ACTIONS = ['admin', 'delete', 'deleteRider', 'renameRider'];
 function adminError_(p) {
   if (!ADMIN_CODE || ADMIN_CODE === '여기에-관리자코드') return 'adminSetup';
   if (ADMIN_CODE === TEAM_CODE) return 'adminSame';
@@ -96,7 +100,7 @@ function cleanTime_(at) {
 
 // ---------- 기록 저장 (같은 기록ID면 그 줄을 고쳐 써요) ----------
 function save_(p) {
-  const app = cleanApp_(p.app), rider = cleanRider_(p.rider);
+  const app = cleanApp_(p.app), rider = alias_(cleanRider_(p.rider));
   const id = String(p.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40) || Utilities.getUuid();
   const values = p.values && typeof p.values === 'object' ? p.values : {};
   const keys = Object.keys(values).slice(0, 40).map(k => String(k).trim().slice(0, 30)).filter(k => k && FIXED.indexOf(k) < 0);
@@ -128,7 +132,7 @@ function save_(p) {
   else sh.appendRow(row);
 
   touchRider_(rider, when, !found);
-  return { ok: true, id: id, updated: !!found };
+  return { ok: true, id: id, updated: !!found, rider: rider };
 }
 
 // ---------- 선수 명단 ----------
@@ -184,7 +188,7 @@ function list_() {
 // since를 주면 그 시각 뒤에 들어온 줄부터만 봐요 (보드가 한 번 받은 기록은 기기에 넣어 두고 새것만 받아요).
 // 줄 하나: [날짜시간(1970년부터 분), 기록ID, 숫자 값들…]. 숫자가 아닌 값(메모 같은 것)은 null이에요.
 function history_(p) {
-  const rider = cleanRider_(p.rider);
+  const rider = alias_(cleanRider_(p.rider));
   const since = p.since ? new Date(p.since) : null;
   const only = p.apps ? String(p.apps).split(',') : null;
   return recordSheets_().filter(sh => !only || only.indexOf(sh.getName()) >= 0).map(sh => {
@@ -270,4 +274,44 @@ function recountRider_(rider) {
     });
   });
   rs.getRange(cell.getRow(), 2, 1, 3).setValues([[first || '', last || '', count]]);
+}
+
+// ---------- 이니셜 바꾸기 (관리자 코드가 맞을 때만) ----------
+// 바뀐 이니셜은 스크립트 속성 'renamed'에 {옛: 새}로 기억해요.
+function aliases_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('renamed') || '{}'); } catch (e) { return {}; }
+}
+function alias_(rider) {
+  const a = aliases_();
+  for (let i = 0; i < 5 && a[rider]; i++) rider = a[rider];
+  return rider;
+}
+
+/** 한 선수의 이니셜을 모든 탭에서 바꿔요. 새 이니셜이 이미 있으면 두 선수 기록을 합쳐요. */
+function renameRider_(p) {
+  const from = cleanRider_(p.from), to = cleanRider_(p.to);
+  if (from === to) return { ok: true, moved: 0, riders: riders_(), renamed: aliases_() };
+  let moved = 0;
+  recordSheets_().forEach(sh => {
+    const n = sh.getLastRow() - 1;
+    if (n < 1) return;
+    const rng = sh.getRange(2, 2, n, 1), col = rng.getValues();
+    let hit = 0;
+    col.forEach(r => { if (String(r[0]) === from) { r[0] = to; hit++; } });
+    if (hit) { rng.setValues(col); moved += hit; }
+  });
+  const rs = riderSheet_();
+  const find = r => rs.getLastRow() > 1 ? rs.getRange(2, 1, rs.getLastRow() - 1, 1).createTextFinder(r).matchEntireCell(true).findNext() : null;
+  const old = find(from), cur = find(to);
+  if (old && cur) rs.deleteRow(old.getRow());
+  else if (old) old.setValue(to);
+  else if (!cur) touchRider_(to, null, false);
+  recountRider_(to);
+
+  const a = aliases_();
+  delete a[to];                                   // 새 이니셜이 예전에 다른 이니셜로 바뀐 적이 있으면 풀어요
+  Object.keys(a).forEach(k => { if (a[k] === from) a[k] = to; });
+  a[from] = to;
+  PropertiesService.getScriptProperties().setProperty('renamed', JSON.stringify(a));
+  return { ok: true, moved: moved, riders: riders_(), renamed: a };
 }
