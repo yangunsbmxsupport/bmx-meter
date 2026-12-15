@@ -76,6 +76,7 @@ td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 .st span{display:block;font-size:13px;color:var(--dim)}
 .st b{font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums}
 .st small{font-size:13px;color:var(--dim)}
+.st>small{display:block;margin-top:2px}
 .tbl{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
 th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
@@ -707,7 +708,7 @@ function drawStats() {
     $('statTitle').textContent = `팀 전체 · ${bare(k)}`;
     $('stats').innerHTML = [
       tile('팀 최고 기록', val(teamBest.v[k]), `${esc(teamBest.rider)} · ${day(teamBest.at)}`),
-      tile(isRace() ? '나간 대회' : '훈련한 날', days.length + (isRace() ? '<small>날</small>' : '<small>일</small>'), `처음 ${day(days[0].at)} · 마지막 ${day(last.at)}`),
+      tile(isRace() ? '나간 대회' : '훈련한 날', days.length + (isRace() ? '<small>번</small>' : '<small>일</small>'), `처음 ${day(days[0].at)} ·<wbr> 마지막 ${day(last.at)}`),
       tile('선수', riders.size + '<small>명</small>', `마지막 ${W()} ${lastRiders}명 참여`),
       tile('모든 기록', all.length + '<small>번</small>', '')
     ].join('');
