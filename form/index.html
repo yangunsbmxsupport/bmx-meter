@@ -90,7 +90,8 @@ input[type=number]{width:6em}
 #verdict li{margin:3px 0}
 .badge{display:inline-block;font:700 13px "Noto Sans KR",sans-serif;border-radius:999px;padding:2px 10px;color:#000}
 .badge.high{background:var(--ok)}.badge.mid{background:var(--acc)}.badge.low{background:var(--bad)}
-#clockWrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#clockWrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+#clockWrap[hidden]{display:none}
 #clock{width:min(260px,70vw);aspect-ratio:1;flex:none}
 #clockLegend{font-size:13px;color:var(--dim);flex:1;min-width:150px}
 #clockLegend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
@@ -195,12 +196,12 @@ details table{margin-top:6px}
   <div class="box" id="verdict" hidden>
    <h2>360도 힘 지도 <span id="relBadge"></span></h2>
    <p id="bigNum"></p>
-   <h3 id="vTitle"></h3>
-   <ul id="vLines"></ul>
    <div id="clockWrap">
     <canvas id="clock" width="260" height="260" aria-label="크랭크 시계: 영상에서 보이는 방향 그대로, 분홍색인 곳은 크랭크가 빨라지는 곳, 파란 곳은 느려지는 곳"></canvas>
     <div id="clockLegend"></div>
    </div>
+   <h3 id="vTitle"></h3>
+   <ul id="vLines"></ul>
    <p id="saveNote"></p>
   </div>
 
@@ -238,7 +239,7 @@ details table{margin-top:6px}
 </main>
 
 <script src="../daese.js?v=24"></script>
-<script src="analysis.js?v=f3"></script>
+<script src="analysis.js?v=f4"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -257,7 +258,7 @@ const MP_VER = '0.10.35';
 const MP_BASES = [`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`, `https://unpkg.com/@mediapipe/tasks-vision@${MP_VER}`];
 const MODEL = q => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${q}/float16/latest/pose_landmarker_${q}.task`;
 const QNAME = { lite: '빠르게', full: '보통', heavy: '정밀' };
-const FORM_VER = 'f3';   // 분석 버전: 바뀌면 화면에 보이는 숫자도 바뀌어요
+const FORM_VER = 'f4';   // 분석 버전: 바뀌면 화면에 보이는 숫자도 바뀌어요
 const MAX_FRAMES = 900;
 const LIMIT = 10;      // 실제 시간으로 이만큼까지만 분석해요 (초)
 const FILE_MAX = 180;  // 파일이 이보다 길면 받지 않아요 (초)
@@ -644,6 +645,18 @@ function weakSpot(r) {
   if (!r || !r.h || !(r.h[1].snr >= F.TH.snr) || !Number.isFinite(r.weakAt)) return '';
   return `${F.clockHour(r.weakAt, r.fwd)}시·${F.clockHour(r.weakAt + Math.PI, r.fwd)}시`;
 }
+// 보드에 360도 힘 원을 그리려고 힘 무늬를 24칸(15도씩), -9~9로 줄여 저장해요.
+// 모양: "r;w37;3,5,-2,…" (앞이 오른쪽 r/왼쪽 l, 흐리면 f, 힘이 가장 빠지는 각도 w(도))
+function ringCode(r) {
+  if (!r.push || !r.push.length) return undefined;
+  const N = r.push.length, K = 24, avg = [];
+  for (let j = 0; j < K; j++) { let s = 0, n = 0; for (let i = Math.floor(j * N / K); i < Math.floor((j + 1) * N / K); i++) { s += r.push[i]; n++; } avg.push(n ? s / n : 0); }
+  const mx = Math.max(...avg.map(Math.abs)) || 1, clear = !!(r.h && r.h[1].snr >= F.TH.snr);
+  const head = [r.fwd < 0 ? 'l' : 'r'];
+  if (!clear) head.push('f');
+  if (clear && Number.isFinite(r.weakAt)) head.push('w' + Math.round(r.weakAt * 180 / Math.PI));
+  return head.concat(avg.map(v => Math.round(v / mx * 9)).join(',')).join(';');
+}
 function showResults(r) {
   ['verdict', 'fitBox', 'whyBox'].forEach(id => $(id).hidden = !r);
   if (!r) return;
@@ -776,6 +789,7 @@ async function saveResult() {
   const vals = {
     '360도 힘 고르기(%)': r1(r.smooth),
     '힘 빠지는 곳': weakSpot(r) || undefined,
+    '힘 지도': ringCode(r),
     '판정': r.verdict.title,
     '케이던스(rpm)': r0(r.rpm),
     '믿을 만한 정도(%)': r0(r.reliability.phase * 100), '분석 바퀴': r1(r.revs),
