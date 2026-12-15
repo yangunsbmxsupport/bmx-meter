@@ -290,7 +290,7 @@ function alias_(rider) {
 }
 
 // 두 글자 이니셜을 성까지 세 글자로 한 번에 바꾸는 표. 배포 후 첫 연결 때 한 번만 돌아요.
-const AUTO_RENAME = { HD: 'YHD', JI: 'LJI', JY: 'PJY', MS: 'PMS', TS: 'PTS', WC: 'JWC', WJ: 'JWJ', BR: 'LBR', HY: 'JHY', IH: 'SIH', IC: 'SIC' };
+const AUTO_RENAME = { HD: 'YHD', JI: 'LJI', JY: 'PJY', MS: 'PMS', TS: 'PTS', WC: 'JWC', WJ: 'JWJ', BR: 'LBR', HY: 'JHY', IH: 'SLH', IC: 'SLC' };
 const AUTO_RENAME_KEY = 'autoRename3';
 function autoRename_() {
   const props = PropertiesService.getScriptProperties();
