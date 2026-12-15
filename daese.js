@@ -6,7 +6,8 @@
   // ▼ 구글 시트에서 [배포] 후 받은 웹 앱 주소 (https://script.google.com/macros/s/…/exec)
   const API = 'https://script.google.com/macros/s/AKfycbxF9KP80PyLSl6dAAreB_DLxTww6Ii69cRc0ONbJqyuuAfegeVQ815-H5767rNiuWK6Dg/exec';
 
-  const K_RIDER = 'daese_rider', K_CODE = 'daese_code', K_ADMIN = 'daese_admin';
+  const K_RIDER = 'daese_rider', K_CODE = 'daese_code', K_ADMIN = 'daese_admin', K_KIDS = 'daese_kids';
+  const KIDS_MAX = 6;
   const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,6 +21,12 @@
     adminSetup: '기록장 스크립트에 관리자 코드가 아직 안 들어갔어요.',
     adminSame: '관리자 코드가 팀 코드와 같아요. 기록장 스크립트에서 다르게 바꿔 주세요.'
   };
+  // 이 기기에서 고른 아이들 (부모님 폰 하나로 아이 여럿 기록할 때 칩으로 바로 바꿔요)
+  const kids = () => { try { const a = JSON.parse(get(K_KIDS) || '[]'); return Array.isArray(a) ? a.filter(r => RIDER_RE.test(r)).slice(0, KIDS_MAX) : []; } catch (e) { return []; } };
+  const setKids = a => set(K_KIDS, a.length ? JSON.stringify(a.slice(0, KIDS_MAX)) : '');
+  const addKid = r => { if (!RIDER_RE.test(r)) return; const a = kids(); if (a.includes(r)) return; a.push(r); setKids(a.length > KIDS_MAX ? a.slice(-KIDS_MAX) : a); };
+  const dropKid = r => setKids(kids().filter(x => x !== r));
+  const notify = () => { try { window.dispatchEvent(new CustomEvent('daese-rider')); } catch (e) {} };
   const fail = (e, msg) => { const x = new Error(msg || ERR[e] || '기록장에서 오류가 났어요.'); x.kind = e; return x; };
 
   async function call(params, post) {
@@ -91,7 +98,13 @@
     delRider: r => call({ action: 'deleteRider', rider: r, admin: get(K_ADMIN) }, true),
     adminLogin,
     pick,
-    toast
+    toast,
+    /** 이 기기 아이들 (고른 순서). 2명 넘으면 kidBar가 칩으로 보여 줘요 */
+    kids,
+    dropKid: r => { dropKid(r); notify(); },
+    /** 팀 명단에서 이 기기 아이들을 앞으로 */
+    kidsFirst: list => { const k = kids().filter(r => list.includes(r)); return k.concat(list.filter(r => !k.includes(r))); },
+    kidBar
   };
   window.Daese = D;
 
@@ -113,6 +126,15 @@
 .ds-err{color:#ff8a5c!important;min-height:1.2em}
 .ds-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);background:#222;color:#fff;border:1px solid #444;border-radius:12px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 6px 24px #000}
 .ds-toast.ok{border-color:#ff3d9a}.ds-toast.bad{border-color:#ff520d}
+.ds-kids{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ds-kids[hidden]{display:none}
+.ds-kids .ds-kl{font:700 13px "Noto Sans KR",sans-serif;color:#a6a6a6;margin-right:2px}
+.ds-kids button{min-height:40px;min-width:52px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;font:800 19px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px;cursor:pointer;touch-action:manipulation}
+.ds-kids button[aria-pressed=true]{background:#ff3d9a;color:#000;border-color:#ff3d9a}
+.ds-kids button.ds-add{min-width:0;border-style:dashed;color:#a6a6a6;font:700 14px "Noto Sans KR",sans-serif}
+.ds-mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ds-mine span{display:inline-flex;align-items:center;gap:2px;padding:0 2px 0 10px;border:1px solid #5a2340;border-radius:10px;font:800 16px "Barlow Condensed","Noto Sans KR",sans-serif}
+.ds-mine button{min-height:36px;min-width:36px;border:0;background:none;color:#a6a6a6;font-size:16px;cursor:pointer}
 .ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ff3d9a;color:#000;cursor:pointer}
 `;
   let styled = false;
@@ -134,6 +156,32 @@
     }
     document.body.appendChild(toastEl);
     if (!action) toastTimer = setTimeout(() => { if (toastEl) { toastEl.remove(); toastEl = null; } }, 3500);
+  }
+
+  /**
+   * 이 기기 아이들 칩 줄. 아이가 2명 넘을 때만 보여요. 누르면 바로 그 아이로 바뀌어요.
+   * el: 넣을 곳, onChange: 바뀐 뒤 부를 함수, opts.locked: 바꾸면 안 될 때 이유 글을 돌려주는 함수
+   */
+  function kidBar(el, onChange, opts) {
+    if (!el) return;
+    style(); opts = opts || {};
+    el.classList.add('ds-kids');
+    const draw = () => {
+      const a = kids(), cur = get(K_RIDER);
+      el.hidden = a.length < 2;
+      if (el.hidden) { el.innerHTML = ''; return; }
+      el.innerHTML = '<span class="ds-kl">우리 아이</span>' + a.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}" aria-label="${esc(r)}${r === cur ? ' (지금)' : ''}">${esc(r)}</button>`).join('') + '<button type="button" class="ds-add" data-add="1">+ 아이</button>';
+    };
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const why = opts.locked && opts.locked();
+      if (why) { toast(why, 'bad'); return; }
+      if (b.dataset.add) { await pick({ title: '아이 더하기' }); }
+      else if (b.dataset.r !== get(K_RIDER)) { set(K_RIDER, b.dataset.r); notify(); }
+      else return;
+    });
+    window.addEventListener('daese-rider', () => { draw(); if (onChange) onChange(); });
+    draw();
   }
 
   /** 관리자 코드 넣는 창. 맞으면 true, 닫으면 false. */
@@ -169,7 +217,8 @@
 
   /**
    * 이니셜(과 처음이면 팀 코드)을 고르는 창. 고른 이니셜을 돌려주고, 건너뛰면 null.
-   * opts: { title, note, skipLabel }
+   * opts: { title, note, skipLabel, remember }
+   * remember: false 면 이 기기 아이들 칩에 더하지 않아요 (주행 하나만 누구 기록인지 고를 때)
    */
   function pick(opts) {
     opts = opts || {};
@@ -180,9 +229,11 @@
       back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsT">
   <h2 id="dsT">${esc(opts.title || '누가 타나요?')}</h2>
   <p>${esc(opts.note || '이 기기에서 한 번 고르면 대세 미터·보드에 똑같이 적용돼요. 기록은 이니셜로만 저장돼요.')}</p>
+  ${opts.remember === false ? '' : '<p>아이가 여럿이면 한 명씩 골라 두세요. 위쪽 <b>우리 아이</b> 칩으로 바로 바꿔요.</p>'}
   <label>팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드"></label>
   <div id="dsList"><label>이니셜 고르기</label><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
   <label>처음이면 이니셜 쓰기<input id="dsNew" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: HD"></label>
+  <div id="dsMineW"${opts.remember === false ? ' hidden' : ''}><label>이 기기 아이 칩</label><div class="ds-mine" id="dsMine"></div></div>
   <p class="ds-err" id="dsErr"></p>
   <div class="ds-row">${opts.skipLabel ? `<button class="ds-skip" id="dsSkip">${esc(opts.skipLabel)}</button>` : ''}<button id="dsCancel">닫기</button><button class="ds-go" id="dsOk">확인</button></div>
 </div>`;
@@ -192,6 +243,16 @@
       codeIn.value = get(K_CODE);
       if (!needCode) codeIn.parentElement.style.display = 'none';
       let chosen = get(K_RIDER);
+      const chosenBefore = chosen;
+      const mine = $('dsMine'), mineW = $('dsMineW');
+      const drawMine = () => {
+        const a = kids();
+        if (opts.remember === false || !a.length) { mineW.hidden = true; return; }
+        mineW.hidden = false;
+        mine.innerHTML = a.map(r => `<span>${esc(r)}<button type="button" data-x="${esc(r)}" aria-label="${esc(r)} 칩 빼기" title="이 기기 칩에서 빼기 (기록은 그대로)">✕</button></span>`).join('');
+      };
+      mine.addEventListener('click', e => { const b = e.target.closest('button[data-x]'); if (!b) return; dropKid(b.dataset.x); drawMine(); notify(); });
+      drawMine();
       const close = v => { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
       const onKey = e => { if (e.key === 'Escape') close(null); };
       document.addEventListener('keydown', onKey);
@@ -244,7 +305,9 @@
           catch (e) { err.textContent = e.message; $('dsOk').disabled = false; return; }
         }
         set(K_RIDER, r);
+        if (opts.remember !== false) { const before = kids(); if (!before.length && chosenBefore && chosenBefore !== r) addKid(chosenBefore); addKid(r); }
         close(r);
+        if (opts.remember !== false) notify();
       };
       (needCode && API ? codeIn : newIn).focus();
     });

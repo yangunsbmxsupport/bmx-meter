@@ -56,6 +56,7 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 #recstate{font-size:13px;color:var(--dim);width:4.5em}
 #clock{font:800 34px/1 var(--num);font-variant-numeric:tabular-nums;flex:1;white-space:nowrap}
 #rec button{flex:none;white-space:nowrap}
+#kids{padding:6px 8px 0}
 #riderBtn{min-width:58px;padding:0 10px;font-family:var(--num);font-size:19px;letter-spacing:.5px;color:var(--acc);border-color:#5a1838}
 #riderBtn.none{color:var(--dim);font:700 14px "Noto Sans KR",sans-serif;border-color:#444}
 button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
@@ -126,6 +127,7 @@ header{padding-left:8px}
 </head>
 <body>
 <header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../" title="대세 첫 화면">대세 미터</a></h1><p class="desc">평로라 파워·케이던스. 30초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p><span id="bt">블루투스 확인 중</span><button id="openSheet">센서·설정</button></header>
+<div id="kids"></div>
 <div id="warn" hidden><div id="warnText"></div><button id="warnClose" aria-label="안내 닫기">닫기</button></div>
 <main>
  <div class="tile" id="cadT"><b>케이던스</b><div><span class="v" id="cad">--</span><i>rpm</i></div></div>
@@ -183,7 +185,7 @@ header{padding-left:8px}
   </div>
  </div>
 </div>
-<script src="../daese.js"></script>
+<script src="../daese.js?v=22"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -681,6 +683,7 @@ $('resetBtn').addEventListener('click', async () => {
   saveNow();
 });
 $('riderBtn').addEventListener('click', () => chooseRider());
+DS.kidBar($('kids'), riderLabel, { locked: () => S.rec ? '기록 중에는 아이를 바꿀 수 없어요. 끝·저장을 먼저 눌러요.' : '' });
 $('addBtn').addEventListener('click', () => pick(false));
 $('allBtn').addEventListener('click', () => pick(true));
 const wheel = $('wheel'), demo = $('demo'), demoRpm = $('demoRpm');

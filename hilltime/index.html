@@ -198,7 +198,7 @@ header{padding-left:8px}
  </div>
 </div>
 
-<script src="../daese.js"></script>
+<script src="../daese.js?v=22"></script>
 <script src="gate-onset.js"></script>
 <script>
 'use strict';
@@ -592,7 +592,7 @@ function drawRiders() {
   if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; return; }
   if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
   const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
-  box.innerHTML = riderList.map(r => chip(r)).join('') + chip('-', '연습 (저장 안 함)') + '<button type="button" class="small" id="newRider">+ 새 이니셜</button>';
+  box.innerHTML = DS.kidsFirst(riderList).map(r => chip(r)).join('') + chip('-', '연습 (저장 안 함)') + '<button type="button" class="small" id="newRider">+ 새 이니셜</button>';
   $('newRider').onclick = addRider;
   $('riderNote').textContent = cur && cur !== '-' ? `${cur} 기록으로 저장해요` : (cur === '-' ? '저장 안 해요' : '이니셜을 골라 주세요');
 }
@@ -664,7 +664,7 @@ $('runs').addEventListener('click', async e => {
   if (act === 'retry') { saveRun(run); return; }
   if (act === 'who') {
     const keep = DS.rider();
-    const r = await DS.pick({ title: `${run.t.toFixed(2)}초는 누구 기록이에요?`, skipLabel: '연습으로 (저장 안 함)' });
+    const r = await DS.pick({ title: `${run.t.toFixed(2)}초는 누구 기록이에요?`, skipLabel: '연습으로 (저장 안 함)', remember: false });
     DS.setRider(keep);
     if (r === null) return;
     if (r === '') {

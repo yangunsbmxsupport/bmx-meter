@@ -20,6 +20,7 @@ header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;p
 h1{margin:0;font:400 20px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;flex:none;white-space:nowrap}
 h1 a{color:inherit;text-decoration:none}
 header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 12px}
+#kids{margin-bottom:8px}
 #me{font-family:var(--num);font-size:19px;letter-spacing:.5px}
 main{max-width:1100px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
 button,select{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
@@ -121,6 +122,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  <button id="reload" aria-label="새로 불러오기">새로고침</button>
 </header>
 <main>
+ <div id="kids"></div>
  <div id="msg" class="card" hidden></div>
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요. 기록장을 연결하면 팀 기록이 나와요.</div>
  <div id="board" hidden>
@@ -158,7 +160,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="footRow"><p class="foot" id="foot"></p><button class="linkBtn" id="adminBtn">관리</button></div>
  </div>
 </main>
-<script src="../daese.js"></script>
+<script src="../daese.js?v=22"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -845,6 +847,7 @@ $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
 $('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); if (V.apps.length) drawAll(); else load(); });
+D.kidBar($('kids'), () => { meLabel(); if (V.apps.length) drawAll(); });
 let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && V.app !== RES && drawChart(), 120); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.configured && D.code() && !V.demo) load(); });
 
