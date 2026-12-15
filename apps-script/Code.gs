@@ -14,6 +14,7 @@
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: HD → YHD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
  *   옛 이니셜은 기억해 두어서, 아직 옛 이니셜을 쓰는 기기에서 저장해도 새 이니셜로 들어가고
  *   그 기기도 다음에 기록장에 연결될 때 새 이니셜로 저절로 바뀌어요.
+ * - 처음 정한 두 글자 이니셜(HD 등)은 이 스크립트를 배포한 뒤 첫 연결 때 한 번 저절로 세 글자로 바뀌어요 (AUTO_RENAME).
  */
 
 const TEAM_CODE = '여기에-팀코드';   // ← 팀원에게 알려 줄 코드로 바꾸세요 (예: daese2027)
@@ -35,6 +36,7 @@ function handle_(p) {
   try {
     if (TEAM_CODE === '여기에-팀코드') return out_({ ok: false, error: 'setup' });
     if (String(p.code || '') !== TEAM_CODE) return out_({ ok: false, error: 'code' });
+    autoRename_();
     if (ADMIN_ACTIONS.indexOf(p.action) >= 0) {
       const bad = adminError_(p);
       if (bad) return out_({ ok: false, error: bad });
@@ -285,6 +287,30 @@ function alias_(rider) {
   const a = aliases_();
   for (let i = 0; i < 5 && a[rider]; i++) rider = a[rider];
   return rider;
+}
+
+// 두 글자 이니셜을 성까지 세 글자로 한 번에 바꾸는 표. 배포 후 첫 연결 때 한 번만 돌아요.
+const AUTO_RENAME = { HD: 'YHD', JI: 'LJI', JY: 'PJY', MS: 'PMS', TS: 'PTS', WC: 'JWC', WJ: 'JWJ', BR: 'LBR', HY: 'JHY', IH: 'SIH', IC: 'SIC' };
+const AUTO_RENAME_KEY = 'autoRename3';
+function autoRename_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty(AUTO_RENAME_KEY)) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;               // 다른 연결이 바꾸는 중이면 다음에
+  try {
+    if (props.getProperty(AUTO_RENAME_KEY)) return;
+    const rs = riderSheet_();
+    const have = {};
+    if (rs.getLastRow() > 1) rs.getRange(2, 1, rs.getLastRow() - 1, 1).getValues().forEach(r => { have[String(r[0])] = true; });
+    let moved = 0;
+    Object.keys(AUTO_RENAME).forEach(from => {
+      const to = AUTO_RENAME[from];
+      if (have[from]) { moved += renameRider_({ from: from, to: to }).moved; return; }
+      const a = aliases_();                       // 기록이 없어도 옛 이니셜 기기가 따라오게 기억만 해요
+      if (!a[from] && !a[to]) { a[from] = to; props.setProperty('renamed', JSON.stringify(a)); }
+    });
+    props.setProperty(AUTO_RENAME_KEY, new Date().toISOString() + ' moved ' + moved);
+  } finally { lock.releaseLock(); }
 }
 
 /** 한 선수의 이니셜을 모든 탭에서 바꿔요. 새 이니셜이 이미 있으면 두 선수 기록을 합쳐요. */
