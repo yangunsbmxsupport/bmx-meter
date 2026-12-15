@@ -829,9 +829,18 @@ function parseRing(x) {
 function drawRing() {
   const card = $('ringCard'), A = V.app !== RES && app(), rk = A && (META[A.name] || {}).ring;
   const list = rk ? A.recs.filter(o => (!V.rider || o.rider === V.rider) && parseRing(o.v[rk])) : [];
-  const anyForm = rk && A.recs.some(o => !V.rider || o.rider === V.rider);
-  card.hidden = !anyForm;
-  if (!anyForm) return;
+  const mine = rk ? A.recs.filter(o => !V.rider || o.rider === V.rider) : [];
+  card.hidden = !mine.length;
+  if (!mine.length) return;
+  const pick = mine.find(x => String(x.id) === String(V.ringId));
+  if (pick && !parseRing(pick.v[rk])) { // 표에서 고른 기록이 예전 버전이라 원 정보가 없어요
+    $('ringTitle').textContent = `${pick.rider} · ${when(pick.at)} 360도 힘 원`;
+    const cv = $('ring'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.hidden = true;
+    const sm = pick.v['360도 힘 고르기(%)'], wk = pick.v['힘 빠지는 곳'];
+    $('ringNote').innerHTML = (typeof sm === 'number' ? `<p>360도 힘 고르기 <b>${esc(fmt('360도 힘 고르기(%)', sm))}%</b>${wk ? ` · 힘 빠지는 곳 <b>${esc(String(wk))}</b>` : ''}</p>` : '')
+      + '<p>이 기록은 원이 생기기 전 버전으로 분석해서 원 정보가 없어요. 대세 폼에서 같은 영상을 다시 분석하면 이 줄에 원이 붙어요.</p>';
+    return;
+  }
   if (!list.length) { // 예전 버전으로 분석한 기록만 있어요
     $('ringTitle').textContent = '360도 힘 원';
     const cv = $('ring'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.hidden = true;
@@ -863,7 +872,7 @@ function drawRing() {
     + `<p><i style="background:${ACC}"></i>힘이 더 들어가는 곳</p><p><i style="background:#408cff"></i>힘이 빠지는 곳</p>`
     + (g.weak != null ? '<p><i style="background:#ffffff"></i>힘이 가장 빠지는 곳</p>' : '')
     + (g.faint ? '<p>무늬가 측정 오차보다 작아서 흐리게 그렸어요.</p>' : '')
-    + `<p>${list.length > 1 ? '아래 표에서 다른 폼 기록을 누르면 그 원을 봐요. ' : ''}숫자는 영상에서 보이는 방향 그대로예요.</p>`;
+    + `<p>아래 표에서 다른 폼 기록을 누르면 그 기록의 원을 봐요. 숫자는 영상에서 보이는 방향 그대로예요.</p>`;
 }
 $('table').addEventListener('click', e => {
   if (e.target.closest('button')) return;
@@ -885,7 +894,7 @@ function drawTable() {
   const adm = isAdmin() && !isRace();
   const head = '<tr>' + (adm ? '<th class="txt">지우기</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
   const rk = (META[A.name] || {}).ring;
-  const body = recs.slice(0, V.shown).map(o => (rk && parseRing(o.v[rk]) ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? `<td class="del"><button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
+  const body = recs.slice(0, V.shown).map(o => (rk ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? `<td class="del"><button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
     cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}</td>`).join('') + '</tr>').join('');
   $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 3}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
   drawAdminBar();
