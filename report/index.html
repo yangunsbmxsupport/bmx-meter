@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대세 리포트 · 아이별 월간·연간 훈련 통계</title>
+<meta name="claude:search" content="대세 리포트: 대전BMX유소년팀 아이별 훈련 통계 웹페이지예요. 이니셜을 고르고 월간이나 연간을 고르면, 그 기간에 훈련한 날 수, 기록 수, 개인 최고 기록 수와 지난달·작년보다 얼마나 바뀌었는지, 훈련한 날 달력(월간)이나 달별 훈련 막대(연간), 도구별로 몇 번 했는지, 도구마다 항목별 최고·평균·변화량·흐름 그래프, 그 기간 나간 대회를 한 화면에 보여 줘요. 대세 기록장(구글 시트)의 기록을 이니셜로 모아요. 검은 화면에 분홍색 포인트예요.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html{word-break:keep-all;overflow-wrap:break-word}
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--tile2:#1f1f1f;--line:#2a2a2a;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 8px;background:var(--acc);color:#000}
+h1{margin:0;font:400 20px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;flex:none;white-space:nowrap}
+h1 a{color:inherit;text-decoration:none}
+.home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#000;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
+.tic{flex:none;display:block;width:30px;height:30px}
+.desc{flex:1 1 0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+header button{flex:none;font:700 14px "Noto Sans KR",sans-serif;min-height:38px;padding:0 12px;border-radius:12px;border:0;background:#000;color:var(--acc);cursor:pointer}
+@media (max-width:420px){.home span{display:none}.home{padding:0 9px}.desc{display:none}}
+main{max-width:860px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
+button,select{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+button.go{background:var(--acc);color:#000;border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+.card{background:var(--tile);border-radius:14px;padding:12px 14px}
+.card h2{margin:0 0 10px;font:400 18px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
+.card h2 small{font:400 13px "Noto Sans KR",sans-serif;color:var(--dim);margin-left:6px}
+[hidden]{display:none!important}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-width:56px;font:800 19px var(--num);letter-spacing:.4px}
+.chips button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.chips button.mine{border-color:var(--me)}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.seg{display:flex;gap:0;border:1px solid #444;border-radius:12px;overflow:hidden;flex:none}
+.seg button{border:0;border-radius:0;min-width:64px;font:400 17px "Black Han Sans","Noto Sans KR",sans-serif;background:#1a1a1a}
+.seg button[aria-pressed=true]{background:#fff;color:#000}
+.per{display:flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:flex-end}
+.per b{font:400 21px "Black Han Sans","Noto Sans KR",sans-serif;min-width:118px;text-align:center}
+.per button{min-width:44px;padding:0}
+#msg p{margin:6px 0}
+#msg .bad{color:#ffb08a}
+.hero{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
+.hero .who{font:800 40px/1 var(--num);color:var(--acc);letter-spacing:1px}
+.hero .when{font:400 22px "Black Han Sans","Noto Sans KR",sans-serif}
+.hero .vs{color:var(--dim);font-size:13px;margin-left:auto}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--tile);border-radius:14px;padding:10px 12px}
+.tile span{display:block;font-size:13px;color:var(--dim)}
+.tile b{display:block;font:800 40px/1.05 var(--num);font-variant-numeric:tabular-nums}
+.tile b small{font:700 15px "Noto Sans KR",sans-serif;margin-left:2px}
+.tile em{display:block;font-style:normal;font-size:13px;font-weight:700}
+.up{color:var(--acc)}.down{color:#8f8f8f}.same{color:var(--dim)}
+@media (max-width:380px){.tile b{font-size:32px}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .wd{font-size:12px;color:var(--dim);padding-bottom:2px}
+.cal .d{aspect-ratio:1;border-radius:9px;background:#0d0d0d;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 15px var(--num);color:#5c5c5c;position:relative}
+.cal .d.on{background:var(--acc);color:#000}
+.cal .d.today{outline:2px solid var(--me);outline-offset:-2px}
+.cal .d i{font:700 10px "Noto Sans KR",sans-serif;font-style:normal;line-height:1}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:150px}
+.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
+.bars s{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--acc);text-decoration:none;min-height:2px}
+.bars s.zero{background:#2a2a2a}
+.bars b{font:800 15px var(--num)}
+.bars span{font-size:11px;color:var(--dim)}
+.bars .now span{color:var(--me);font-weight:700}
+.tools{display:grid;gap:8px}
+.tl{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center}
+.tl .nm{display:flex;align-items:center;gap:6px;font:400 15px "Black Han Sans","Noto Sans KR",sans-serif}
+.tl .nm img{width:22px;height:22px;background:var(--acc);border-radius:6px;padding:2px;flex:none}
+.tl .bar{height:22px;background:#0d0d0d;border-radius:6px;overflow:hidden}
+.tl .bar s{display:block;height:100%;background:var(--acc);border-radius:6px;text-decoration:none}
+.tl .ct{text-align:right;font-size:13px;color:var(--dim);white-space:nowrap}
+.tl .ct b{font:800 20px var(--num);color:var(--ink);margin-right:1px}
+.tl .ct em{display:block;font-style:normal;font-weight:700;font-size:12px}
+.tcard h2{display:flex;align-items:center;gap:8px}
+.tcard h2 img{width:28px;height:28px;background:var(--acc);border-radius:8px;padding:3px}
+.tcard h2 small{margin-left:auto}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--dim);font-weight:700;font-size:12px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.k{font-weight:700;line-height:1.25}
+td.k small{display:block;font-weight:400;color:var(--dim);font-size:12px}
+td.n{font:800 21px var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n.av{font-size:18px;color:#cfcfcf}
+td.ch{white-space:nowrap}
+td.ch b{display:block;font:800 20px var(--num)}
+td.ch small{display:block;font-size:11px;color:var(--dim)}
+td.sp{width:96px;padding-right:0}
+td.sp svg{display:block;width:92px;height:30px;margin-left:auto}
+.pb{display:inline-block;background:var(--acc);color:#000;border-radius:6px;font:700 11px "Noto Sans KR",sans-serif;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.sum{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.sum span{background:var(--tile2);border-radius:10px;padding:5px 10px;font-size:13px;color:var(--dim)}
+.sum b{color:var(--ink);font:800 18px var(--num);margin-right:2px}
+@media (max-width:480px){td.sp{display:none}th.sp{display:none}td.n{font-size:19px}}
+.note{color:var(--dim);font-size:12px;margin:8px 0 0}
+.rc{display:grid;gap:6px}
+.rc div{display:flex;gap:10px;align-items:baseline;background:var(--tile2);border-radius:10px;padding:8px 10px}
+.rc .dt{font:800 17px var(--num);color:var(--dim);flex:none}
+.rc .tt{flex:1;font-size:14px;line-height:1.35}
+.rc .tt small{display:block;color:var(--dim);font-size:12px}
+.rc .rk{font:800 22px var(--num);color:var(--acc);flex:none;text-align:right}
+.rc .rk small{display:block;font:700 12px "Noto Sans KR",sans-serif;color:var(--dim)}
+.empty{color:var(--dim);text-align:center;padding:26px 0}
+.foot{color:var(--dim);font-size:13px;text-align:center;margin:0}
+#demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
+header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
+@keyframes dsPulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){header button.busy{animation:none}}
+</style>
+</head>
+<body>
+<header>
+ <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
+ <img class="tic" src="../icons/report.svg" alt="" width="30" height="30"><h1><a href="../" title="대세 첫 화면">대세 리포트</a></h1>
+ <p class="desc">아이별 월간·연간 훈련 통계. 몇 번 했는지, 얼마나 좋아졌는지</p>
+ <button id="share" title="이 리포트 주소 보내기">공유</button>
+ <button id="reload" aria-label="새로 불러오기">새로고침</button>
+</header>
+<main>
+ <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요.</div>
+ <div class="card">
+  <div class="chips" id="riders" aria-label="선수"></div>
+  <div class="row2">
+   <div class="seg" role="group" aria-label="기간"><button data-p="m" aria-pressed="true">월간</button><button data-p="y" aria-pressed="false">연간</button></div>
+   <div class="per"><button id="prev" aria-label="이전">◀</button><b id="perLabel"></b><button id="next" aria-label="다음">▶</button></div>
+  </div>
+ </div>
+ <div id="msg" class="card" hidden></div>
+ <section id="rep" hidden style="display:grid;gap:10px">
+  <div class="hero"><span class="who" id="who"></span><span class="when" id="when"></span><span class="vs" id="vs"></span></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="card"><h2 id="calTitle"></h2><div id="cal"></div></div>
+  <div class="card"><h2 id="toolTitle">도구별 훈련 횟수</h2><div class="tools" id="tools"></div></div>
+  <div id="tcards" style="display:grid;gap:10px"></div>
+  <div class="card" id="raceCard" hidden><h2 id="raceTitle">나간 대회</h2><div class="rc" id="races"></div></div>
+ </section>
+ <p class="foot" id="foot"></p>
+</main>
+<script src="../daese.js?v=24"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D = window.Daese;
+
+// 도구마다 리포트에 보여 줄 항목. lo: 작을수록 좋은 항목. sum: 한 기간 동안 더해서 보여 줄 항목.
+// 새 도구가 생기면 여기에 한 줄 더해요. 여기 없는 탭도 숫자 항목으로 저절로 보여 줘요.
+const TOOLS = [
+  { app: '미터', label: '대세 페달', short: '페달', icon: 'meter', keys: ['평균 파워(W)', '최대 파워(W)', '최대 케이던스(rpm)', '최고 속도(km/h)'], sum: ['탄 시간(분)', '거리(km)'] },
+  { app: '힐타임', label: '대세 힐타임', short: '힐타임', icon: 'hilltime', keys: ['힐 타임(초)'], lo: ['힐 타임(초)'] },
+  { app: '게이트', label: '대세 게이트', short: '게이트', icon: 'gate', keys: ['반응 시간(초)', '손가락 반응(초)'], lo: ['반응 시간(초)', '손가락 반응(초)'] },
+  { app: '랩타임', label: '대세 랩타임', short: '랩타임', icon: 'laptime', keys: ['가장 빠른 랩(초)', '평균 랩(초)'], lo: ['가장 빠른 랩(초)', '평균 랩(초)'], sum: ['랩 수(바퀴)'] },
+  { app: '폼', label: '대세 폼', short: '폼', icon: 'form', keys: ['360도 힘 고르기(%)', '케이던스(rpm)'], rename: { '페달 고르기(%)': '360도 힘 고르기(%)' } },
+  { app: '웨이트', label: '대세 웨이트', short: '웨이트', icon: 'weight', keys: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)', '윗몸일으키기(회)', '벽 앉기(초)', '1분 버피(회)'], hi: ['플랭크(초)', '벽 앉기(초)'] },
+];
+const toolOf = name => TOOLS.find(t => t.app === name) || { app: name, label: name, short: name, icon: 'board', keys: null };
+// 작을수록 좋은 항목: 도구 설정에 적힌 것, 아니면 이름에 타임·반응·랩이 들어간 초 단위 항목
+const isLow = (t, k) => (t.lo || []).includes(k) || (!(t.hi || []).includes(k) && /\(초\)/.test(k) && /(타임|반응|랩|기록)/.test(k));
+const unit = k => (k.match(/\(([^)]+)\)\s*$/) || [])[1] || '';
+const bare = k => k.replace(/\s*\([^)]+\)\s*$/, '');
+const digits = k => /\(초\)/.test(k) ? (/(플랭크|벽 앉기)/.test(k) ? 1 : 2) : /(km|kJ|분\)|%)/.test(k) ? 1 : 0;
+const fmt = (k, v) => v == null || !isFinite(v) ? '–' : v.toLocaleString('ko-KR', { minimumFractionDigits: digits(k), maximumFractionDigits: digits(k) });
+const uw = k => { const u = unit(k); return u === '초' ? '초' : u === '회' ? '회' : u === 'cm' ? 'cm' : u ? ' ' + u : ''; };
+
+// 상태: 선수, 기간(m 월간 / y 연간), 연, 월
+const now = new Date();
+const V = { rider: '', p: 'm', y: now.getFullYear(), m: now.getMonth(), demo: false };
+let APPS = [];          // [{ name, recs: [{ at, rider, id, v }], capped, from }]
+let RACES = null;       // races.json
+const HIST = new Map(); // 이니셜 → [{ name, recs }] (보드가 받은 최근 3,000줄보다 오래된 기록)
+
+// ---------- 기간 ----------
+const range = (p, y, m) => p === 'y' ? [new Date(y, 0, 1), new Date(y + 1, 0, 1)] : [new Date(y, m, 1), new Date(y, m + 1, 1)];
+const cur = () => range(V.p, V.y, V.m);
+const prevOf = () => V.p === 'y' ? range('y', V.y - 1) : range('m', V.m ? V.y : V.y - 1, V.m ? V.m - 1 : 11);
+const perName = (p, y, m) => p === 'y' ? `${y}년` : `${y}년 ${m + 1}월`;
+const prevWord = () => V.p === 'y' ? '작년' : '지난달';
+const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const isNow = () => V.p === 'y' ? V.y === now.getFullYear() : V.y === now.getFullYear() && V.m === now.getMonth();
+
+// ---------- 불러오기 ----------
+// 대세 보드와 같은 방법이에요: 보드가 이 기기에 넣어 둔 기록을 먼저 보여 주고, 새 기록이 오면 바꿔 끼워요.
+const CACHE = 'daese_board_cache';
+function readCache() { try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); return c && c.code === D.code() && Array.isArray(c.apps) ? c : null; } catch (e) { return null; } }
+function writeCache(apps) { try { localStorage.setItem(CACHE, JSON.stringify({ code: D.code(), at: Date.now(), apps })); } catch (e) {} }
+const hm = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+function message(html) { $('msg').innerHTML = html; $('msg').hidden = !html; }
+function busy(on) { $('reload').disabled = on; $('reload').textContent = on ? '업데이트 중' : '새로고침'; $('reload').classList.toggle('busy', on); }
+
+function useApps(apps) {
+  APPS = apps.map(a => {
+    const t = toolOf(a.name);
+    const recs = a.rows.map(r => {
+      const o = { at: new Date(r[0]), rider: String(r[1] || ''), id: String(r[2]), v: {} };
+      a.headers.forEach((h, i) => { if (i > 2) o.v[h] = r[i]; });
+      if (t.rename) for (const [o2, n] of Object.entries(t.rename)) if (typeof o.v[n] !== 'number' && typeof o.v[o2] === 'number') o.v[n] = o.v[o2];
+      return o;
+    }).filter(o => o.rider && !isNaN(o.at)).sort((x, y) => x.at - y.at);
+    const capped = typeof a.total === 'number' ? a.total > a.rows.length : a.rows.length >= 3000;
+    return { name: a.name, recs, capped, from: capped && recs.length ? recs[0].at : null };
+  });
+}
+async function loadRaces() {
+  if (RACES) return RACES;
+  try { RACES = await (await fetch('../board/races.json', { cache: 'no-cache' })).json(); } catch (e) { RACES = { headers: [], rows: [] }; }
+  return RACES;
+}
+let seq = 0;
+async function load() {
+  const my = ++seq;
+  if (V.demo) return;
+  if (!D.configured) { message('<p><b>대세 기록장이 아직 연결되지 않았어요.</b></p>'); return; }
+  if (!D.code()) {
+    message('<p><b>팀 코드를 넣으면 리포트가 보여요.</b></p><p><button class="go" id="codeBtn">팀 코드 넣기</button></p>');
+    $('codeBtn').onclick = async () => { await D.pick({ title: '팀 코드와 내 이니셜', skipLabel: '이니셜은 나중에' }); if (!V.rider) V.rider = D.rider(); load(); };
+    return;
+  }
+  const racesP = loadRaces();
+  const listP = D.list(); listP.catch(() => {});
+  const c = readCache();
+  if (c && !APPS.length) { useApps(c.apps); racesP.then(() => { if (my === seq) draw(); }); draw(); $('foot').textContent = `지난번 기록 (${hm(c.at)})을 보여 주는 중 · 새 기록 받는 중…`; }
+  else if (!APPS.length) message('<p><b>기록 불러오는 중…</b></p><p>기록장이 한동안 쉬었으면 깨어나는 데 몇 초 걸려요.</p>');
+  busy(true);
+  try {
+    const [apps] = await Promise.all([listP, racesP]);
+    if (my !== seq) return;
+    writeCache(apps); message(''); useApps(apps); HIST.clear(); draw();
+    $('foot').textContent = '불러온 시각 ' + hm(Date.now());
+  } catch (e) {
+    if (my !== seq) return;
+    if (e.kind === 'code') { D.setCode(''); APPS = []; busy(false); return load(); }
+    if (APPS.length) { $('foot').textContent = '새 기록을 받지 못했어요. 지난번 기록이에요.'; D.toast(e.message, 'bad', { label: '다시', run: load }); }
+    else { message(`<p class="bad"><b>${esc(e.message)}</b></p><p><button id="retry">다시 불러오기</button></p>`); $('retry').onclick = load; }
+  }
+  if (my === seq) busy(false);
+}
+
+// 보드가 받은 최근 3,000줄보다 앞선 기간을 보면 그 선수 기록만 처음부터 받아요 (날짜와 숫자만)
+const histWait = new Set();
+function needHist() {
+  if (V.demo || !V.rider || HIST.has(V.rider) || histWait.has(V.rider)) return;
+  const [ps] = prevOf();
+  const capped = APPS.filter(a => a.capped && a.from && a.from > ps).map(a => a.name);
+  if (!capped.length) return;
+  const r = V.rider; histWait.add(r);
+  D.history(r, '', capped).then(apps => {
+    HIST.set(r, apps.map(a => ({ name: a.name, recs: a.rows.map(x => { const o = { at: new Date(x[0] * 60000), rider: r, id: String(x[1]), v: {} }; a.headers.forEach((h, i) => { o.v[h] = x[i + 2]; }); return o; }) })));
+    histWait.delete(r); if (V.rider === r) draw();
+  }).catch(() => { histWait.delete(r); });
+}
+// 이 선수의 도구별 기록 (최근 줄 + 따로 받은 예전 줄, 기록ID로 겹치지 않게)
+function riderApps() {
+  const h = HIST.get(V.rider) || [];
+  return APPS.map(a => {
+    const m = new Map();
+    const old = h.find(x => x.name === a.name);
+    if (old) old.recs.forEach(o => m.set(o.id, o));
+    a.recs.forEach(o => { if (o.rider === V.rider) m.set(o.id, o); });
+    return { t: toolOf(a.name), recs: [...m.values()].sort((x, y) => x.at - y.at) };
+  }).filter(x => x.recs.length);
+}
+
+// ---------- 계산 ----------
+const nums = (recs, k) => recs.map(o => o.v[k]).filter(v => typeof v === 'number' && isFinite(v));
+const bestOf = (t, k, recs) => { const a = nums(recs, k); return a.length ? (isLow(t, k) ? Math.min(...a) : Math.max(...a)) : null; };
+const avgOf = (recs, k) => { const a = nums(recs, k); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null; };
+const sumOf = (recs, k) => { const a = nums(recs, k); return a.length ? a.reduce((s, v) => s + v, 0) : null; };
+const inR = (recs, [s, e]) => recs.filter(o => o.at >= s && o.at < e);
+const daysOf = recs => new Set(recs.map(o => dayKey(o.at)));
+// 바뀐 만큼: good이면 좋아진 거예요
+function change(t, k, a, b) {
+  if (a == null || b == null) return null;
+  const d = a - b, low = isLow(t, k);
+  if (Math.abs(d) < Math.pow(10, -digits(k)) / 2) return { d: 0, same: true };
+  return { d, good: low ? d < 0 : d > 0, word: unit(k) === '초' && low ? (d < 0 ? '빨라짐' : '느려짐') : (d > 0 ? '늘어남' : '줄어듦') };
+}
+// 변화량 칸: 큰 숫자(+12 W), 그 아래 작은 글씨(늘어남 · 지난달 최고 250)
+const chCell = (k, c, sub) => !c ? `<small>${esc(sub)}</small>`
+  : c.same ? `<b class="same">그대로</b><small>${esc(sub)}</small>`
+  : `<b class="${c.good ? 'up' : 'down'}">${c.d > 0 ? '+' : '−'}${fmt(k, Math.abs(c.d))}${esc(uw(k))}</b><small><span class="${c.good ? 'up' : 'down'}">${c.word}</span> · ${esc(sub)}</small>`;
+const cntCh = (a, b, u) => { const d = a - b; return d === 0 ? `<em class="same">${prevWord()}과 같아요</em>` : `<em class="${d > 0 ? 'up' : 'down'}">${prevWord()}보다 ${d > 0 ? '+' : '−'}${Math.abs(d)}${u}</em>`; };
+
+// 흐름 그래프: 위로 갈수록 좋아진 거예요 (작을수록 좋은 항목은 뒤집어 그려요)
+function spark(t, k, pts) {
+  const v = pts.filter(p => p.v != null);
+  if (v.length < 2) return '';
+  const W = 92, H = 30, P = 4, low = isLow(t, k);
+  const lo = Math.min(...v.map(p => p.v)), hi = Math.max(...v.map(p => p.v)), span = hi - lo || 1, n = pts.length;
+  const xy = (p, i) => [P + (W - 2 * P) * (n > 1 ? i / (n - 1) : .5), P + (H - 2 * P) * (low ? (p.v - lo) / span : (hi - p.v) / span)];
+  const seg = [], all = [];
+  let line = [];
+  pts.forEach((p, i) => { if (p.v == null) { if (line.length) seg.push(line); line = []; return; } const q = xy(p, i); line.push(q); all.push(q); });
+  if (line.length) seg.push(line);
+  const path = seg.map(l => 'M' + l.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')).join('');
+  const L = all[all.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${all.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('')}" fill="none" stroke="#5a2340" stroke-width="1.5" stroke-dasharray="2 3"/><path d="${path}" fill="none" stroke="#ff3d9a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="3.5" fill="#ff3d9a"/></svg>`;
+}
+// 월간: 훈련한 날마다 그날 가장 좋은 값. 연간: 달마다 그달 가장 좋은 값
+function trend(t, k, recs) {
+  if (V.p === 'y') return Array.from({ length: 12 }, (_, i) => ({ v: bestOf(t, k, inR(recs, range('m', V.y, i))) }));
+  const by = new Map();
+  recs.forEach(o => { const key = dayKey(o.at); (by.get(key) || by.set(key, []).get(key)).push(o); });
+  return [...by.values()].map(rs => ({ v: bestOf(t, k, rs) }));
+}
+
+// ---------- 그리기 ----------
+function draw() {
+  drawPicker();
+  needHist();
+  const R = riderApps(), P = cur(), Q = prevOf();
+  if (!V.rider) { $('rep').hidden = true; if (APPS.length) message('<p><b>누구 리포트를 볼까요?</b></p><p>위에서 이니셜을 골라 주세요.</p>'); keepPlace(); return; }
+  message('');
+  $('rep').hidden = false;
+  $('who').textContent = V.rider;
+  $('when').textContent = perName(V.p, V.y, V.m) + (V.p === 'y' ? ' 연간 리포트' : ' 월간 리포트');
+  $('vs').textContent = `변화량은 ${prevWord()} (${V.p === 'y' ? V.y - 1 + '년' : perName('m', Q[0].getFullYear(), Q[0].getMonth())})과 비교해요`;
+
+  const allP = R.flatMap(x => inR(x.recs, P)), allQ = R.flatMap(x => inR(x.recs, Q));
+  const dP = daysOf(allP), dQ = daysOf(allQ);
+  // 개인 최고 기록: 이 기간 최고가 그 전 모든 기록의 최고보다 좋은 항목 (그 전에 기록이 있을 때만)
+  const pbs = new Set();
+  R.forEach(({ t, recs }) => {
+    const before = recs.filter(o => o.at < P[0]), during = inR(recs, P);
+    keysFor(t, during).forEach(k => { const a = bestOf(t, k, during), b = bestOf(t, k, before); if (a != null && b != null && (isLow(t, k) ? a < b : a > b)) pbs.add(t.app + '|' + k); });
+  });
+  const pbsQ = (() => { let n = 0; R.forEach(({ t, recs }) => { const before = recs.filter(o => o.at < Q[0]), during = inR(recs, Q); keysFor(t, during).forEach(k => { const a = bestOf(t, k, during), b = bestOf(t, k, before); if (a != null && b != null && (isLow(t, k) ? a < b : a > b)) n++; }); }); return n; })();
+  $('tiles').innerHTML =
+    `<div class="tile"><span>훈련한 날</span><b>${dP.size}<small>일</small></b>${cntCh(dP.size, dQ.size, '일')}</div>` +
+    `<div class="tile"><span>기록</span><b>${allP.length}<small>번</small></b>${cntCh(allP.length, allQ.length, '번')}</div>` +
+    `<div class="tile"><span>개인 최고 기록</span><b>${pbs.size}<small>개</small></b>${cntCh(pbs.size, pbsQ, '개')}</div>`;
+
+  drawCal(allP);
+  drawTools(R, P, Q);
+  drawCards(R, P, Q, pbs);
+  drawRaces();
+  keepPlace();
+}
+function keysFor(t, recs) {
+  const has = k => recs.some(o => typeof o.v[k] === 'number');
+  if (t.keys) return t.keys.filter(has);
+  const ks = new Set(); recs.forEach(o => Object.keys(o.v).forEach(k => { if (typeof o.v[k] === 'number') ks.add(k); }));
+  return [...ks];
+}
+
+function drawCal(allP) {
+  if (V.p === 'y') {
+    $('calTitle').innerHTML = '달별 훈련한 날';
+    const counts = Array.from({ length: 12 }, (_, i) => daysOf(inR(allP, range('m', V.y, i))).size);
+    const mx = Math.max(1, ...counts);
+    $('cal').innerHTML = '<div class="bars">' + counts.map((c, i) => `<div class="${V.y === now.getFullYear() && i === now.getMonth() ? 'now' : ''}" title="${i + 1}월 ${c}일"><b>${c || ''}</b><s class="${c ? '' : 'zero'}" style="height:${c ? Math.max(6, c / mx * 100) : 2}%"></s><span>${i + 1}월</span></div>`).join('') + '</div>';
+    return;
+  }
+  $('calTitle').innerHTML = '훈련한 날 <small>분홍 칸이 훈련한 날, 숫자는 기록 수</small>';
+  const per = new Map();
+  allP.forEach(o => { const d = o.at.getDate(); per.set(d, (per.get(d) || 0) + 1); });
+  const first = new Date(V.y, V.m, 1).getDay(), last = new Date(V.y, V.m + 1, 0).getDate();
+  let h = '일월화수목금토'.split('').map(w => `<div class="wd">${w}</div>`).join('');
+  for (let i = 0; i < first; i++) h += '<div></div>';
+  for (let d = 1; d <= last; d++) {
+    const c = per.get(d) || 0, today = isNow() && d === now.getDate();
+    h += `<div class="d${c ? ' on' : ''}${today ? ' today' : ''}" title="${V.m + 1}월 ${d}일${c ? ' 기록 ' + c + '번' : ''}">${d}${c ? `<i>${c}번</i>` : ''}</div>`;
+  }
+  $('cal').innerHTML = '<div class="cal">' + h + '</div>';
+}
+
+function drawTools(R, P, Q) {
+  const rows = R.map(({ t, recs }) => ({ t, p: inR(recs, P), q: inR(recs, Q) })).filter(x => x.p.length || x.q.length)
+    .sort((a, b) => b.p.length - a.p.length || TOOLS.indexOf(a.t) - TOOLS.indexOf(b.t));
+  $('toolTitle').innerHTML = `도구별 훈련 횟수 <small>${prevWord()}과 비교</small>`;
+  if (!rows.length) { $('tools').innerHTML = `<p class="empty">${perName(V.p, V.y, V.m)}에는 기록이 없어요.</p>`; return; }
+  const mx = Math.max(1, ...rows.map(x => x.p.length));
+  $('tools').innerHTML = rows.map(x => {
+    const d = x.p.length - x.q.length;
+    return `<div class="tl"><span class="nm"><img src="../icons/${x.t.icon}.svg" alt="">${esc(x.t.short)}</span><span class="bar"><s style="width:${x.p.length / mx * 100}%"></s></span><span class="ct"><b>${x.p.length}</b>번 · ${daysOf(x.p).size}일<em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + '번'}</em></span></div>`;
+  }).join('');
+}
+
+function drawCards(R, P, Q, pbs) {
+  const out = [];
+  R.forEach(({ t, recs }) => {
+    const p = inR(recs, P), q = inR(recs, Q);
+    if (!p.length) return;
+    const keys = keysFor(t, p);
+    const rows = keys.map(k => {
+      const best = bestOf(t, k, p), avg = avgOf(p, k), pq = bestOf(t, k, q);
+      let c = change(t, k, best, pq), sub = `${prevWord()} 최고 ${fmt(k, pq)}`;
+      if (!c) { // 지난 기간 기록이 없으면 이 기간 첫 기록과 비교해요
+        const f = nums(p, k)[0];
+        c = nums(p, k).length > 1 ? change(t, k, best, f) : null;
+        sub = c ? `처음 ${fmt(k, f)}보다` : '첫 기록';
+      }
+      return `<tr><td class="k">${esc(bare(k))}${pbs.has(t.app + '|' + k) ? '<span class="pb">최고</span>' : ''}<small>${esc(unit(k))}${isLow(t, k) ? ' · 작을수록 좋아요' : ''}</small></td>` +
+        `<td class="n">${fmt(k, best)}</td><td class="n av">${fmt(k, avg)}</td>` +
+        `<td class="ch">${chCell(k, c, sub)}</td>` +
+        `<td class="sp">${spark(t, k, trend(t, k, p))}</td></tr>`;
+    }).join('');
+    const sums = (t.sum || []).map(k => { const s = sumOf(p, k), sq = sumOf(q, k); if (s == null) return ''; const c = change(t, k, s, sq); return `<span>${esc(bare(k))} 합계 <b>${fmt(k, s)}</b>${esc(unit(k))}${c && !c.same ? ` <i class="${c.d > 0 ? 'up' : 'down'}" style="font-style:normal">${c.d > 0 ? '+' : '−'}${fmt(k, Math.abs(c.d))}</i>` : ''}</span>`; }).join('');
+    out.push(`<div class="card tcard"><h2><img src="../icons/${t.icon}.svg" alt="">${esc(t.label)}<small>${p.length}번 · ${daysOf(p).size}일</small></h2>` +
+      (rows ? `<div class="tbl"><table><thead><tr><th>항목</th><th>최고</th><th>평균</th><th>변화량</th><th class="sp">흐름</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') +
+      (sums ? `<div class="sum">${sums}</div>` : '') + '</div>');
+  });
+  $('tcards').innerHTML = out.join('') + (out.length ? `<p class="note">변화량은 ${prevWord()} 최고 기록과 이번 최고 기록의 차이예요. 분홍은 좋아진 것, 회색은 아쉬운 것이에요. 흐름 그래프는 ${V.p === 'y' ? '달마다' : '훈련한 날마다'} 가장 좋은 기록이고, 위로 갈수록 좋아진 거예요. <span class="pb">최고</span>는 지금까지 중 가장 좋은 기록이에요.</p>` : '');
+}
+
+function drawRaces() {
+  const j = RACES;
+  if (!j || !j.rows || !j.rows.length) { $('raceCard').hidden = true; return; }
+  const h = j.headers, ix = k => h.indexOf(k), [s, e] = cur();
+  const list = j.rows.filter(r => r[1] === V.rider).map(r => ({ r, at: new Date(r[0] + 'T12:00:00+09:00') })).filter(x => x.at >= s && x.at < e).sort((a, b) => a.at - b.at);
+  $('raceCard').hidden = !list.length;
+  $('raceTitle').innerHTML = `나간 대회 <small>${list.length}번</small>`;
+  $('races').innerHTML = list.map(({ r, at }) => {
+    const rank = r[ix('순위(위)')], best = r[ix('가장 빠른 기록(초)')], note = /진출|탈락|실격|DNF|DNS/.test(r[ix('비고')] || '') ? r[ix('비고')] : '';
+    return `<div><span class="dt">${at.getMonth() + 1}/${at.getDate()}</span><span class="tt">${esc(r[ix('대회')] || '')}<small>${esc([r[ix('경기장')], r[ix('종목')], typeof best === 'number' ? '가장 빠른 기록 ' + best.toFixed(3) + '초' : ''].filter(Boolean).join(' · '))}</small></span><span class="rk">${typeof rank === 'number' ? rank + '위' : '–'}${note ? `<small>${esc(note)}</small>` : ''}</span></div>`;
+  }).join('');
+}
+
+function drawPicker() {
+  const set = new Set();
+  APPS.forEach(a => a.recs.forEach(o => set.add(o.rider)));
+  if (V.rider) set.add(V.rider);
+  const list = D.kidsFirst([...set].sort()), mine = D.rider();
+  $('riders').innerHTML = list.length ? list.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('') : '<span style="color:var(--dim);font-size:14px">아직 기록이 없어요.</span>';
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === V.p)));
+  $('perLabel').textContent = perName(V.p, V.y, V.m);
+  $('next').disabled = isNow();
+}
+
+function keepPlace() {
+  if (V.demo || !history.replaceState) return;
+  const p = new URLSearchParams();
+  if (V.rider) p.set('r', V.rider);
+  if (V.p === 'y') p.set('y', V.y); else p.set('m', `${V.y}-${String(V.m + 1).padStart(2, '0')}`);
+  try { history.replaceState(null, '', location.pathname + '?' + p); } catch (e) {}
+}
+
+// ---------- 누르기 ----------
+$('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; draw(); });
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b || b.dataset.p === V.p) return; V.p = b.dataset.p; draw(); });
+function step(n) {
+  if (V.p === 'y') V.y += n;
+  else { const d = new Date(V.y, V.m + n, 1); V.y = d.getFullYear(); V.m = d.getMonth(); }
+  if (V.y > now.getFullYear() || (V.p === 'm' && V.y === now.getFullYear() && V.m > now.getMonth())) { V.y = now.getFullYear(); V.m = now.getMonth(); }
+  draw();
+}
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('reload').onclick = load;
+$('share').onclick = async () => {
+  const url = location.href, title = `${V.rider || ''} ${perName(V.p, V.y, V.m)} 대세 리포트`.trim();
+  try {
+    if (navigator.share) { await navigator.share({ title, url }); return; }
+    await navigator.clipboard.writeText(url); D.toast('리포트 주소를 복사했어요. 팀 코드가 있는 기기에서 열려요.', 'ok');
+  } catch (e) { if (e && e.name !== 'AbortError') D.toast('주소를 복사하지 못했어요.', 'bad'); }
+};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !V.demo && APPS.length) load(); });
+
+// ---------- 예시 데이터 (?demo) ----------
+function demoData() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const riders = ['HGD', 'KMS', 'LJH'], out = { 미터: [], 힐타임: [], 게이트: [], 랩타임: [], 웨이트: [] };
+  const start = new Date(now.getFullYear() - 1, 9, 1);
+  riders.forEach((r, ri) => {
+    for (let d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
+      if (rnd() > (ri ? .22 : .32)) continue;
+      const f = (d - start) / (now - start), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17 + Math.floor(rnd() * 3)), id = () => r + at.getTime() + rnd();
+      const p = Math.round(260 + 140 * f + rnd() * 50 - ri * 30);
+      out.미터.push([at.toISOString(), r, id(), Math.round(10 + rnd() * 15), Math.round(95 + rnd() * 20), Math.round(150 + 30 * f + rnd() * 20), p, Math.round(p * 2.4), Math.round((34 + 8 * f) * 10) / 10, Math.round((4 + rnd() * 5) * 100) / 100]);
+      if (rnd() < .5) for (let k = 0; k < 3; k++) out.힐타임.push([at.toISOString(), r, id(), Math.round((2.9 - .35 * f + rnd() * .3 + ri * .1) * 100) / 100]);
+      if (rnd() < .4) for (let k = 0; k < 4; k++) out.게이트.push([at.toISOString(), r, id(), Math.round((.42 - .09 * f + rnd() * .12) * 1000) / 1000]);
+      if (rnd() < .3) out.랩타임.push([at.toISOString(), r, id(), Math.round((41 - 3 * f + rnd() * 2 + ri) * 100) / 100, Math.round((43 - 3 * f + rnd() * 2 + ri) * 100) / 100, 4 + Math.floor(rnd() * 5)]);
+      if (rnd() < .15) out.웨이트.push([at.toISOString(), r, id(), Math.round(150 + 25 * f + rnd() * 10), Math.round(20 + 12 * f + rnd() * 5), Math.round(12 + 10 * f + rnd() * 4), Math.round(50 + 40 * f + rnd() * 10)]);
+    }
+  });
+  const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'], 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '평균 랩(초)', '랩 수(바퀴)'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)'] };
+  return Object.keys(out).map(n => ({ name: n, headers: ['날짜시간', '이니셜', '기록ID', ...H[n]], rows: out[n], total: out[n].length }));
+}
+
+// ---------- 시작 ----------
+{
+  const q = new URLSearchParams(location.search);
+  V.rider = (q.get('r') || '').trim().toUpperCase().replace(/[^A-Z가-힣ㄱ-ㅎ]/g, '').slice(0, 6) || D.rider() || (D.kids()[0] || '');
+  const y = +(q.get('y') || 0), m = (q.get('m') || '').match(/^(\d{4})-(\d{1,2})$/);
+  if (y > 2000 && y <= now.getFullYear()) { V.p = 'y'; V.y = y; }
+  else if (m) { const yy = +m[1], mm = +m[2] - 1; if (mm >= 0 && mm < 12 && new Date(yy, mm, 1) <= now) { V.y = yy; V.m = mm; } }
+  if (/[?&]demo\b/.test(location.search)) {
+    V.demo = true; $('demoNote').hidden = false; $('reload').hidden = true;
+    if (!V.rider || !['HGD', 'KMS', 'LJH'].includes(V.rider)) V.rider = 'HGD';
+    useApps(demoData()); loadRaces().then(draw); draw();
+  } else { drawPicker(); load(); }
+}
+}
+</script>
+</body>
+</html>

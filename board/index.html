@@ -61,6 +61,9 @@ td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 .chips button.all{font:700 14px "Noto Sans KR",sans-serif}
 .chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
 .chips button.mine{border-color:var(--me)}
+.repLink{display:flex;align-items:center;gap:6px;margin-top:10px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #5a2340;background:#1f0a14;color:var(--ink);text-decoration:none;font-size:14px}
+.repLink b{font:800 18px var(--num);color:var(--acc);letter-spacing:.4px}
+.repLink span{margin-left:auto;color:var(--acc);font-size:20px}
 .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ctl label{color:var(--dim);font-size:14px}
 #chartWrap{position:relative;height:clamp(240px,46vh,420px)}
@@ -150,6 +153,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div id="anaView">
   <div class="card" style="margin-top:10px">
    <div class="chips" id="riders" aria-label="선수"></div>
+   <a id="repLink" class="repLink" hidden></a>
    <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
   </div>
   <div class="card" style="margin-top:10px">
@@ -548,6 +552,9 @@ function drawAll_() {
   const mine = D.rider();
   $('riders').innerHTML = `<button class="all" data-r="" aria-pressed="${!V.rider}">전체 순위</button>` +
     riders.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
+  // 선수를 고르면 그 아이 월간 리포트로 가는 줄
+  $('repLink').hidden = !V.rider || V.demo || inR;
+  if (V.rider) { $('repLink').href = '../report/?r=' + encodeURIComponent(V.rider); $('repLink').innerHTML = `<b>${esc(V.rider)}</b> 월간·연간 리포트 보기 <span aria-hidden="true">›</span>`; }
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
   drawChart(); drawRing(); drawStats(); drawDays(); drawTable();
