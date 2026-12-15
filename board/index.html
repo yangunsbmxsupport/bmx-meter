@@ -531,7 +531,7 @@ function drawAll_() {
   $('sect').hidden = !hasRaces;
   $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
   const tabs = inR ? [{ name: RES, label: '대회별 결과' }].concat(V.apps.filter(a => isRaceName(a.name)).map(a => ({ name: a.name, label: META[a.name].label })))
-    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: (META[a.name] || {}).label || a.name }));
+    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name })); // 훈련 탭은 '대세' 없이 짧게 (미터, 웨이트, 랩타임, 폼…)
   $('tabs').innerHTML = tabs.map(t => `<button role="tab" data-app="${esc(t.name)}" aria-selected="${t.name === V.app}">${esc(t.label)}</button>`).join('');
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
