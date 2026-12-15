@@ -213,7 +213,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </div>
 
-<script src="../daese.js?v=23"></script>
+<script src="../daese.js?v=24"></script>
 <script>
 'use strict';
 const APP = '랩타임';
@@ -585,12 +585,15 @@ function arm() {
 }
 async function runSignal() {
   const gen = ++seqGen;
+  DS.sound.on('playback');
   ensureCtx();
   const [text, lang] = VOICE[S.voice] || VOICE.en;
   setMode('signal', text || '출발 신호'); lights(0);
   await speak(text, lang);
   if (gen !== seqGen) return;
-  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+  // 소리 장치 시계가 안 가면 삐가 안 나고 신호등이 한꺼번에 켜져요. 그럴 땐 멈추고 알려요
+  if (!(await DS.sound.ready(ctx))) { if (gen === seqGen) { stopSignal(); setMode('idle', '아이폰이 소리 장치를 막아서 신호를 못 냈어요. 출발 신호를 한 번 더 눌러 주세요.'); } return; }
+  if (gen !== seqGen) return;
   $('state').textContent = '…';
   // 첫 삐까지 0.1~2.7초 무작위로 기다려요. 소리는 오디오 시계에 미리 예약해서 화면이 바빠도 밀리지 않아요
   const T0 = ctx.currentTime + 0.15 + 0.1 + Math.random() * 2.6, Tg = T0 + 3 * GAPS;
@@ -849,6 +852,7 @@ async function start() {
   $('startBtn').disabled = true;
   listenMotion();
   // 소리 장치와 말소리는 버튼을 누른 순간에 깨워야 아이폰에서 나와요
+  DS.sound.on('playback');
   ensureCtx();
   if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
   try {
