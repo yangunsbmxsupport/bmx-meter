@@ -176,12 +176,28 @@ const META = {
   '힐타임': { label: '대세 힐타임', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
   '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)', '평균 랩(초)', '총 시간(초)'] },
-  '폼': { label: '대세 폼', main: '360도 힘 고르기(%)', low: [] },
+  // 폼은 360도 힘 지도만 남겼어요. cols에 없는 예전 칸(대세 점수·각도·흔들림)은 보드에서 숨기고, 이름만 바뀐 칸은 새 이름으로 이어 붙여요
+  '폼': { label: '대세 폼', main: '360도 힘 고르기(%)', low: [],
+    cols: ['360도 힘 고르기(%)', '힘 빠지는 곳', '판정', '케이던스(rpm)', '믿을 만한 정도(%)', '분석 바퀴', '크랭크/다리(%)', '크랭크 길이(mm)', '맞는 크랭크(mm)', '측정'],
+    rename: { '페달 고르기(%)': '360도 힘 고르기(%)' } },
   '웨이트': { label: '대세 웨이트', main: '제자리 멀리뛰기(cm)', low: [] },
 };
 // 대회 기록은 경기장마다 코스 길이가 달라서 경기장별 탭으로 나눠요.
 const VENUES = ['양양', '세종', '강화'];
 for (const p of VENUES) META['대회 ' + p] = { label: p + ' 기록 변화', main: '가장 빠른 기록(초)', low: ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)', '가장 빠른 기록(초)', '순위(위)'] };
+const blank = x => x == null || x === '';
+// 도구가 지금 저장하는 칸만 보여 줘요 (META의 cols). 예전 이름으로 남은 값은 새 이름 칸으로 옮겨요 (META의 rename)
+function tidyRec(name, v) {
+  const m = META[name];
+  if (m && m.rename) for (const [o, n] of Object.entries(m.rename)) if (blank(v[n]) && !blank(v[o])) v[n] = v[o];
+  return v;
+}
+function tidyKeys(name, keys) {
+  const m = META[name];
+  if (!m || !m.cols) return keys;
+  const had = k => keys.includes(k) || Object.entries(m.rename || {}).some(([o, n]) => n === k && keys.includes(o));
+  return m.cols.filter(had);
+}
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
 
 const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best' };
@@ -297,9 +313,10 @@ function useApps(apps) {
     const recs = a.rows.map(r => {
       const o = { at: new Date(r[0]), rider: String(r[1] || ''), id: r[2], v: {} };
       a.headers.forEach((h, i) => { if (i > 2) o.v[h] = r[i]; });
+      tidyRec(a.name, o.v);
       return o;
     }).filter(o => o.rider && !isNaN(o.at)).sort((x, y) => x.at - y.at);
-    const keys = a.headers.slice(3);
+    const keys = tidyKeys(a.name, a.headers.slice(3));
     const nums = keys.filter(k => recs.some(o => typeof o.v[k] === 'number'));
     // capped: 기록장에 이 탭 기록이 보드가 받은 것(최근 3,000줄)보다 많아요. 그러면 from보다 오래된 기록은 선수별로 따로 받아요
     const capped = !isRaceName(a.name) && (typeof a.total === 'number' ? a.total > a.rows.length : a.rows.length >= 3000);
@@ -422,11 +439,12 @@ function app() {
     const at = new Date(r[0] * 60000);
     if (isNaN(at) || (A.from && at >= A.from) || seen.has(String(r[1]))) continue;
     const v = {}; t.headers.forEach((k, i) => { if (r[i + 2] != null) v[k] = r[i + 2]; });
+    tidyRec(A.name, v);
     extra.push({ at, rider: V.rider, id: r[1], v, old: true });
   }
   if (!extra.length) { memo = { key, A }; return A; }
   extra.sort((x, y) => x.at - y.at);
-  const keys = A.keys.concat(t.headers.filter(k => !A.keys.includes(k)));
+  const keys = tidyKeys(A.name, A.keys.concat(t.headers.filter(k => !A.keys.includes(k))));
   const recs = extra.concat(A.recs);
   const nums = keys.filter(k => A.nums.includes(k) || extra.some(o => typeof o.v[k] === 'number'));
   memo = { key, A: Object.assign({}, A, { recs, keys, nums }) };
