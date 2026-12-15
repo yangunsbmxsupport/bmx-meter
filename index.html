@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 · 대전BMX유소년팀 훈련 연구소</title>
-<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 큰 훈련 도구 박스 하나 안에 재는 도구 5개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 한 바퀴 시간 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼)와, 그 기록이 내 이니셜로 저절로 모이는 대세 보드 훈련 기록이 있어요. 그 아래 한 줄에 작은 박스 두 개: 경기 실적(대세 보드 대회 결과, board/?s=race)과 랜덤게이트(randomgate/). 위쪽에 움직이는 사용법(guide/) 버튼과 내 이니셜 고르기 버튼이 있고, 맨 아래에 Copyright 문구가 있어요.">
+<meta name="claude:search" content="대세: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 큰 훈련 도구 박스 하나 안에 재는 도구 6개(평로라 파워·케이던스 대세 미터, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 한 바퀴 시간 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼, 실내 체력 측정 대세 웨이트)와, 그 기록이 내 이니셜로 저절로 모이는 대세 보드 훈련 기록이 있어요. 그 아래 한 줄에 작은 박스 두 개: 경기 실적(대세 보드 대회 결과, board/?s=race)과 랜덤게이트(randomgate/). 위쪽에 움직이는 사용법(guide/) 버튼과 내 이니셜 고르기 버튼이 있고, 맨 아래에 Copyright 문구가 있어요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,8 +23,7 @@ h1{margin:0;font:400 64px/1 "Black Han Sans","Noto Sans KR",sans-serif;color:var
 .box{margin-top:22px;padding:12px 10px 10px;border:2px solid #5a2340;border-radius:20px}
 .bh{margin:0 4px 10px;font:400 22px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
 .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-@media (min-width:600px){.tools{grid-template-columns:repeat(5,1fr)}}
-@media (max-width:599px){a.tool.wide{grid-column:span 2;flex-direction:row;min-height:76px;gap:12px;text-align:left;justify-content:flex-start;padding:12px 14px}a.tool.wide .ic{flex:none}}
+@media (min-width:600px){.tools{grid-template-columns:repeat(3,1fr)}}
 a.tool{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-height:124px;justify-content:center;padding:12px 6px;border-radius:14px;background:var(--tile);color:inherit;text-decoration:none;border:2px solid transparent}
 a.tool:hover,a.tool:focus-visible{border-color:var(--acc);outline:none}
 .tool .ic{width:56px;height:56px;border-radius:14px;background:var(--acc);display:grid;place-items:center}
@@ -72,7 +71,8 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
    <a class="tool" href="hilltime/"><span class="ic"><img src="icons/hilltime.svg" alt="" width="40" height="40"></span><h3>대세 힐타임</h3><p>스타트 언덕 시간</p></a>
    <a class="tool" href="gate/"><span class="ic"><img src="icons/gate.svg" alt="" width="40" height="40"></span><h3>대세 게이트</h3><p>출발 반응 시간</p></a>
    <a class="tool" href="laptime/"><span class="ic"><img src="icons/laptime.svg" alt="" width="40" height="40"></span><h3>대세 랩타임</h3><p>한 바퀴 시간</p></a>
-   <a class="tool wide" href="form/"><span class="ic"><img src="icons/form.svg" alt="" width="40" height="40"></span><div><h3>대세 폼</h3><p>페달 360도 힘 영상 분석</p></div></a>
+   <a class="tool" href="form/"><span class="ic"><img src="icons/form.svg" alt="" width="40" height="40"></span><h3>대세 폼</h3><p>페달 360도 힘 영상 분석</p></a>
+   <a class="tool" href="weight/"><span class="ic"><img src="icons/weight.svg" alt="" width="40" height="40"></span><h3>대세 웨이트</h3><p>실내 체력 측정</p></a>
   </div>
   <p class="down" aria-hidden="true">▼ 기록이 저절로 모여요 ▼</p>
   <a class="big" href="board/"><span class="ic"><img src="icons/board.svg" alt="" width="44" height="44"></span><div><h3>훈련 기록</h3><p>대세 보드. 선수별 최고 기록 순위, 내 기록 변화 그래프</p></div><span class="go" aria-hidden="true">›</span></a>

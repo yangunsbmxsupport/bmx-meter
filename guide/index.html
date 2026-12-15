@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 사용법</title>
-<meta name="claude:search" content="대세 사용법: 대전BMX유소년팀 훈련 도구(대세 미터, 대세 힐타임, 대세 게이트, 대세 랩타임(한 바퀴 시간), 찍어 둔 영상으로 재기, 대세 폼(360도 힘 지도), 대세 보드, 출발 신호 소리를 내는 대세 랜덤게이트)와 처음 한 번 하는 팀 코드·이니셜 고르기를, 실제 화면을 본뜬 움직이는 그림으로 한 단계씩 보여 주는 안내 페이지예요. 분홍 동그라미가 누를 곳을 가리키고, 단계를 눌러 그 장면으로 가거나 멈출 수 있어요. 도구마다 준비물과 알아 두기가 있고, 실제 영상을 넣으면 실제 영상 보기 버튼이 생겨요.">
+<meta name="claude:search" content="대세 사용법: 대전BMX유소년팀 훈련 도구(대세 미터, 대세 힐타임, 대세 게이트, 대세 랩타임(한 바퀴 시간), 찍어 둔 영상으로 재기, 대세 폼(360도 힘 지도), 대세 웨이트(실내 체력 측정), 대세 보드, 출발 신호 소리를 내는 대세 랜덤게이트)와 처음 한 번 하는 팀 코드·이니셜 고르기를, 실제 화면을 본뜬 움직이는 그림으로 한 단계씩 보여 주는 안내 페이지예요. 분홍 동그라미가 누를 곳을 가리키고, 단계를 눌러 그 장면으로 가거나 멈출 수 있어요. 도구마다 준비물과 알아 두기가 있고, 실제 영상을 넣으면 실제 영상 보기 버튼이 생겨요.">
 <meta name="theme-color" content="#ff3d9a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -157,6 +157,8 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .cam .stp{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-size:9px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap}
 .scr .cam.steady .stp{background:#2bff6a;color:#000}.scr .cam.shaky .stp{background:#ff2d2d;color:#fff}
 .scr .hg .hc:last-child:nth-child(odd){grid-column:span 2}
+.scr .wt.on{box-shadow:inset 0 0 0 1px var(--acc)}
+.scr .wv{min-width:34px;text-align:center;font:800 20px 'Barlow Condensed',sans-serif}
 .scr .hc.hb{border:1px solid var(--acc);background:#2e0d1d}
 .scr .hc.hb b{color:var(--acc);font-size:14px}
 .scr .me{margin-left:auto;border:1px solid #444;background:#222;border-radius:8px;padding:5px 8px;font-weight:700;transition:.3s}
@@ -208,7 +210,7 @@ const crankSvg = `<svg viewBox="0 0 120 70" width="100%" height="70"><circle cx=
 
 // 첫 화면 (대세)
 const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div><h1>대세</h1><div class="dim" style="font-size:9px">대전BMX유소년팀 훈련 연구소</div></div><span class="me${me ? ' set' : ''}" id="me">${me || '내 이니셜'}</span></div>
- <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '대세 미터'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['laptime', '대세 랩타임'], ['form', '대세 폼']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
+ <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '대세 미터'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['laptime', '대세 랩타임'], ['form', '대세 폼'], ['weight', '대세 웨이트']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
  <div class="harr">▼ 기록이 저절로 모여요 ▼</div><div class="hc hb"><span class="ic">${IC('board')}</span><b>훈련 기록</b></div></div>
  <div class="hp"><div class="hc"><span class="ic">${IC('race')}</span><b>경기 실적</b></div><div class="hc"><span class="ic">${IC('randomgate')}</span><b>랜덤게이트</b></div></div></div>`;
 const pickPop = (code, list, on, typed) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
@@ -270,6 +272,7 @@ const clipScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('ga
 const thumb = (t, c) => `<div style="flex:1"><div style="height:62px;border-radius:7px;background:linear-gradient(#243443 0 58%,#4a3c2a 58%);display:grid;place-items:center;font-size:28px;border:2px solid ${c}">🚴</div><div class="dim" style="text-align:center;font-size:9px">${t}</div></div>`;
 
 // 대세 폼
+const wtScr = o => `${hd('대세 웨이트', 'weight', 'AB')}<div class="bd">${[['제자리 멀리뛰기', 'cm', o.done ? '182' : '–'], ['점프 스쿼트', '회', o.done ? '4' : '–', 1], ['푸시업', '회', '–'], ['플랭크', '초', o.done ? '62.4' : '–', 0, 1], ['윗몸일으키기', '회', '–']].map(([n, u, v, pm, tm], i) => `<div class="bx wt${v !== '–' ? ' on' : ''}" id="w${i}"><div class="row" style="justify-content:space-between;align-items:center"><b style="font:400 13px 'Black Han Sans'">${n} <span class="dim" style="font:700 9px 'Noto Sans KR'">${u}</span></b><span class="row" style="align-items:center">${pm ? bt('−', 'mi' + i) : ''}<b class="wv" id="n${i}">${v}</b>${pm ? bt('+', 'pl' + i, 'go') : ''}</span></div>${tm ? `<div style="margin-top:4px">${bt('▶ 재기 시작', 'tm' + i, 'wide')}</div>` : ''}</div>`).join('')}${bt('보드에 저장', 'wsave', 'go wide')}</div>`;
 const formScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('form')}<span>대세 폼</span></div><div class="bd">${o.body}</div>`;
 const sideVid = `<div class="cam" style="height:120px;display:grid;place-items:center"><span class="tag">슬로모션 240</span><span style="font-size:58px">🚴</span></div>`;
 const tline = (a, b) => `<div class="tl"><div class="sel" id="sel" style="left:${a}%;right:${100 - b}%"></div></div><div class="row" style="justify-content:space-between"><span class="dim" style="font-size:9px">보통 속도</span><span class="dim" style="font-size:9px">느린 부분</span><span class="dim" style="font-size:9px">보통 속도</span></div>`;
@@ -391,6 +394,18 @@ const G = {
    { say: '<b>360도 힘 고르기</b>와 크랭크 시계가 나와요. 분홍은 힘이 들어가는 곳, 파랑은 힘이 빠지는 곳이에요. 결과는 보드에 올라가요.', s: formScr({ body: `<div class="bx"><h4>360도 힘 지도 <i>AB</i></h4><div class="giant" style="font-size:46px">86<span style="font-size:18px">%</span></div><div class="dim" style="font-size:10px">360도 힘 고르기 · 힘 빠지는 곳 12시·6시</div><svg viewBox="0 0 80 80" width="110" height="110" style="display:block;margin:6px auto"><circle cx="40" cy="40" r="30" fill="none" stroke="#ff3d9a" stroke-width="10"/><circle cx="40" cy="40" r="30" fill="none" stroke="#408cff" stroke-width="10" stroke-dasharray="23.56 70.69" transform="rotate(-112.5 40 40)"/><text x="40" y="9" fill="#f4f4f4" font-size="7" text-anchor="middle">12</text><text x="40" y="77" fill="#f4f4f4" font-size="7" text-anchor="middle">6</text><text x="75" y="42" fill="#f4f4f4" font-size="7" text-anchor="middle">3</text><text x="5" y="42" fill="#f4f4f4" font-size="7" text-anchor="middle">9</text></svg><div style="font-weight:700">아래로 밀 때 힘이 몰리고, 12시·6시에서 힘이 빠져요</div></div><div class="bx"><h4>크랭크 길이 맞나요?</h4><span>다리 길이의 <b style="color:var(--acc)">21%</b> · 잘 맞아요</span></div>` }) + toast('AB 폼 결과를 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 800), ms: 4200 }
   ]
  },
+ weight: {
+  tab: '웨이트', ic: 'weight', title: '대세 웨이트', href: '../weight/',
+  what: '실내 체력 측정 기록을 넣는 곳이에요. 한 항목만 해도, 여러 항목을 해도 돼요. 저장을 누르면 채운 항목만 보드 <b>웨이트</b> 탭에 올라가요.',
+  need: ['줄자 (제자리 멀리뛰기·서전트 점프·앞으로 굽히기)', '매트'],
+  tips: ['횟수는 <b>+</b>를 눌러 세거나 숫자를 바로 넣어요.', '플랭크·벽 앉기는 <b>재기 시작</b>을 누르고, 버티지 못하면 <b>멈추기</b>. 초가 저절로 들어가요.', '1분 버피는 <b>1분 시작</b>을 누르면 1분 뒤 삐 소리가 나요. 하는 동안 <b>+</b>로 세요.', '앞으로 굽히기는 발바닥 선을 못 넘으면 <b>−</b> 값으로 넣어요.', '항목 아래에 이 기기에서 저장한 <b>지난번 기록</b>이 보여요.'],
+  steps: [
+   { say: '<b>내 이니셜</b>을 골라요. 누구 기록인지예요.', s: wtScr({}), tap: '#hdR' },
+   { say: '한 항목을 하고 숫자를 넣어요. 횟수는 <b>+</b>를 누르며 세요.', s: wtScr({}), tap: '#pl1', fx: c => { let n = 0; [0, 450, 900, 1350].forEach(ms => c.later(() => { c.$('#n1').textContent = ++n; c.$('#w1').classList.add('on'); }, ms + 200)); }, ms: 3000 },
+   { say: '플랭크는 <b>재기 시작</b>을 누르고, 버티지 못하면 <b>멈추기</b>.', s: wtScr({}), tap: '#tm3', fx: c => { let t = 0; const id = setInterval(() => { t += 0.1; const e = c.$('#n3'); if (!e) return clearInterval(id); e.textContent = t.toFixed(1); }, 100); c.later(() => { clearInterval(id); c.$('#n3').textContent = '62.4'; c.$('#w3').classList.add('on'); }, 2400); }, ms: 3400 },
+   { say: '다 했으면 <b>보드에 저장</b>. 채운 항목만 올라가요.', s: wtScr({ done: 1 }) + toast('AB 기록 3개를 보드에 저장했어요 ✓'), tap: '#wsave', fx: c => c.later(() => c.show('#toast'), 700), ms: 3400 }
+  ]
+ },
  randomgate: {
   tab: '랜덤게이트', ic: 'randomgate', title: '대세 랜덤게이트', href: '../randomgate/',
   what: '랜덤 출발 신호 소리만 내는 도구예요. 팀 코드·이니셜이 필요 없고, 기록은 저장하지 않아요.',
@@ -417,7 +432,7 @@ const G = {
   ]
  }
 };
-const ORDER = ['setup', 'meter', 'hilltime', 'gate', 'laptime', 'clip', 'form', 'board', 'randomgate'];
+const ORDER = ['setup', 'meter', 'hilltime', 'gate', 'laptime', 'clip', 'form', 'weight', 'board', 'randomgate'];
 
 // ---------- 재생기 ----------
 const $ = id => document.getElementById(id);
