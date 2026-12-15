@@ -828,8 +828,9 @@ function parseRing(x) {
 }
 function drawRing() {
   const card = $('ringCard'), A = V.app !== RES && app(), rk = A && (META[A.name] || {}).ring;
-  const list = rk ? A.recs.filter(o => (!V.rider || o.rider === V.rider) && parseRing(o.v[rk])) : [];
-  const mine = rk ? A.recs.filter(o => !V.rider || o.rider === V.rider) : [];
+  const one = rk && V.rider; // 원은 한 사람을 골랐을 때만 보여요 (전체 순위에서는 숨겨요)
+  const list = one ? A.recs.filter(o => o.rider === V.rider && parseRing(o.v[rk])) : [];
+  const mine = one ? A.recs.filter(o => o.rider === V.rider) : [];
   card.hidden = !mine.length;
   if (!mine.length) return;
   const pick = mine.find(x => String(x.id) === String(V.ringId));
@@ -894,7 +895,7 @@ function drawTable() {
   const adm = isAdmin() && !isRace();
   const head = '<tr>' + (adm ? '<th class="txt">지우기</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
   const rk = (META[A.name] || {}).ring;
-  const body = recs.slice(0, V.shown).map(o => (rk ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? `<td class="del"><button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
+  const body = recs.slice(0, V.shown).map(o => (rk && V.rider ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? `<td class="del"><button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
     cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}</td>`).join('') + '</tr>').join('');
   $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 3}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
   drawAdminBar();
