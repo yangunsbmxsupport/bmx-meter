@@ -305,6 +305,8 @@ function useApps(apps) {
     message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 미터에서 30초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
     $('board').hidden = true; return;
   }
+  // 첫 화면 '경기 실적'에서 왔으면(board/?s=race) 대회 결과부터 열어요. 대회 기록이 오면 한 번만요
+  if (V.want === 'race' && races && races.length && !V.demo) { V.want = ''; V.app = RES; }
   if (V.app === RES && !(races && races.length && !V.demo)) V.app = '';
   if (V.app !== RES && !V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
   $('board').hidden = false;
@@ -864,6 +866,7 @@ function demoData() {
   return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows }];
 }
 
+if (/[?&]s=race\b/.test(location.search)) V.want = 'race';
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
 else load().then(loadOrphans);
 $('adminBtn').hidden = V.demo;

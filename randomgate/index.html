@@ -52,7 +52,6 @@ input[type=number]{width:5.5em}
 .tog input{width:24px;height:24px;accent-color:var(--acc);flex:none}
 .note{font-size:13px;color:var(--dim);margin:6px 0 0}
 .note b{color:var(--ink)}
-.free{display:inline-block;font-size:12px;line-height:1.5;color:#000;background:var(--me);border-radius:999px;padding:0 8px;font-weight:700}
 a.more{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid #5a1838;background:#120509;color:var(--ink);text-decoration:none}
 a.more .ic{flex:none;width:40px;height:40px;border-radius:10px;background:var(--acc);display:grid;place-items:center}
 a.more .ic img{width:28px;height:28px;display:block}
@@ -64,7 +63,7 @@ a.more .go{margin-left:auto;font-size:22px;color:var(--acc)}
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/randomgate.svg" alt="" width="30" height="30"><h1><a href="../">대세</a> 랜덤게이트</h1><p class="desc">누구나 바로 쓰는 랜덤 출발 신호 소리. 로그인도 이니셜도 필요 없고, 기록은 저장하지 않아요</p>
+ <img class="tic" src="../icons/randomgate.svg" alt="" width="30" height="30"><h1><a href="../">대세</a> 랜덤게이트</h1><p class="desc">랜덤 출발 신호 소리</p>
 </header>
 <main>
  <div id="clockBox">
@@ -76,7 +75,7 @@ a.more .go{margin-left:auto;font-size:22px;color:var(--acc)}
  <button class="go" id="goBtn">출발 신호</button>
 
  <section class="box">
-  <h2>신호 고르기 <span class="free">기록 저장 없음</span></h2>
+  <h2>신호 고르기</h2>
   <label>말소리 <select id="voice"><option value="en">Riders ready. Watch the gate.</option><option value="ko">라이더 준비. 게이트를 보세요.</option><option value="go">준비, 출발 (삐 없이 목소리로 출발)</option><option value="off">말소리 없이 삐 소리만</option></select></label>
   <label>무작위로 기다리는 시간 <small>말소리 끝나고 첫 삐까지 (규정 0.1~2.7초)</small></label>
   <div class="row"><input type="number" id="rMin" min="0" max="5" step="0.1" inputmode="decimal"> ~ <input type="number" id="rMax" min="0.1" max="8" step="0.1" inputmode="decimal"> 초</div>
