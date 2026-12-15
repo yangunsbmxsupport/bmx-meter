@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대세 웨이트 · 실내 체력 측정</title>
+<meta name="claude:search" content="대세 웨이트: 대전BMX유소년팀 실내 체력 측정 기록 웹페이지예요. 항목은 제자리 멀리뛰기(cm), 점프 스쿼트(회), 푸시업(회), 플랭크(초), 윗몸일으키기(회), 벽 앉기(초), 1분 버피(회)예요. 횟수는 + 버튼을 눌러 세고, 플랭크·벽 앉기는 재기 버튼으로 초를 재고, 1분 버피는 1분 타이머가 있어요. 저장을 누르면 채운 항목만 라이더 이니셜로 팀 기록장(구글 시트) 웨이트 탭에 저장돼 대세 보드에서 순위와 변화 그래프를 볼 수 있어요. 항목마다 지난번 기록이 보여요.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 8px;background:var(--acc);color:#000}
+h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
+h1 a{color:inherit;text-decoration:none}
+.home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#000;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
+.home:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+@media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
+.tic{flex:none;display:block;width:30px;height:30px}
+.desc{flex:1 1 0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85}
+#me{flex:none;margin-left:auto;background:#000;color:var(--me);border-color:#000;min-height:38px;padding:0 12px;font:800 18px var(--num);letter-spacing:.5px}
+#me.none{font:700 14px "Noto Sans KR",sans-serif;color:var(--acc)}
+button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--acc);color:#000;border-color:var(--acc)}
+button.run{background:#0d2730;color:var(--me);border-color:var(--me)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
+.it{background:var(--tile);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.it.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.it h2{margin:0;font:400 19px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
+.it h2 small{font:700 13px "Noto Sans KR",sans-serif;color:var(--dim);margin-left:4px}
+.it .how{grid-column:1/-1;margin:0;color:var(--dim);font-size:13px;line-height:1.35}
+.it .last{grid-column:1/-1;margin:0;color:#7d7d7d;font-size:12px;min-height:0}
+.it .last:empty{display:none}
+.ctl{display:flex;align-items:center;gap:6px;grid-column:2;grid-row:1}
+.ctl input{width:4.6em;min-height:46px;text-align:center;font:800 26px var(--num);font-variant-numeric:tabular-nums;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 4px}
+.ctl input:focus{border-color:var(--acc);outline:none}
+.ctl .pm{min-width:46px;padding:0;font:800 24px var(--num)}
+.ctl .plus{background:var(--acc);color:#000;border-color:var(--acc)}
+.tm{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.tm button{flex:1;min-height:48px}
+.tm .cd{font:800 30px var(--num);color:var(--me);min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+.tm .cd:empty{display:none}
+@media (max-width:380px){.ctl input{width:3.8em;font-size:22px}.ctl .pm{min-width:40px}}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000 30%)}
+.bar div{max-width:720px;margin:0 auto;display:flex;gap:8px}
+.bar .go{flex:1;min-height:56px;font-size:18px}
+.bar #clear{flex:none}
+</style>
+</head>
+<body>
+<header>
+ <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
+ <img class="tic" src="../icons/weight.svg" alt="" width="30" height="30"><h1><a href="../">대세</a> 웨이트</h1><p class="desc">실내 체력 측정</p>
+ <button id="me" title="누구 기록인지 고르기">내 이니셜</button>
+</header>
+<main id="list"></main>
+<div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
+<script src="../daese.js"></script>
+<script>
+'use strict';
+const APP = '웨이트';
+const DS = window.Daese;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// 항목. k는 기록장 칸 이름이에요 (괄호 안은 단위). 모두 클수록 좋은 기록이에요.
+// t: num = 숫자 넣기, count = + 로 세기, time = 초 재기, min1 = 1분 타이머 + 세기
+const ITEMS = [
+  { k: '제자리 멀리뛰기(cm)', n: '제자리 멀리뛰기', u: 'cm', t: 'num', how: '두 발을 모으고 뛰어 출발선에서 뒤꿈치까지. 두 번 뛰어 좋은 기록' },
+  { k: '점프 스쿼트(회)', n: '점프 스쿼트', u: '회', t: 'count', how: '쉬지 않고 멈출 때까지 한 횟수' },
+  { k: '푸시업(회)', n: '푸시업', u: '회', t: 'count', how: '몸을 일자로, 가슴이 바닥 가까이 내려가야 1회' },
+  { k: '플랭크(초)', n: '플랭크', u: '초', t: 'time', how: '팔꿈치를 대고 몸이 일자로 버틴 시간. 엉덩이가 내려가면 끝' },
+  { k: '윗몸일으키기(회)', n: '윗몸일으키기', u: '회', t: 'count', how: '무릎 세우고, 멈출 때까지 한 횟수' },
+  { k: '벽 앉기(초)', n: '벽 앉기', u: '초', t: 'time', how: '벽에 등을 대고 무릎 90도로 앉아 버틴 시간' },
+  { k: '1분 버피(회)', n: '1분 버피', u: '회', t: 'min1', how: '1분 동안 엎드렸다 일어나 뛰기를 한 횟수' }
+];
+
+// 지난번 기록 (이 기기에만): { 이니셜: { 칸: [값, 시각] } }
+const K_LAST = 'daese_weight_last';
+const lastAll = (() => { try { return JSON.parse(localStorage.getItem(K_LAST) || '{}') || {}; } catch (e) { return {}; } })();
+const keepLast = () => { try { localStorage.setItem(K_LAST, JSON.stringify(lastAll)); } catch (e) {} };
+const md = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+
+$('list').innerHTML = ITEMS.map((it, i) => `<section class="it" id="it${i}">
+ <h2>${esc(it.n)}<small>${it.u}</small></h2>
+ <div class="ctl">${it.t === 'count' || it.t === 'min1' ? `<button class="pm" data-d="-1" data-i="${i}" aria-label="${esc(it.n)} 1 빼기">−</button>` : ''}<input id="v${i}" type="number" inputmode="${it.neg ? 'text' : 'decimal'}" step="${it.u === 'cm' ? '0.5' : it.u === '초' ? '0.1' : '1'}" ${it.neg ? '' : 'min="0"'} aria-label="${esc(it.n)} (${it.u})" placeholder="–">${it.t === 'count' || it.t === 'min1' ? `<button class="pm plus" data-d="1" data-i="${i}" aria-label="${esc(it.n)} 1 더하기">+</button>` : ''}</div>
+ <p class="how">${esc(it.how)}</p>
+ ${it.t === 'time' ? `<div class="tm"><button data-tm="${i}">▶ 재기 시작</button></div>` : ''}
+ ${it.t === 'min1' ? `<div class="tm"><button data-m1="${i}">▶ 1분 시작</button><span class="cd" id="cd${i}"></span></div>` : ''}
+ <p class="last" id="last${i}"></p>
+</section>`).join('');
+
+const inp = i => $('v' + i);
+const val = i => { const s = inp(i).value.trim(); if (s === '') return null; const v = Number(s); return isFinite(v) ? v : null; };
+function refresh() {
+  let n = 0;
+  ITEMS.forEach((it, i) => { const on = val(i) != null; if (on) n++; $('it' + i).classList.toggle('on', on); });
+  $('save').disabled = !n || busy;
+  $('save').textContent = busy ? '저장하는 중…' : n ? `보드에 저장 (${n}개)` : '보드에 저장';
+}
+function drawLast() {
+  const L = lastAll[DS.rider()] || {};
+  ITEMS.forEach((it, i) => { const x = L[it.k]; $('last' + i).textContent = x ? `지난번 ${x[0]}${it.u} (${md(x[1])})` : ''; });
+  const r = DS.rider(); $('me').textContent = r || '내 이니셜'; $('me').classList.toggle('none', !r);
+}
+$('list').addEventListener('input', refresh);
+
+// + / − 세기
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.d) { const i = +b.dataset.i; inp(i).value = Math.max(0, (val(i) || 0) + Number(b.dataset.d)); refresh(); }
+  else if (b.dataset.tm) toggleWatch(+b.dataset.tm, b);
+  else if (b.dataset.m1) toggleMinute(+b.dataset.m1, b);
+});
+
+// 소리 (시작·끝 알림)
+let ac = null;
+function beep(len, hz) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.frequency.value = hz || 880; g.gain.setValueAtTime(0.5, t); g.gain.setValueAtTime(0, t + len);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
+  } catch (e) {}
+}
+
+// 초 재기 (플랭크·벽 앉기). 한 번에 하나만 돌아가요
+let run = null; // { i, kind, t0, raf, btn }
+function stopRun(save) {
+  if (!run) return;
+  cancelAnimationFrame(run.raf);
+  const r = run; run = null;
+  if (r.kind === 'tm') { r.btn.textContent = '▶ 다시 재기'; r.btn.classList.remove('run'); }
+  else { r.btn.textContent = '▶ 1분 시작'; r.btn.classList.remove('run'); $('cd' + r.i).textContent = save ? '끝' : ''; }
+  refresh();
+}
+function toggleWatch(i, btn) {
+  if (run && run.i === i) { const s = (performance.now() - run.t0) / 1000; inp(i).value = (Math.floor(s * 10) / 10).toFixed(1); beep(0.25, 660); stopRun(true); return; }
+  stopRun(false);
+  run = { i, kind: 'tm', t0: performance.now(), btn };
+  btn.textContent = '■ 멈추기'; btn.classList.add('run'); beep(0.15);
+  const tick = () => { if (!run || run.i !== i) return; inp(i).value = ((performance.now() - run.t0) / 1000).toFixed(1); run.raf = requestAnimationFrame(tick); };
+  tick(); refresh();
+}
+function toggleMinute(i, btn) {
+  if (run && run.i === i) { stopRun(false); return; }
+  stopRun(false);
+  inp(i).value = 0;
+  run = { i, kind: 'm1', t0: performance.now(), btn };
+  btn.textContent = '■ 그만'; btn.classList.add('run'); beep(0.15);
+  const tick = () => {
+    if (!run || run.i !== i) return;
+    const left = 60 - (performance.now() - run.t0) / 1000;
+    if (left <= 0) { beep(0.6, 660); stopRun(true); return; }
+    $('cd' + i).textContent = Math.ceil(left) + '초';
+    run.raf = requestAnimationFrame(tick);
+  };
+  tick(); refresh();
+}
+
+// 저장
+let busy = false;
+async function save() {
+  stopRun(false);
+  const values = {};
+  ITEMS.forEach((it, i) => { const v = val(i); if (v != null) values[it.k] = v; });
+  if (!Object.keys(values).length) return;
+  if (!DS.configured) { DS.toast('기록장이 아직 연결되지 않았어요.', 'bad'); return; }
+  if (!DS.code() || !DS.rider()) { await DS.pick({ title: '누구 기록이에요?' }); drawLast(); if (!DS.code() || !DS.rider()) return; }
+  busy = true; refresh();
+  const rider = DS.rider();
+  try {
+    await DS.save(APP, values, DS.newId());
+    const L = lastAll[rider] = lastAll[rider] || {}, now = Date.now();
+    for (const k in values) L[k] = [values[k], now];
+    keepLast();
+    ITEMS.forEach((it, i) => { inp(i).value = ''; const c = $('cd' + i); if (c) c.textContent = ''; });
+    document.querySelectorAll('[data-tm]').forEach(b => { b.textContent = '▶ 재기 시작'; });
+    DS.toast(`${rider} 기록 ${Object.keys(values).length}개를 보드에 저장했어요 ✓`, 'ok');
+  } catch (e) {
+    DS.toast(e.message, 'bad', { label: '다시', run: save });
+  }
+  busy = false; refresh(); drawLast();
+}
+$('save').addEventListener('click', save);
+$('clear').addEventListener('click', () => { stopRun(false); ITEMS.forEach((it, i) => { inp(i).value = ''; const c = $('cd' + i); if (c) c.textContent = ''; }); refresh(); });
+$('me').addEventListener('click', async () => { await DS.pick({ title: '누구 기록이에요?' }); drawLast(); });
+drawLast(); refresh();
+</script>
+</body>
+</html>
