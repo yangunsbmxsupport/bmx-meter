@@ -131,7 +131,7 @@ header{padding-left:8px}
 </style>
 </head>
 <body>
-<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../" title="대세 첫 화면">대세 페달</a></h1><p class="desc">평로라 파워·케이던스. 30초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p><span id="bt">블루투스 확인 중</span><button id="openSheet">센서·설정</button></header>
+<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../" title="대세 첫 화면">대세 페달</a></h1><p class="desc">평로라 파워·케이던스. 10초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p><span id="bt">블루투스 확인 중</span><button id="openSheet">센서·설정</button></header>
 <div id="kids"></div>
 <div id="warn" hidden><div id="warnText"></div><button id="warnClose" aria-label="안내 닫기">닫기</button></div>
 <main>
@@ -618,9 +618,9 @@ function frame(ts) {
 
 // ---------- 버튼과 설정 ----------
 // ---------- 대세 기록장 자동 저장 ----------
-// 30초 넘게 탄 기록은 끝·저장을 누르면 라이더 이니셜로 구글 시트(대세 기록장)에 들어가요.
+// 10초 넘게 탄 기록은 (BMX 평로라 인터벌은 10초 전력 질주부터 있어요) 끝·저장을 누르면 라이더 이니셜로 구글 시트(대세 기록장)에 들어가요.
 // 페이지를 닫거나 다른 앱으로 넘어가도 그때까지 기록을 조용히 보내 두고, 나중에 끝·저장하면 같은 줄을 고쳐 써요.
-const APP = '미터', MIN_SAVE = 30;
+const APP = '미터', MIN_SAVE = 10;
 const DS = window.Daese || { configured: false, rider: () => '' };
 let sessionId = null, saveFailed = false, savingNow = false, askedRider = false;
 const r1 = n => Math.round(n * 10) / 10;
