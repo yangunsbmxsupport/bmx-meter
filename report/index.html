@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 리포트 · 아이별 월간·연간 훈련 통계</title>
-<meta name="claude:search" content="대세 리포트: 대전BMX유소년팀 아이별 훈련 통계 웹페이지예요. 이니셜을 고르고 월간이나 연간을 고르면, 그 기간에 훈련한 날 수, 기록 수, 개인 최고 기록 수와 지난달·작년보다 얼마나 바뀌었는지, 훈련한 날 달력(월간)이나 달별 훈련 막대(연간), 도구별로 몇 번 했는지, 도구마다 항목별 최고·평균·변화량·흐름 그래프, 그 기간 나간 대회를 한 화면에 보여 줘요. 대세 기록장(구글 시트)의 기록을 이니셜로 모아요. 검은 화면에 분홍색 포인트예요.">
+<meta name="claude:search" content="대세 리포트: 대전BMX유소년팀 아이별·팀 전체 훈련 통계 웹페이지예요. '팀 전체'를 고르면 그 기간 누가 많이 했는지 훈련한 날·기록 수·개인 최고 기록 순위와 지난달·작년 대비, 도구별로 가장 많이 한 선수, 팀 훈련 달력, 나간 대회가 나와요. 이니셜을 고르고 월간이나 연간을 고르면, 그 기간에 훈련한 날 수, 기록 수, 개인 최고 기록 수와 지난달·작년보다 얼마나 바뀌었는지, 훈련한 날 달력(월간)이나 달별 훈련 막대(연간), 도구별로 몇 번 했는지, 도구마다 항목별 최고·평균·변화량·흐름 그래프, 그 기간 나간 대회를 한 화면에 보여 줘요. 대세 기록장(구글 시트)의 기록을 이니셜로 모아요. 검은 화면에 분홍색 포인트예요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -113,6 +113,28 @@ td.sp svg{display:block;width:92px;height:30px;margin-left:auto}
 .rc .rk{font:800 22px var(--num);color:var(--acc);flex:none;text-align:right}
 .rc .rk small{display:block;font:700 12px "Noto Sans KR",sans-serif;color:var(--dim)}
 .empty{color:var(--dim);text-align:center;padding:26px 0}
+.chips button.all{font:700 15px "Noto Sans KR",sans-serif;min-width:0;padding:0 14px}
+.sortSeg{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.sortSeg button{min-height:38px;font-size:14px;padding:0 12px}
+.sortSeg button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.rank{display:grid;gap:6px}
+.rk1{display:grid;grid-template-columns:30px 64px 1fr auto;gap:8px;align-items:center;background:#0d0d0d;border-radius:12px;padding:8px 10px;border:0;color:inherit;font:inherit;text-align:left;min-height:56px;width:100%;cursor:pointer}
+.rk1:hover,.rk1:focus-visible{background:#1f0a14}
+.rk1 .no{font:800 22px var(--num);color:var(--dim);text-align:center}
+.rk1.top .no{color:var(--acc)}
+.rk1 .nm{font:800 22px var(--num);letter-spacing:.5px}
+.rk1.me .nm{color:var(--me)}
+.rk1 .mid{display:grid;gap:4px}
+.rk1 .bar{height:14px;background:#262626;border-radius:5px;overflow:hidden}
+.rk1 .bar s{display:block;height:100%;background:var(--acc);border-radius:5px;text-decoration:none}
+.rk1:not(.top) .bar s{background:#c2307a}
+.rk1 .mix{font-size:11px;color:var(--dim);line-height:1.3}
+.rk1 .val{text-align:right;white-space:nowrap}
+.rk1 .val b{font:800 26px var(--num)}
+.rk1 .val small{font-size:13px;color:var(--dim);margin-left:1px}
+.rk1 .val em{display:block;font-style:normal;font-size:12px;font-weight:700}
+.tl .ct i{display:block;font-style:normal;font-size:11px;color:var(--me)}
+@media (max-width:380px){.rk1{grid-template-columns:24px 52px 1fr auto;gap:6px}.rk1 .nm{font-size:19px}}
 .foot{color:var(--dim);font-size:13px;text-align:center;margin:0}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
 header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
@@ -124,7 +146,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
  <img class="tic" src="../icons/report.svg" alt="" width="30" height="30"><h1><a href="../" title="대세 첫 화면">대세 리포트</a></h1>
- <p class="desc">아이별 월간·연간 훈련 통계. 몇 번 했는지, 얼마나 좋아졌는지</p>
+ <p class="desc">아이별·팀 전체 월간·연간 훈련 통계. 누가 많이 했는지, 얼마나 좋아졌는지</p>
  <button id="share" title="이 리포트 주소 보내기">공유</button>
  <button id="reload" aria-label="새로 불러오기">새로고침</button>
 </header>
@@ -143,6 +165,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
   <div class="tiles" id="tiles"></div>
   <div class="card"><h2 id="calTitle"></h2><div id="cal"></div></div>
   <div class="card"><h2 id="toolTitle">도구별 훈련 횟수</h2><div class="tools" id="tools"></div></div>
+  <div class="card" id="teamCard" hidden><h2 id="teamTitle">누가 많이 했나</h2><div class="sortSeg" id="sortSeg" role="group" aria-label="순위 기준"><button data-s="days" aria-pressed="true">훈련한 날</button><button data-s="recs" aria-pressed="false">기록 수</button><button data-s="pbs" aria-pressed="false">개인 최고 기록</button></div><div class="rank" id="rank"></div><p class="note">이름을 누르면 그 선수 리포트로 가요. 같은 숫자면 같은 순위예요.</p></div>
   <div id="tcards" style="display:grid;gap:10px"></div>
   <div class="card" id="raceCard" hidden><h2 id="raceTitle">나간 대회</h2><div class="rc" id="races"></div></div>
  </section>
@@ -176,7 +199,8 @@ const uw = k => { const u = unit(k); return u === '초' ? '초' : u === '회' ? 
 
 // 상태: 선수, 기간(m 월간 / y 연간), 연, 월
 const now = new Date();
-const V = { rider: '', p: 'm', y: now.getFullYear(), m: now.getMonth(), demo: false };
+const TEAM = '*';         // 팀 전체를 고르면 V.rider가 이 값이에요
+const V = { rider: '', p: 'm', y: now.getFullYear(), m: now.getMonth(), demo: false, sort: 'days' };
 let APPS = [];          // [{ name, recs: [{ at, rider, id, v }], capped, from }]
 let RACES = null;       // races.json
 const HIST = new Map(); // 이니셜 → [{ name, recs }] (보드가 받은 최근 3,000줄보다 오래된 기록)
@@ -250,7 +274,7 @@ async function load() {
 // 보드가 받은 최근 3,000줄보다 앞선 기간을 보면 그 선수 기록만 처음부터 받아요 (날짜와 숫자만)
 const histWait = new Set();
 function needHist() {
-  if (V.demo || !V.rider || HIST.has(V.rider) || histWait.has(V.rider)) return;
+  if (V.demo || !V.rider || V.rider === TEAM || HIST.has(V.rider) || histWait.has(V.rider)) return;
   const [ps] = prevOf();
   const capped = APPS.filter(a => a.capped && a.from && a.from > ps).map(a => a.name);
   if (!capped.length) return;
@@ -319,7 +343,9 @@ function trend(t, k, recs) {
 function draw() {
   drawPicker();
   needHist();
+  if (V.rider === TEAM) return drawTeam();
   const R = riderApps(), P = cur(), Q = prevOf();
+  $('teamCard').hidden = true;
   if (!V.rider) { $('rep').hidden = true; if (APPS.length) message('<p><b>누구 리포트를 볼까요?</b></p><p>위에서 이니셜을 골라 주세요.</p>'); keepPlace(); return; }
   message('');
   $('rep').hidden = false;
@@ -335,18 +361,101 @@ function draw() {
     const before = recs.filter(o => o.at < P[0]), during = inR(recs, P);
     keysFor(t, during).forEach(k => { const a = bestOf(t, k, during), b = bestOf(t, k, before); if (a != null && b != null && (isLow(t, k) ? a < b : a > b)) pbs.add(t.app + '|' + k); });
   });
-  const pbsQ = (() => { let n = 0; R.forEach(({ t, recs }) => { const before = recs.filter(o => o.at < Q[0]), during = inR(recs, Q); keysFor(t, during).forEach(k => { const a = bestOf(t, k, during), b = bestOf(t, k, before); if (a != null && b != null && (isLow(t, k) ? a < b : a > b)) n++; }); }); return n; })();
+  const pbsQ = countPbs(R, Q);
   $('tiles').innerHTML =
     `<div class="tile"><span>훈련한 날</span><b>${dP.size}<small>일</small></b>${cntCh(dP.size, dQ.size, '일')}</div>` +
     `<div class="tile"><span>기록</span><b>${allP.length}<small>번</small></b>${cntCh(allP.length, allQ.length, '번')}</div>` +
     `<div class="tile"><span>개인 최고 기록</span><b>${pbs.size}<small>개</small></b>${cntCh(pbs.size, pbsQ, '개')}</div>`;
 
-  drawCal(allP);
-  drawTools(R, P, Q);
+  drawCal(allP, false);
+  drawTools(R, P, Q, false);
   drawCards(R, P, Q, pbs);
   drawRaces();
   keepPlace();
 }
+// 개인 최고 기록 수: 기간 [s,e) 최고가 그 전 모든 기록의 최고보다 좋은 항목 수
+function countPbs(R, [s, e]) {
+  let n = 0;
+  R.forEach(({ t, recs }) => { const before = recs.filter(o => o.at < s), during = inR(recs, [s, e]); keysFor(t, during).forEach(k => { const a = bestOf(t, k, during), b = bestOf(t, k, before); if (a != null && b != null && (isLow(t, k) ? a < b : a > b)) n++; }); });
+  return n;
+}
+
+// ---------- 팀 전체 ----------
+// 보드와 같은 기록(탭마다 최근 3,000줄)으로 세요. 선수마다 훈련한 날, 기록 수, 개인 최고 기록 수를 지난달·작년과 비교해요
+function teamApps(rider) {
+  return APPS.map(a => ({ t: toolOf(a.name), recs: rider ? a.recs.filter(o => o.rider === rider) : a.recs })).filter(x => x.recs.length);
+}
+function drawTeam() {
+  const P = cur(), Q = prevOf(), all = teamApps();
+  $('rep').hidden = !APPS.length;
+  if (!APPS.length) { keepPlace(); return; }
+  message('');
+  $('who').textContent = '팀 전체';
+  $('when').textContent = perName(V.p, V.y, V.m) + (V.p === 'y' ? ' 연간 리포트' : ' 월간 리포트');
+  $('vs').textContent = `${prevWord()} (${V.p === 'y' ? V.y - 1 + '년' : perName('m', Q[0].getFullYear(), Q[0].getMonth())})과 비교해요`;
+
+  const riders = [...new Set(all.flatMap(x => x.recs.map(o => o.rider)))];
+  const rows = riders.map(r => {
+    const R = teamApps(r), p = R.flatMap(x => inR(x.recs, P)), q = R.flatMap(x => inR(x.recs, Q));
+    const mix = R.map(x => ({ t: x.t, n: inR(x.recs, P).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+    return { r, days: daysOf(p).size, recs: p.length, pbs: countPbs(R, P), qd: daysOf(q).size, qr: q.length, qp: countPbs(R, Q), mix };
+  });
+  const allP = all.flatMap(x => inR(x.recs, P)), allQ = all.flatMap(x => inR(x.recs, Q));
+  const act = rows.filter(x => x.recs).length, actQ = rows.filter(x => x.qr).length;
+  $('tiles').innerHTML =
+    `<div class="tile"><span>훈련한 선수</span><b>${act}<small>명</small></b>${cntCh(act, actQ, '명')}</div>` +
+    `<div class="tile"><span>팀 훈련한 날</span><b>${daysOf(allP).size}<small>일</small></b>${cntCh(daysOf(allP).size, daysOf(allQ).size, '일')}</div>` +
+    `<div class="tile"><span>팀 전체 기록</span><b>${allP.length}<small>번</small></b>${cntCh(allP.length, allQ.length, '번')}</div>`;
+  drawCal(allP, true);
+  drawTools(all, P, Q, true);
+  drawRank(rows);
+  $('tcards').innerHTML = APPS.some(a => a.capped && a.from && a.from > Q[0]) ? '<p class="note">기록이 아주 많은 도구는 최근 3,000줄로 세어서 오래된 기간은 덜 셀 수 있어요. 한 선수 리포트는 처음부터 다 세요.</p>' : '';
+  drawRacesTeam();
+  keepPlace();
+}
+const SORTS = { days: ['훈련한 날', '일', 'qd'], recs: ['기록 수', '번', 'qr'], pbs: ['개인 최고 기록', '개', 'qp'] };
+let lastRows = [];
+function drawRank(rows) {
+  lastRows = rows;
+  const k = V.sort, [name, u, qk] = SORTS[k], mine = D.rider(), kids = D.kids();
+  const list = rows.filter(x => x.recs || x[qk]).sort((a, b) => b[k] - a[k] || b.days - a.days || b.recs - a.recs || a.r.localeCompare(b.r));
+  $('teamCard').hidden = false;
+  $('teamTitle').innerHTML = `누가 많이 했나 <small>${esc(name)} 순위</small>`;
+  $('sortSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === k)));
+  if (!list.length) { $('rank').innerHTML = `<p class="empty">${perName(V.p, V.y, V.m)}에는 기록이 없어요.</p>`; return; }
+  const mx = Math.max(1, ...list.map(x => x[k]));
+  let no = 0, prev = null;
+  $('rank').innerHTML = list.map((x, i) => {
+    if (x[k] !== prev) { no = i + 1; prev = x[k]; }
+    const d = x[k] - x[qk];
+    const mix = x.mix.slice(0, 4).map(m => `${m.t.short} ${m.n}`).join(' · ') + (x.mix.length > 4 ? ' …' : '');
+    return `<button type="button" class="rk1${no <= 3 && x[k] ? ' top' : ''}${x.r === mine || kids.includes(x.r) ? ' me' : ''}" data-r="${esc(x.r)}" aria-label="${no}위 ${esc(x.r)} ${esc(name)} ${x[k]}${u}">` +
+      `<span class="no">${no}</span><span class="nm">${esc(x.r)}</span>` +
+      `<span class="mid"><span class="bar"><s style="width:${x[k] / mx * 100}%"></s></span><span class="mix">${mix ? esc(mix) + '번' : '기록 없음'}</span></span>` +
+      `<span class="val"><b>${x[k]}</b><small>${u}</small><em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + u}</em></span></button>`;
+  }).join('');
+}
+function drawRacesTeam() {
+  const j = RACES;
+  if (!j || !j.rows || !j.rows.length) { $('raceCard').hidden = true; return; }
+  const h = j.headers, ix = k => h.indexOf(k), [s, e] = cur(), m = new Map();
+  j.rows.forEach(r => {
+    const at = new Date(r[0] + 'T12:00:00+09:00');
+    if (!(at >= s && at < e)) return;
+    const key = r[0] + '|' + r[ix('대회')];
+    if (!m.has(key)) m.set(key, { at, name: r[ix('대회')], place: r[ix('경기장')], riders: [] });
+    m.get(key).riders.push({ r: r[1], rank: r[ix('순위(위)')] });
+  });
+  const list = [...m.values()].sort((a, b) => a.at - b.at);
+  $('raceCard').hidden = !list.length;
+  $('raceTitle').innerHTML = `나간 대회 <small>${list.length}번</small>`;
+  $('races').innerHTML = list.map(x => {
+    const ranked = x.riders.filter(y => typeof y.rank === 'number').sort((a, b) => a.rank - b.rank);
+    const best = ranked[0];
+    return `<div><span class="dt">${x.at.getMonth() + 1}/${x.at.getDate()}</span><span class="tt">${esc(x.name || '')}<small>${esc([x.place, '우리 팀 ' + x.riders.length + '명', ranked.length ? ranked.slice(0, 4).map(y => y.r + ' ' + y.rank + '위').join(', ') : ''].filter(Boolean).join(' · '))}</small></span><span class="rk">${best ? best.rank + '위' : '–'}${best ? `<small>${esc(best.r)}</small>` : ''}</span></div>`;
+  }).join('');
+}
+
 function keysFor(t, recs) {
   const has = k => recs.some(o => typeof o.v[k] === 'number');
   if (t.keys) return t.keys.filter(has);
@@ -354,28 +463,30 @@ function keysFor(t, recs) {
   return [...ks];
 }
 
-function drawCal(allP) {
+function drawCal(allP, team) {
   if (V.p === 'y') {
-    $('calTitle').innerHTML = '달별 훈련한 날';
+    $('calTitle').innerHTML = team ? '달별 팀 훈련한 날' : '달별 훈련한 날';
     const counts = Array.from({ length: 12 }, (_, i) => daysOf(inR(allP, range('m', V.y, i))).size);
     const mx = Math.max(1, ...counts);
     $('cal').innerHTML = '<div class="bars">' + counts.map((c, i) => `<div class="${V.y === now.getFullYear() && i === now.getMonth() ? 'now' : ''}" title="${i + 1}월 ${c}일"><b>${c || ''}</b><s class="${c ? '' : 'zero'}" style="height:${c ? Math.max(6, c / mx * 100) : 2}%"></s><span>${i + 1}월</span></div>`).join('') + '</div>';
     return;
   }
-  $('calTitle').innerHTML = '훈련한 날 <small>분홍 칸이 훈련한 날, 숫자는 기록 수</small>';
+  $('calTitle').innerHTML = team ? '팀 훈련한 날 <small>숫자는 그날 훈련한 선수 수</small>' : '훈련한 날 <small>분홍 칸이 훈련한 날, 숫자는 기록 수</small>';
   const per = new Map();
-  allP.forEach(o => { const d = o.at.getDate(); per.set(d, (per.get(d) || 0) + 1); });
+  if (team) { const who = new Map(); allP.forEach(o => { const d = o.at.getDate(); (who.get(d) || who.set(d, new Set()).get(d)).add(o.rider); }); who.forEach((v, d) => per.set(d, v.size)); }
+  else allP.forEach(o => { const d = o.at.getDate(); per.set(d, (per.get(d) || 0) + 1); });
+  const cu = team ? '명' : '번';
   const first = new Date(V.y, V.m, 1).getDay(), last = new Date(V.y, V.m + 1, 0).getDate();
   let h = '일월화수목금토'.split('').map(w => `<div class="wd">${w}</div>`).join('');
   for (let i = 0; i < first; i++) h += '<div></div>';
   for (let d = 1; d <= last; d++) {
     const c = per.get(d) || 0, today = isNow() && d === now.getDate();
-    h += `<div class="d${c ? ' on' : ''}${today ? ' today' : ''}" title="${V.m + 1}월 ${d}일${c ? ' 기록 ' + c + '번' : ''}">${d}${c ? `<i>${c}번</i>` : ''}</div>`;
+    h += `<div class="d${c ? ' on' : ''}${today ? ' today' : ''}" title="${V.m + 1}월 ${d}일${c ? (team ? ' 선수 ' : ' 기록 ') + c + cu : ''}">${d}${c ? `<i>${c}${cu}</i>` : ''}</div>`;
   }
   $('cal').innerHTML = '<div class="cal">' + h + '</div>';
 }
 
-function drawTools(R, P, Q) {
+function drawTools(R, P, Q, team) {
   const rows = R.map(({ t, recs }) => ({ t, p: inR(recs, P), q: inR(recs, Q) })).filter(x => x.p.length || x.q.length)
     .sort((a, b) => b.p.length - a.p.length || TOOLS.indexOf(a.t) - TOOLS.indexOf(b.t));
   $('toolTitle').innerHTML = `도구별 훈련 횟수 <small>${prevWord()}과 비교</small>`;
@@ -383,7 +494,9 @@ function drawTools(R, P, Q) {
   const mx = Math.max(1, ...rows.map(x => x.p.length));
   $('tools').innerHTML = rows.map(x => {
     const d = x.p.length - x.q.length;
-    return `<div class="tl"><span class="nm"><img src="../icons/${x.t.icon}.svg" alt="">${esc(x.t.short)}</span><span class="bar"><s style="width:${x.p.length / mx * 100}%"></s></span><span class="ct"><b>${x.p.length}</b>번 · ${daysOf(x.p).size}일<em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + '번'}</em></span></div>`;
+    let top = '';
+    if (team && x.p.length) { const c = new Map(); x.p.forEach(o => c.set(o.rider, (c.get(o.rider) || 0) + 1)); const [r, n] = [...c].sort((a, b) => b[1] - a[1])[0]; top = `<i>가장 많이 ${esc(r)} ${n}번</i>`; }
+    return `<div class="tl"><span class="nm"><img src="../icons/${x.t.icon}.svg" alt="">${esc(x.t.short)}</span><span class="bar"><s style="width:${x.p.length / mx * 100}%"></s></span><span class="ct"><b>${x.p.length}</b>번 · ${daysOf(x.p).size}일<em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + '번'}</em>${top}</span></div>`;
   }).join('');
 }
 
@@ -430,9 +543,9 @@ function drawRaces() {
 function drawPicker() {
   const set = new Set();
   APPS.forEach(a => a.recs.forEach(o => set.add(o.rider)));
-  if (V.rider) set.add(V.rider);
+  if (V.rider && V.rider !== TEAM) set.add(V.rider);
   const list = D.kidsFirst([...set].sort()), mine = D.rider();
-  $('riders').innerHTML = list.length ? list.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('') : '<span style="color:var(--dim);font-size:14px">아직 기록이 없어요.</span>';
+  $('riders').innerHTML = `<button class="all" data-r="${TEAM}" aria-pressed="${V.rider === TEAM}">팀 전체</button>` + list.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === V.p)));
   $('perLabel').textContent = perName(V.p, V.y, V.m);
   $('next').disabled = isNow();
@@ -441,13 +554,15 @@ function drawPicker() {
 function keepPlace() {
   if (V.demo || !history.replaceState) return;
   const p = new URLSearchParams();
-  if (V.rider) p.set('r', V.rider);
+  if (V.rider) p.set('r', V.rider === TEAM ? 'team' : V.rider);
   if (V.p === 'y') p.set('y', V.y); else p.set('m', `${V.y}-${String(V.m + 1).padStart(2, '0')}`);
   try { history.replaceState(null, '', location.pathname + '?' + p); } catch (e) {}
 }
 
 // ---------- 누르기 ----------
 $('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; draw(); });
+$('rank').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; draw(); window.scrollTo({ top: 0 }); });
+$('sortSeg').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b || b.dataset.s === V.sort) return; V.sort = b.dataset.s; drawRank(lastRows); });
 document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b || b.dataset.p === V.p) return; V.p = b.dataset.p; draw(); });
 function step(n) {
   if (V.p === 'y') V.y += n;
@@ -459,7 +574,7 @@ $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('reload').onclick = load;
 $('share').onclick = async () => {
-  const url = location.href, title = `${V.rider || ''} ${perName(V.p, V.y, V.m)} 대세 리포트`.trim();
+  const url = location.href, title = `${V.rider === TEAM ? '팀 전체' : V.rider || ''} ${perName(V.p, V.y, V.m)} 대세 리포트`.trim();
   try {
     if (navigator.share) { await navigator.share({ title, url }); return; }
     await navigator.clipboard.writeText(url); D.toast('리포트 주소를 복사했어요. 팀 코드가 있는 기기에서 열려요.', 'ok');
@@ -470,11 +585,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---------- 예시 데이터 (?demo) ----------
 function demoData() {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const riders = ['HGD', 'KMS', 'LJH'], out = { 미터: [], 힐타임: [], 게이트: [], 랩타임: [], 웨이트: [] };
+  const riders = ['HGD', 'KMS', 'LJH', 'PSY', 'CDW'], out = { 미터: [], 힐타임: [], 게이트: [], 랩타임: [], 웨이트: [] };
   const start = new Date(now.getFullYear() - 1, 9, 1);
   riders.forEach((r, ri) => {
     for (let d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
-      if (rnd() > (ri ? .22 : .32)) continue;
+      if (rnd() > [.32, .22, .28, .14, .18][ri]) continue;
       const f = (d - start) / (now - start), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17 + Math.floor(rnd() * 3)), id = () => r + at.getTime() + rnd();
       const p = Math.round(260 + 140 * f + rnd() * 50 - ri * 30);
       out.미터.push([at.toISOString(), r, id(), Math.round(10 + rnd() * 15), Math.round(95 + rnd() * 20), Math.round(150 + 30 * f + rnd() * 20), p, Math.round(p * 2.4), Math.round((34 + 8 * f) * 10) / 10, Math.round((4 + rnd() * 5) * 100) / 100]);
@@ -491,13 +606,13 @@ function demoData() {
 // ---------- 시작 ----------
 {
   const q = new URLSearchParams(location.search);
-  V.rider = (q.get('r') || '').trim().toUpperCase().replace(/[^A-Z가-힣ㄱ-ㅎ]/g, '').slice(0, 6) || D.rider() || (D.kids()[0] || '');
+  V.rider = q.get('r') === 'team' ? TEAM : (q.get('r') || '').trim().toUpperCase().replace(/[^A-Z가-힣ㄱ-ㅎ]/g, '').slice(0, 6) || D.rider() || (D.kids()[0] || '') || TEAM;
   const y = +(q.get('y') || 0), m = (q.get('m') || '').match(/^(\d{4})-(\d{1,2})$/);
   if (y > 2000 && y <= now.getFullYear()) { V.p = 'y'; V.y = y; }
   else if (m) { const yy = +m[1], mm = +m[2] - 1; if (mm >= 0 && mm < 12 && new Date(yy, mm, 1) <= now) { V.y = yy; V.m = mm; } }
   if (/[?&]demo\b/.test(location.search)) {
     V.demo = true; $('demoNote').hidden = false; $('reload').hidden = true;
-    if (!V.rider || !['HGD', 'KMS', 'LJH'].includes(V.rider)) V.rider = 'HGD';
+    if (V.rider !== TEAM && !['HGD', 'KMS', 'LJH', 'PSY', 'CDW'].includes(V.rider)) V.rider = 'HGD';
     useApps(demoData()); loadRaces().then(draw); draw();
   } else { drawPicker(); load(); }
 }
