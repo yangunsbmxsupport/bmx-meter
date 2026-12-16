@@ -74,6 +74,9 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;cursor:pointer}
 .row .go{background:var(--acc);color:#000;border-color:var(--acc)}
 @media (max-width:560px){h1{font-size:16px}.home span,#fsBtn{display:none}#net{font-size:12px}}
+/* 아이폰 사파리: 다른 도구처럼 분홍 머리줄을 상태 막대 밑까지 올려요 (위가 검게 번지고 머리줄 글자가 뿌옇게 보이던 것 고침) */
+body{padding-top:0}
+header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
