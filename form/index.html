@@ -256,7 +256,10 @@ $('capFps').value = S.cap; $('quality').value = S.quality;
 // 자세 찾는 프로그램 (MediaPipe). 영상은 보내지 않고, 프로그램과 모델 파일만 받아요.
 const MP_VER = '0.10.35';
 const MP_BASES = [`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`, `https://unpkg.com/@mediapipe/tasks-vision@${MP_VER}`];
-const MODEL = q => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${q}/float16/latest/pose_landmarker_${q}.task`;
+// 모델 파일은 '최신판(latest)' 대신 1번 판으로 고정해요. 구글이 최신판을 바꿔도 결과가 그대로예요.
+// (2026-12-16 확인: 1번 판 안의 모델은 지금 최신판과 똑같아요. 프로그램도 MP_VER로 고정돼 있어요.)
+const MODEL_VER = '1';
+const MODEL = q => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${q}/float16/${MODEL_VER}/pose_landmarker_${q}.task`;
 const QNAME = { lite: '빠르게', full: '보통', heavy: '정밀' };
 const FORM_VER = 'f4';   // 분석 버전: 바뀌면 화면에 보이는 숫자도 바뀌어요
 const MAX_FRAMES = 900;
