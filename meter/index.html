@@ -222,6 +222,7 @@ const store = {
 };
 
 // ---------- 센서 데이터 읽기 (케이던스·속도 센서) ----------
+const toDV = v => !v ? null : v instanceof DataView ? v : v.buffer ? new DataView(v.buffer, v.byteOffset || 0, v.byteLength) : v instanceof ArrayBuffer ? new DataView(v) : null;
 function parseCSC(dv) {
   if (dv.byteLength < 1) return null;
   const f = dv.getUint8(0); let i = 1; const out = {};
@@ -349,16 +350,17 @@ async function link(s) {
     let any = false;
     try {
       const ch = await (await server.getPrimaryService(CSC)).getCharacteristic(CSC_MEAS);
-      ch.oncharacteristicvaluechanged = e => onCSC(s, e.target.value);
+      // 블루파이는 oncharacteristicvaluechanged 속성을 안 불러서, 표준인 addEventListener로 받아요
+      ch.addEventListener('characteristicvaluechanged', e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onCSC(s, v); });
       await ch.startNotifications(); s.hasCSC = true; any = true;
     } catch (e) {}
     try {
       const ch = await (await server.getPrimaryService(BAT)).getCharacteristic(BAT_LEVEL);
       const v = await ch.readValue(); s.battery = v.getUint8(0);
-      if (ch.properties.notify) { ch.oncharacteristicvaluechanged = e => { s.battery = e.target.value.getUint8(0); render(); }; await ch.startNotifications(); }
+      if (ch.properties.notify) { ch.addEventListener('characteristicvaluechanged', e => { const b = toDV(e.target && e.target.value || ch.value); if (b && b.byteLength) { s.battery = b.getUint8(0); render(); } }); await ch.startNotifications(); }
     } catch (e) {}
     if (!any) { s.state = 'idle'; s.want = false; saveWanted(); s.device.gatt.disconnect(); warn('이 기기에서 케이던스나 속도 신호를 찾지 못했어요. 다른 기기를 골라 주세요.'); }
-    else s.state = s.device.gatt.connected ? 'connected' : 'idle';
+    else { s.state = s.device.gatt.connected ? 'connected' : 'idle'; if (s.state === 'connected') warn(''); }
   } catch (e) {
     s.state = 'idle';
     if (s.want) { s.state = 'connecting'; s.timer = setTimeout(() => link(s), 3000); }
