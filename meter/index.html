@@ -316,12 +316,15 @@ function addDevice(device) {
   return s;
 }
 
+const uuid16 = n => '0000' + n + '-0000-1000-8000-00805f9b34fb';
+const CSC = uuid16('1816'), CSC_MEAS = uuid16('2a5b'), BAT = uuid16('180f'), BAT_LEVEL = uuid16('2a19');
 async function pick(all) {
   if (!bt) return;
   keepAwake();
+  // 블루파이(아이폰)는 0x1816 같은 숫자를 못 읽어서, 모든 브라우저가 아는 긴 문자열 주소로 보내요
   const opt = all
-    ? { acceptAllDevices: true, optionalServices: [0x1816, 0x180f] }
-    : { filters: [{ services: [0x1816] }], optionalServices: [0x180f] };
+    ? { acceptAllDevices: true, optionalServices: [CSC, BAT] }
+    : { filters: [{ services: [CSC] }], optionalServices: [BAT] };
   let device;
   try { device = await bt.requestDevice(opt); }
   catch (e) {
@@ -345,12 +348,12 @@ async function link(s) {
     const server = await s.device.gatt.connect();
     let any = false;
     try {
-      const ch = await (await server.getPrimaryService(0x1816)).getCharacteristic(0x2a5b);
+      const ch = await (await server.getPrimaryService(CSC)).getCharacteristic(CSC_MEAS);
       ch.oncharacteristicvaluechanged = e => onCSC(s, e.target.value);
       await ch.startNotifications(); s.hasCSC = true; any = true;
     } catch (e) {}
     try {
-      const ch = await (await server.getPrimaryService(0x180f)).getCharacteristic(0x2a19);
+      const ch = await (await server.getPrimaryService(BAT)).getCharacteristic(BAT_LEVEL);
       const v = await ch.readValue(); s.battery = v.getUint8(0);
       if (ch.properties.notify) { ch.oncharacteristicvaluechanged = e => { s.battery = e.target.value.getUint8(0); render(); }; await ch.startNotifications(); }
     } catch (e) {}
