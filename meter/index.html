@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 페달 · BMX 파워·케이던스</title>
-<meta name="claude:search" content="대세 페달: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 분홍 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 팀 코드가 있으면 지금 숫자를 0.5초마다 단체 화면(live/)으로 실시간으로 보내고, 라이더 그림 오른쪽 위에 단체 화면 표시가 떠요(센서·설정에서 끌 수 있어요). 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
+<meta name="claude:search" content="대세 페달: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 분홍 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 팀 코드가 있으면 지금 숫자를 0.5초마다 단체 화면(live/)으로 실시간으로 보내고, 라이더 그림 오른쪽 위 단체 화면 버튼을 누르면 단체 화면(live/)이 새 창으로 열리고, 보내는 중이면 초록 점이 붙어요(센서·설정에서 보내기를 끌 수 있어요). 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
 <meta name="theme-color" content="#000000">
 <script src="../live.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,11 +43,14 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 #stage{grid-area:stage;position:relative;background:#0a0a0a;border-radius:14px;overflow:hidden}
 #rider,#graph{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pace{position:absolute;top:6px;left:8px;padding:3px 12px;border-radius:999px;background:#333;color:#fff;font:400 16px/1.3 "Black Han Sans","Noto Sans KR",sans-serif}
-#src{position:absolute;top:32px;right:10px;font-size:13px;color:var(--dim)}
-#liveTag{position:absolute;top:6px;right:8px;display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#222;color:var(--dim);font-size:13px;font-weight:700;text-decoration:none}
-#liveTag[hidden]{display:none}
+#tr{position:absolute;top:6px;right:8px;display:flex;align-items:center;gap:8px;flex-direction:row-reverse}
+#src{font-size:13px;color:var(--dim);white-space:nowrap}
+@media (max-width:420px){#src{display:none}}
+#liveTag{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#222;color:var(--dim);font-size:13px;font-weight:700;text-decoration:none}
 #liveTag::before{content:"";width:9px;height:9px;border-radius:50%;background:#555}
 #liveTag.on{color:#fff}#liveTag.on::before{background:#00c46a}
+#liveTag.off::before{display:none}
+#liveTag:hover,#liveTag:focus-visible{background:#333}
 #hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;color:var(--ink);background:rgba(0,0,0,.78);border-radius:8px;padding:3px 10px}
 #hint:empty{display:none}
 #demoBox{position:absolute;left:8px;right:8px;bottom:6px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.78);border-radius:10px;padding:4px 6px 4px 10px}
@@ -145,8 +148,7 @@ header{padding-left:8px}
  <section id="stage" aria-label="페달 밟는 라이더">
   <canvas id="rider"></canvas>
   <div id="pace">멈춤</div>
-  <a id="liveTag" href="../live/" hidden title="단체 화면 열기">단체</a>
-  <div id="src"></div>
+  <div id="tr"><a id="liveTag" class="off" href="../live/" target="_blank" rel="noopener" title="여러 아이 숫자를 한 화면에 보는 단체 화면 열기 (새 창)">단체 화면</a><div id="src"></div></div>
   <div id="hint"></div>
   <div id="demoBox" hidden>
    <label for="demoRpm" id="demoLbl">체험 60</label>
@@ -659,11 +661,9 @@ function liveTick(dt) {
 }
 function liveTag() {
   const el = $('liveTag'), on = liveOn();
-  el.hidden = !on;
-  if (!on) return;
-  const ok = Date.now() - liveSentAt < 3000;
-  el.className = ok ? 'on' : '';
-  el.textContent = ok ? '단체 화면에 보내는 중' : '단체 화면 연결 중';
+  const ok = on && Date.now() - liveSentAt < 3000;
+  el.className = !on ? 'off' : ok ? 'on' : '';
+  el.textContent = !on ? '단체 화면' : ok ? '단체 화면에 보내는 중' : '단체 화면 연결 중';
 }
 window.addEventListener('pagehide', () => { if (liveOn()) LV.sender().send(DS.code(), livePack(true)); });
 
