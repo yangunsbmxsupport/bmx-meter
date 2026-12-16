@@ -177,7 +177,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  </section>
  <p class="foot" id="foot"></p>
 </main>
-<script src="../daese.js?v=28"></script>
+<script src="../daese.js?v=29"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -641,7 +641,8 @@ function demoData() {
 // 숨은 재미: 위쪽 리포트 그림을 3번 누르면 화면이 살짝 기울어요 (다시 3번 누르면 바로 서요)
 {
   const ic = document.querySelector('header .tic'); let taps = [], askew = false;
-  if (ic) { ic.style.cursor = 'pointer'; ic.addEventListener('click', () => {
+  if (ic) { ic.style.cursor = 'pointer'; ic.closest('header').addEventListener('click', e => {   // 그림 주변(헤더 왼쪽)을 눌러도 돼요. 제목 링크는 빼요
+    if (e.target.closest('a,button,input,select') || e.clientX > ic.getBoundingClientRect().right + 16) return;
     const now = Date.now(); taps = taps.filter(t => now - t < 1500); taps.push(now);
     if (taps.length < 3) return; taps = []; askew = !askew;
     document.body.style.transition = 'transform .5s'; document.body.style.transform = askew ? 'rotate(2.5deg)' : '';
