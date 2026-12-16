@@ -104,6 +104,16 @@ th:first-child,td:first-child,th.txt,td.txt{text-align:left}
 td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
 td.pb{color:var(--acc);font-weight:700}
+.dayShot{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#111;color:var(--ink);font-size:15px;font-weight:700;text-align:left}
+.dayShot[hidden]{display:none}
+.dayShot span{margin-left:auto;color:var(--acc);font-size:20px}
+.shot{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+.shot[hidden]{display:none}
+.shotBox{width:100%;max-width:460px;max-height:100%;display:flex;flex-direction:column;gap:10px}
+.shotBox img{width:100%;min-height:0;flex:1 1 auto;object-fit:contain;border-radius:12px;border:1px solid #333;background:#000}
+.shotBtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.shotBtns button{min-height:48px}
+.shotNote{margin:0;color:var(--dim);font-size:13px;text-align:center}
 .more{margin-top:10px;width:100%}
 .seg{display:flex;gap:6px;margin-bottom:10px}
 .seg[hidden]{display:none}
@@ -144,6 +154,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
 </header>
 <main>
  <div id="kids"></div>
+ <div data-ds-outbox hidden></div>
  <div id="msg" class="card" hidden></div>
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요. 기록장을 연결하면 팀 기록이 나와요.</div>
  <div id="board" hidden>
@@ -161,6 +172,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="card" style="margin-top:10px">
    <div class="chips" id="riders" aria-label="선수"></div>
    <a id="repLink" class="repLink" hidden></a>
+   <button class="dayShot" id="dayShot" hidden></button>
    <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
   </div>
   <div class="card" style="margin-top:10px">
@@ -186,7 +198,14 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="footRow"><p class="foot" id="foot"></p><button class="linkBtn" id="adminBtn">관리</button></div>
  </div>
 </main>
-<script src="../daese.js?v=25"></script>
+<div class="shot" id="shot" hidden role="dialog" aria-modal="true" aria-label="훈련 요약 이미지">
+ <div class="shotBox">
+  <img id="shotImg" alt="훈련 요약 이미지">
+  <p class="shotNote" id="shotNote">이니셜과 기록만 들어가요. 단톡방에 올리기 좋아요.</p>
+  <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
+ </div>
+</div>
+<script src="../daese.js?v=26"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -602,7 +621,7 @@ function drawAll_() {
   if (rep) { $('repLink').href = '../report/?r=' + encodeURIComponent(rep); $('repLink').innerHTML = `<b>${esc(rep)}</b> 월간·연간 리포트 보기 <span aria-hidden="true">›</span>`; }
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
-  drawChart(); drawRing(); drawStats(); drawDays(); drawTable();
+  drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); drawShotBtn();
 }
 
 // ---------- 대회별 결과 ----------
@@ -1054,6 +1073,141 @@ $('me').addEventListener('click', async () => { await D.pick({ title: '내 이�
 D.kidBar($('kids'), () => { meLabel(); if (V.apps.length) drawAll(); });
 let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && V.app !== RES && (drawChart(), drawRing()), 120); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.configured && D.code() && !V.demo) load(); });
+
+// ---------- 오늘 훈련 요약 이미지 (단톡방 공유용) ----------
+// 훈련 탭(대회 제외)에서 오늘 기록을 모아, 도구마다 선수별 그날 최고 기록을 한 장 그림으로 만들어요.
+// 오늘 기록이 없으면 가장 최근에 훈련한 날로 만들어요. 그림에는 이니셜과 숫자만 들어가요.
+function shotDay() {
+  const tr = V.apps.filter(a => !isRaceName(a.name) && a.recs.length);
+  if (!tr.length) return null;
+  const today = dayKey(new Date());
+  let last = '';
+  for (const a of tr) for (const o of a.recs) { const k = dayKey(o.at); if (k > last) last = k; }
+  const key = tr.some(a => a.recs.some(o => dayKey(o.at) === today)) ? today : last;
+  return key ? { key, today: key === today } : null;
+}
+function shotLabel(d) { const [, m, dd] = d.key.split('-'); return d.today ? '오늘' : `${+m}월 ${+dd}일`; }
+function drawShotBtn() {
+  const b = $('dayShot'), d = !isRace() && shotDay();
+  b.hidden = !d;
+  if (d) b.innerHTML = `${esc(shotLabel(d))} 훈련 요약 이미지 만들기 <span aria-hidden="true">›</span>`;
+}
+function shotData(d) {
+  const out = [];
+  const ORDER = ['미터', '힐타임', '게이트', '랩타임', '웨이트', '폼'];
+  const tr = V.apps.filter(a => !isRaceName(a.name)).sort((x, y) => (ORDER.indexOf(x.name) + 99) % 99 - (ORDER.indexOf(y.name) + 99) % 99);
+  for (const a of tr) {
+    const todays = a.recs.filter(o => dayKey(o.at) === d.key);
+    if (!todays.length) continue;
+    const m = META[a.name] || {};
+    const k = todays.some(o => typeof o.v[m.main] === 'number') ? m.main : a.nums.find(n => todays.some(o => typeof o.v[n] === 'number'));
+    if (!k) continue;
+    const low = lowBetter(a.name, k), bt = (x, y) => low ? x < y : x > y;
+    const before = a.recs.filter(o => dayKey(o.at) < d.key && typeof o.v[k] === 'number');
+    let team = null; for (const o of before) if (team == null || bt(o.v[k], team)) team = o.v[k];
+    const by = new Map();
+    for (const o of todays) {
+      const v = o.v[k], r = by.get(o.rider) || { rider: o.rider, n: 0, v: null };
+      r.n++; if (typeof v === 'number' && (r.v == null || bt(v, r.v))) r.v = v;
+      by.set(o.rider, r);
+    }
+    const rows = [...by.values()].filter(r => r.v != null).sort((x, y) => bt(x.v, y.v) ? -1 : bt(y.v, x.v) ? 1 : 0);
+    if (!rows.length) continue;
+    let topTeam = true;
+    for (const r of rows) {
+      let mine = null; for (const o of before) if (o.rider === r.rider && (mine == null || bt(o.v[k], mine))) mine = o.v[k];
+      r.team = topTeam && team != null && bt(r.v, team);
+      r.me = !r.team && mine != null && bt(r.v, mine);
+      topTeam = false;
+    }
+    out.push({ name: a.name, label: (m.label || ('대세 ' + a.name)), k, rows, n: todays.length });
+  }
+  return out;
+}
+async function makeShot() {
+  const d = shotDay(); if (!d) return;
+  const data = shotData(d);
+  if (!data.length) { D.toast('그날 숫자로 남은 기록이 없어요.'); return; }
+  try { await Promise.all(['400 40px "Black Han Sans"', '800 40px "Barlow Condensed"', '700 30px "Noto Sans KR"', '400 30px "Noto Sans KR"'].map(f => document.fonts.load(f))); } catch (e) {}
+  const Wd = 1080, PAD = 64, MAXR = 10, ROW = 78, HEAD = 96;
+  let H = 330;
+  for (const g of data) H += HEAD + Math.min(g.rows.length, MAXR) * ROW + (g.rows.length > MAXR ? 54 : 0) + 34;
+  H += 150;
+  const c = document.createElement('canvas'); c.width = Wd; c.height = H;
+  const g2 = c.getContext('2d');
+  const BH = '"Black Han Sans","Noto Sans KR",sans-serif', NUM = '"Barlow Condensed","Noto Sans KR",sans-serif', KR = '"Noto Sans KR",sans-serif';
+  g2.fillStyle = '#000'; g2.fillRect(0, 0, Wd, H);
+  const grd = g2.createLinearGradient(0, 0, Wd, 0); grd.addColorStop(0, '#ff3d9a'); grd.addColorStop(1, '#ff7ab8');
+  g2.fillStyle = grd; g2.fillRect(0, 0, Wd, 250);
+  const [y0, m0, dd0] = d.key.split('-').map(Number), dt = new Date(y0, m0 - 1, dd0);
+  const wk = '일월화수목금토'[dt.getDay()];
+  g2.fillStyle = '#000'; g2.textBaseline = 'alphabetic';
+  g2.font = `700 30px ${KR}`; g2.fillText('대전BMX유소년팀', PAD, 78);
+  g2.font = `400 76px ${BH}`; g2.fillText(`${d.today ? '오늘의' : `${m0}월 ${dd0}일`} 훈련`, PAD, 166);
+  g2.font = `700 30px ${KR}`; g2.fillText(`${y0}. ${m0}. ${dd0}. (${wk})`, PAD, 218);
+  const riders = new Set(); let total = 0; for (const g of data) { total += g.n; g.rows.forEach(r => riders.add(r.rider)); }
+  g2.textAlign = 'right';
+  g2.font = `800 96px ${NUM}`; g2.fillText(String(riders.size), Wd - PAD - 150, 166);
+  g2.font = `800 96px ${NUM}`; g2.fillText(String(total), Wd - PAD, 166);
+  g2.font = `700 26px ${KR}`; g2.fillText('명', Wd - PAD - 150, 210); g2.fillText('번 기록', Wd - PAD, 210);
+  g2.textAlign = 'left';
+  let y = 300;
+  for (const g of data) {
+    g2.fillStyle = '#ff3d9a'; g2.fillRect(PAD, y + 10, 8, 50);
+    g2.fillStyle = '#f4f4f4'; g2.font = `400 46px ${BH}`; g2.fillText(g.label, PAD + 26, y + 54);
+    const lw = g2.measureText(g.label).width;
+    g2.fillStyle = '#a6a6a6'; g2.font = `400 26px ${KR}`; g2.fillText(`${bare(g.k)}${lowBetter(g.name, g.k) ? ' · 낮을수록 좋아요' : ''}`, PAD + 46 + lw, y + 52);
+    y += HEAD;
+    g.rows.slice(0, MAXR).forEach((r, i) => {
+      const hi = r.team || r.me;
+      g2.fillStyle = r.team ? '#2a2108' : i % 2 ? '#0d0d0d' : '#161616';
+      rr(g2, PAD, y, Wd - PAD * 2, ROW - 10, 16); g2.fill();
+      if (r.team) { g2.strokeStyle = '#ffd23f'; g2.lineWidth = 3; rr(g2, PAD, y, Wd - PAD * 2, ROW - 10, 16); g2.stroke(); }
+      const cy = y + (ROW - 10) / 2 + 13;
+      g2.fillStyle = i === 0 ? '#ff3d9a' : '#a6a6a6'; g2.font = `800 38px ${NUM}`; g2.fillText(String(i + 1), PAD + 26, cy);
+      g2.fillStyle = '#f4f4f4'; g2.font = `800 44px ${NUM}`; g2.fillText(r.rider, PAD + 88, cy + 2);
+      const nx = PAD + 88 + g2.measureText(r.rider).width + 18;
+      g2.fillStyle = '#7a7a7a'; g2.font = `400 24px ${KR}`; g2.fillText(`${r.n}번`, nx, cy);
+      if (hi) {
+        const t = r.team ? '팀 신기록' : '개인 최고';
+        g2.font = `700 24px ${KR}`; const tw = g2.measureText(t).width + 28, bx = nx + g2.measureText(`${r.n}번`).width + 50;
+        g2.fillStyle = r.team ? '#ffd23f' : '#ff3d9a'; rr(g2, bx - 14, cy - 30, tw, 40, 20); g2.fill();
+        g2.fillStyle = '#000'; g2.fillText(t, bx, cy - 1);
+      }
+      g2.textAlign = 'right';
+      const u = unit(g.k); g2.font = `400 26px ${KR}`; const uw = u ? g2.measureText(u).width + 8 : 0;
+      g2.fillStyle = '#a6a6a6'; if (u) g2.fillText(u, Wd - PAD - 24, cy);
+      g2.fillStyle = r.team ? '#ffd23f' : hi ? '#ff3d9a' : '#f4f4f4'; g2.font = `800 50px ${NUM}`; g2.fillText(fmt(g.k, r.v), Wd - PAD - 24 - uw, cy + 3);
+      g2.textAlign = 'left';
+      y += ROW;
+    });
+    if (g.rows.length > MAXR) { g2.fillStyle = '#a6a6a6'; g2.font = `400 26px ${KR}`; g2.fillText(`외 ${g.rows.length - MAXR}명`, PAD + 26, y + 34); y += 54; }
+    y += 34;
+  }
+  g2.fillStyle = '#2a2a2a'; g2.fillRect(PAD, y, Wd - PAD * 2, 2);
+  g2.fillStyle = '#a6a6a6'; g2.font = `400 24px ${KR}`;
+  g2.fillText('선수마다 그날 가장 좋은 기록이에요. 신기록은 그날 전까지의 기록과 비교했어요.', PAD, y + 50);
+  g2.fillStyle = '#ff3d9a'; g2.font = `400 34px ${BH}`; g2.fillText('대세 연구소', PAD, y + 104);
+  g2.fillStyle = '#7a7a7a'; g2.font = `400 24px ${KR}`; g2.textAlign = 'right'; g2.fillText('대세 보드', Wd - PAD, y + 102); g2.textAlign = 'left';
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  if (!blob) { D.toast('그림을 만들지 못했어요.'); return; }
+  const name = `대세-훈련-${d.key}.png`;
+  if (shotUrl) URL.revokeObjectURL(shotUrl);
+  shotUrl = URL.createObjectURL(blob); shotFile = new File([blob], name, { type: 'image/png' });
+  $('shotImg').src = shotUrl;
+  $('shotShare').hidden = !(navigator.canShare && navigator.canShare({ files: [shotFile] }));
+  $('shot').hidden = false;
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+let shotUrl = '', shotFile = null;
+$('dayShot').addEventListener('click', makeShot);
+$('shotClose').addEventListener('click', () => { $('shot').hidden = true; });
+$('shot').addEventListener('click', e => { if (e.target === $('shot')) $('shot').hidden = true; });
+$('shotSave').addEventListener('click', () => { const a = document.createElement('a'); a.href = shotUrl; a.download = shotFile.name; document.body.appendChild(a); a.click(); a.remove(); });
+$('shotShare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [shotFile], title: '대세 훈련 요약' }); }
+  catch (e) { if (e && e.name !== 'AbortError') D.toast('공유하지 못했어요. 사진 저장을 눌러 주세요.'); }
+});
 
 // ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
 function demoData() {

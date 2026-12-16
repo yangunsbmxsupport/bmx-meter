@@ -217,7 +217,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </div>
 
-<script src="../daese.js?v=25"></script>
+<script src="../daese.js?v=26"></script>
 <script>
 'use strict';
 const APP = '랩타임';
@@ -756,12 +756,22 @@ async function saveSess(s) {
     DS.setRider(s.rider);
     const p = DS.save(APP, values(s), s.id);
     DS.setRider(keep);
-    try { await p; s.sv = 'ok'; s.msg = ''; }
+    try {
+      const res = await p; s.sv = res && res.queued ? 'wait' : 'ok'; s.msg = '';
+      const b = Math.round(stats(s).best * 100) / 100;
+      if (b > 0) DS.best(APP, '가장 빠른 랩(초)', s.rider, s.id, b, { label: `${s.rider} 한 바퀴 ${b.toFixed(2)}초` });
+    }
     catch (e) { s.sv = 'err'; s.msg = e.message; }
   } while (s.q.again);
   s.q = null;
   saveRuns(); drawRuns();
 }
+// 신호가 없어 폰에 보관했던 기록이 나중에 보드로 가면 '저장됨'으로 바꿔요
+window.addEventListener('daese-sent', e => {
+  let ch = false;
+  for (const it of e.detail.items) for (const r of runs) if (it.app === APP && r.id === it.id && r.sv === 'wait') { r.sv = 'ok'; ch = true; }
+  if (ch) { saveRuns(); drawRuns(); }
+});
 
 // ---------- 그리기 ----------
 function drawAll() { drawLaps(); drawRuns(); }
@@ -800,7 +810,7 @@ function drawRuns() {
     const st = stats(s);
     const who = s.rider === '-' ? '연습' : (s.rider || '누구?');
     const sv = s.rider === '-' ? '저장 안 함' : !s.rider ? '라이더를 고르면 저장해요' : !st.n ? '바퀴가 생기면 저장해요'
-      : s.sv === 'ok' ? '저장됨' : s.sv === 'saving' ? '저장하는 중…' : s.sv === 'err' ? `${s.msg || '저장 못 함'} · 다시` : '';
+      : s.sv === 'ok' ? '저장됨' : s.sv === 'wait' ? '폰에 보관 · 신호 오면 보내요' : s.sv === 'saving' ? '저장하는 중…' : s.sv === 'err' ? `${s.msg || '저장 못 함'} · 다시` : '';
     return `<li data-i="${i}"${s.id === selId ? ' class="sel"' : ''}>`
       + `<button class="who${s.rider && s.rider !== '-' ? '' : ' none'}" data-act="who">${esc(who)}</button>`
       + `<span class="t">${st.n ? fmt(st.best) : '–'}</span>`

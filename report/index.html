@@ -177,7 +177,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  </section>
  <p class="foot" id="foot"></p>
 </main>
-<script src="../daese.js?v=25"></script>
+<script src="../daese.js?v=26"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -214,7 +214,20 @@ const HIST = new Map(); // 이니셜 → [{ name, recs }] (보드가 받은 최�
 // ---------- 기간 ----------
 const range = (p, y, m) => p === 'y' ? [new Date(y, 0, 1), new Date(y + 1, 0, 1)] : [new Date(y, m, 1), new Date(y, m + 1, 1)];
 const cur = () => range(V.p, V.y, V.m);
-const prevOf = () => V.p === 'y' ? range('y', V.y - 1) : range('m', V.m ? V.y : V.y - 1, V.m ? V.m - 1 : 11);
+const prevFull = () => V.p === 'y' ? range('y', V.y - 1) : range('m', V.m ? V.y : V.y - 1, V.m ? V.m - 1 : 11);
+// 지금 진행 중인 달·해는 아직 다 안 끝났어요. 지난달(작년) 전체와 비교하면 덜 한 것처럼 보여서, 같은 날짜까지만 잘라 비교해요
+const prevCut = () => isNow() && (V.p === 'y' || now.getDate() < new Date(V.y, V.m + 1, 0).getDate());
+const prevOf = () => {
+  const q = prevFull();
+  if (!prevCut()) return q;
+  const end = V.p === 'y' ? new Date(V.y - 1, now.getMonth(), now.getDate() + 1) : new Date(q[0].getFullYear(), q[0].getMonth(), now.getDate() + 1);
+  return [q[0], end < q[1] ? end : q[1]];
+};
+const prevText = Q => {
+  if (V.p === 'y') return prevCut() ? `작년 같은 날짜까지 (${V.y - 1}년 1월 1일~${now.getMonth() + 1}월 ${now.getDate()}일)` : `작년 (${V.y - 1}년)`;
+  const m = Q[0].getMonth() + 1, last = new Date(Q[1] - 864e5).getDate();
+  return prevCut() ? `지난달 같은 날짜까지 (${Q[0].getFullYear()}년 ${m}월 1~${last}일)` : `지난달 (${perName('m', Q[0].getFullYear(), Q[0].getMonth())})`;
+};
 const perName = (p, y, m) => p === 'y' ? `${y}년` : `${y}년 ${m + 1}월`;
 const prevWord = () => V.p === 'y' ? '작년' : '지난달';
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -359,7 +372,7 @@ function draw() {
   $('rep').hidden = false;
   $('who').textContent = V.rider;
   $('when').textContent = perName(V.p, V.y, V.m) + (V.p === 'y' ? ' 연간 리포트' : ' 월간 리포트');
-  $('vs').textContent = `변화량은 ${prevWord()} (${V.p === 'y' ? V.y - 1 + '년' : perName('m', Q[0].getFullYear(), Q[0].getMonth())})과 비교해요`;
+  $('vs').textContent = `변화량은 ${prevText(Q)}과 비교해요`;
 
   const allP = R.flatMap(x => inR(x.recs, P)), allQ = R.flatMap(x => inR(x.recs, Q));
   const dP = daysOf(allP), dQ = daysOf(allQ);
@@ -400,7 +413,7 @@ function drawTeam() {
   message('');
   $('who').textContent = '팀 전체';
   $('when').textContent = perName(V.p, V.y, V.m) + (V.p === 'y' ? ' 연간 리포트' : ' 월간 리포트');
-  $('vs').textContent = `${prevWord()} (${V.p === 'y' ? V.y - 1 + '년' : perName('m', Q[0].getFullYear(), Q[0].getMonth())})과 비교해요`;
+  $('vs').textContent = `${prevText(Q)}과 비교해요`;
 
   const riders = [...new Set(all.flatMap(x => x.recs.map(o => o.rider)))];
   const rows = riders.map(r => {
