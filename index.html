@@ -104,7 +104,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <p>Unauthorized copying, reproduction or distribution of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=28"></script>
+<script src="daese.js?v=29"></script>
 <script>
 // 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
@@ -153,7 +153,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
     const L = (role, name, big) => `<p style="margin:0 0 38px">${role ? `<span style="display:block;color:#ff3d9a;font-size:13px;letter-spacing:3px;margin-bottom:4px">${role}</span>` : ''}<b style="font:400 ${big || 26}px 'Black Han Sans',sans-serif;${big ? 'color:#ffd23f;text-shadow:0 0 24px rgba(255,210,63,.7)' : ''}">${name}</b></p>`;
     const lines = [
       L('', '대세 연구소', 48), L('', '대전BMX유소년팀 훈련 연구소'),
-      L('총괄 기획 · 훈련 대장', '양꼬치님 🍢'), L('코칭', '우리 팀 코치님'), L('만든 이', '양꼬치님 & AI 도우미 🤖'),
+      L('총괄 기획 · 훈련 대장', '양꼬치님 🍢'), L('코칭', '김코치님'), L('만든 이', '양꼬치님 & AI 도우미 🤖'),
       L('주연', '대전BMX유소년팀 선수 모두 🚲'), L('응원단', '엄마 아빠들 📣'),
       L('특별 출연', '평로라 · 언덕 · 출발 게이트'), L('우정 출연', '포도송이 🍇 · 배지 🏅 · 폭죽 🎆'),
       L('제작 협찬', '땀 한 바가지 💦'), L('촬영 장소', '대전 · 세종 BMX 트랙'),
@@ -287,6 +287,60 @@ if (Daese.fest && Daese.fest() === 'fools' && Daese.once('fools-home')) {
   b.addEventListener('click', async () => { await Daese.pick({ title: '이 기기로 누가 타나요?' }); show(); });
   Daese.kidBar(document.getElementById('kids'), show);
   show();
+}
+// 숨은 재미: 이 폰 아이의 생일이면 첫 화면에 촛불 케이크가 나와요. 촛불을 하나씩 눌러 끄면 폭죽! (하루 한 번, 주소에 ?cake 를 붙이면 미리 보기)
+{
+  const preview = /[?&]cake\b/.test(location.search);
+  function cake(r) {
+    if (document.getElementById('dsCake')) return;
+    const box = document.createElement('div');
+    box.id = 'dsCake'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '생일 케이크');
+    box.innerHTML = `<style>
+#dsCake{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#dsCake h2{margin:0;font:400 30px "Black Han Sans","Noto Sans KR",sans-serif;color:#ff4fa3}
+#dsCake p{margin:0;color:#ddd;font-size:15px}
+#dsCake .ck{position:relative;width:240px;height:230px}
+#dsCake .cd{position:absolute;bottom:150px;width:14px;height:46px;border-radius:4px;background:repeating-linear-gradient(45deg,#fff 0 6px,#ff4fa3 6px 12px);cursor:pointer}
+#dsCake .cd::before{content:"";position:absolute;inset:-26px -16px -6px}
+#dsCake .fl{position:absolute;left:50%;top:-26px;width:16px;height:24px;margin-left:-8px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff6a0,#ffb300 55%,#ff5a00);box-shadow:0 0 18px 6px rgba(255,180,0,.55);animation:dsFl .35s ease-in-out infinite alternate;transform-origin:50% 100%}
+#dsCake .cd.off .fl{animation:dsOut .4s forwards}
+#dsCake .sm{position:absolute;left:50%;top:-30px;font-size:18px;opacity:0;pointer-events:none}
+#dsCake .cd.off .sm{animation:dsSm 1.2s ease-out}
+#dsCake .t1,#dsCake .t2{position:absolute;left:50%;transform:translateX(-50%);border-radius:14px}
+#dsCake .t2{bottom:88px;width:170px;height:64px;background:#ffd6ea;box-shadow:inset 0 -10px 0 #ffb3d6}
+#dsCake .t1{bottom:16px;width:230px;height:76px;background:#8e3cff;box-shadow:inset 0 -12px 0 #6c22d6}
+#dsCake .t2::after,#dsCake .t1::after{content:"";position:absolute;left:8px;right:8px;top:8px;height:10px;background:radial-gradient(circle,#fff 3px,transparent 4px) 0 0/22px 10px}
+#dsCake .pl{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:250px;height:14px;border-radius:50%;background:#444}
+#dsCake .x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid #555;background:#222;color:#fff;font-size:20px}
+@keyframes dsFl{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.12,.92) rotate(4deg)}}
+@keyframes dsOut{to{transform:scale(0);opacity:0}}
+@keyframes dsSm{0%{opacity:.9;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-40px)}}
+</style>
+<button class="x" type="button" aria-label="닫기">✕</button>
+<h2>🎂 ${r.replace(/[<>&]/g, '')} 생일 축하해요!</h2>
+<p>소원을 빌고 촛불을 하나씩 눌러서 꺼 보세요</p>
+<div class="ck">${[44, 82, 120, 158, 196].map((x, i) => `<span class="cd" style="left:${x - 7}px;bottom:${150 + (i % 2) * 6}px" role="button" aria-label="촛불 ${i + 1}"><i class="fl"></i><i class="sm">💨</i></span>`).join('')}<div class="t2"></div><div class="t1"></div><div class="pl"></div></div>`;
+    document.body.appendChild(box);
+    const close = () => box.remove();
+    box.querySelector('.x').onclick = close;
+    box.querySelectorAll('.cd').forEach(c => c.addEventListener('click', () => {
+      if (c.classList.contains('off')) return;
+      c.classList.add('off');
+      try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+      if (box.querySelectorAll('.cd:not(.off)').length) return;
+      box.querySelector('p').textContent = '소원이 꼭 이루어질 거예요! 오늘도 멋진 하루 보내요 🎉';
+      setTimeout(() => Daese.celebrate('team', `${r} 생일 축하해요`, '🎂 생일 축하해요!'), 350);
+      setTimeout(close, 4200);
+    }));
+  }
+  async function check() {
+    const me = Daese.rider();
+    if (preview) { cake(me || '대세'); return; }
+    if (Daese.bdayFetch) await Daese.bdayFetch();
+    const r = [...new Set([me].concat(Daese.kids ? Daese.kids() : []))].filter(Boolean).find(x => Daese.isBday && Daese.isBday(x));
+    if (r && Daese.once('bday-' + r)) cake(r);
+  }
+  setTimeout(check, 1200);
 }
 </script>
 </body>

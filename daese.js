@@ -93,9 +93,10 @@
       }
     } finally { flushing = false; }
     if (done.length) setOut(outbox().filter(x => !done.some(d => sameItem(d, x))));
-    if (sent.length) {
-      try { window.dispatchEvent(new CustomEvent('daese-sent', { detail: { items: sent.map(x => ({ app: x.app, id: x.id, rider: x.rider })) } })); } catch (e) {}
-      toast(`이 폰에 보관해 둔 기록 ${sent.length}개를 보드에 보냈어요 ✓`, 'ok');
+    const shown = sent.filter(x => x.app !== EGG_APP && x.app !== BDAY_APP);   // 숨은 비밀은 조용히 보내요
+    if (shown.length) {
+      try { window.dispatchEvent(new CustomEvent('daese-sent', { detail: { items: shown.map(x => ({ app: x.app, id: x.id, rider: x.rider })) } })); } catch (e) {}
+      toast(`이 폰에 보관해 둔 기록 ${shown.length}개를 보드에 보냈어요 ✓`, 'ok');
     }
     return sent.length;
   }
@@ -104,7 +105,7 @@
     const els = document.querySelectorAll('[data-ds-outbox]');
     if (!els.length) return;
     style();
-    const n = outbox().length;
+    const n = outbox().filter(x => x.app !== EGG_APP).length;
     els.forEach(el => {
       el.hidden = !n;
       el.className = 'ds-out';
@@ -334,17 +335,128 @@
     if (o[key] === day) return false;
     o[key] = day; set(k, JSON.stringify(o)); return true;
   }
-  // ---------- 숨은 비밀(이스터에그) 모으기: 이 폰에서 찾은 것만 세요 ----------
+  // ---------- 숨은 비밀(이스터에그) 모으기: 아이 이니셜마다 따로 모아요 ----------
+  // 찾은 비밀은 기록장 '숨은비밀' 탭에 이니셜별로 저장해서, 폰이나 브라우저를 바꿔도 이어져요.
+  // 이니셜을 고르기 전에 찾은 것은 이 폰에 두었다가, 이니셜을 고르면 그 아이 것으로 옮겨요.
   const EGGS = { wheelie: '윌리 자전거', backwheelie: '거꾸로 윌리', secret: '비밀 팀 기록판', grape: '포도 냠냠', credits: '만든 사람들',
     owl: '밤 올빼미', rooster: '새벽 꼬끼오', clock: '행운의 시계', lucky: '행운의 숫자', fest: '기념일 인사', fools: '만우절 장난',
     roll: '바렐 롤', swarm: '자전거 떼', game: 'BMX 점프 게임', game30: '점프 30점', game100: '점프 100점', word: '비밀 이니셜',
     dance: '순위 춤', tilt: '기울어진 리포트', flex: '근육 자랑' };
-  const eggs = () => { try { return (JSON.parse(get('daese_eggs') || '[]') || []).filter(k => EGGS[k]); } catch (e) { return []; } };
+  const EGG_APP = '숨은비밀', K_EGG = 'daese_eggs_by', K_EGG_SENT = 'daese_eggs_sent', K_EGG_WAIT = 'daese_eggs_wait';
+  set('daese_eggs', '');   // 이니셜별 저장 전(폰에만 모으던 때) 것은 테스트였어서 새로 시작해요
+  const eggList = a => (Array.isArray(a) ? a : []).filter((k, i, s) => EGGS[k] && s.indexOf(k) === i);
+  const readMap = k => { try { const o = JSON.parse(get(k) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  const eggWait = () => { try { return eggList(JSON.parse(get(K_EGG_WAIT) || '[]')); } catch (e) { return []; } };
+  /** 그 아이가 찾은 비밀 (기록장에서 받은 것 + 이 폰에서 찾은 것) */
+  const eggsOf = r => r ? eggList(readMap(K_EGG)[r]) : eggWait();
+  const eggs = () => eggsOf(get(K_RIDER));
+  function eggPut(k, r, keys) { const m = readMap(k); if (keys.length) m[r] = keys; else delete m[r]; set(k, JSON.stringify(m)); }
+  // 기록ID가 이니셜+비밀이라서 여러 번 보내도 한 줄만 생겨요
+  const eggId = (r, k) => 'egg-' + (/^[A-Z]+$/.test(r) ? r : [...r].map(c => c.codePointAt(0).toString(36)).join('')) + '-' + k;
+  const eggBusy = new Set();
+  function eggSend(r, keys) {
+    if (!API || !get(K_CODE) || !r) return;
+    keys.filter(k => !eggBusy.has(r + k)).forEach((k, i) => {
+      eggBusy.add(r + k);
+      setTimeout(() => {
+        if (get(K_RIDER) !== r) { eggBusy.delete(r + k); return; }   // 그사이 다른 아이로 바꿨으면 나중에 그 아이 차례에 보내요
+        save(EGG_APP, { 비밀: EGGS[k], 키: k }, eggId(r, k))
+          .then(() => eggPut(K_EGG_SENT, r, eggList(readMap(K_EGG_SENT)[r]).concat(k)))   // 신호 없으면 보관함에서 저절로 가요
+          .catch(() => {}).then(() => eggBusy.delete(r + k));
+      }, 400 * i);
+    });
+  }
+  // 이니셜을 고르기 전에 찾은 비밀을 지금 아이 것으로 옮기고, 기록장에 아직 안 보낸 것을 보내요
+  function eggSync() {
+    const r = get(K_RIDER);
+    if (!r) return;
+    const wait = eggWait();
+    if (wait.length) { eggPut(K_EGG, r, eggsOf(r).concat(wait.filter(k => !eggsOf(r).includes(k)))); set(K_EGG_WAIT, ''); }
+    const sent = eggList(readMap(K_EGG_SENT)[r]), todo = eggsOf(r).filter(k => !sent.includes(k));
+    if (todo.length) eggSend(r, todo);
+  }
+  // 기록장에 있는 것이 기준이에요 (관리자가 지운 비밀은 다른 폰에서도 사라져요). 아직 못 보낸 것만 이 폰 것을 더해요
+  function eggFrom(r, server) {
+    const sentBefore = eggList(readMap(K_EGG_SENT)[r]), unsent = eggsOf(r).filter(k => !sentBefore.includes(k) && !server.includes(k));
+    eggPut(K_EGG_SENT, r, server);
+    eggPut(K_EGG, r, server.concat(unsent));
+  }
+  // 다른 폰에서 찾은 비밀 받아 오기 (보드·리포트는 기록을 받을 때 같이 받아요)
+  function eggFetch() {
+    const r = get(K_RIDER);
+    if (!API || !get(K_CODE) || !r || !navigator.onLine) return;
+    try { if (sessionStorage.getItem('daese_egg_got') === r) return; sessionStorage.setItem('daese_egg_got', r); } catch (e) {}
+    call({ action: 'history', rider: r, since: '', apps: EGG_APP }).then(j => eggRows(j.apps, r)).catch(() => {});
+  }
+  // history 줄: [분, 기록ID, …] (한 아이), list 줄: [날짜, 이니셜, 기록ID, …] (모든 아이)
+  function eggRows(apps, onlyRider) {
+    const t = (apps || []).find(a => a && a.name === EGG_APP), by = {};
+    if (onlyRider) by[onlyRider] = [];
+    if (t && Array.isArray(t.rows)) t.rows.forEach(x => {
+      const r = onlyRider || String(x[1] || ''), k = String((onlyRider ? x[1] : x[2]) || '').split('-').pop();
+      if (r && EGGS[k]) (by[r] = by[r] || []).push(k);
+    });
+    if (!onlyRider) { const s = readMap(K_EGG_SENT); Object.keys(s).forEach(r => { by[r] = by[r] || []; }); }   // 다 지워진 아이도 맞춰요
+    Object.keys(by).forEach(r => eggFrom(r, eggList(by[r])));
+  }
+  /** 관리자: 그 아이가 찾은 숨은 비밀을 모두 지워요 (기록장과 이 폰) */
+  async function eggClear(r) {
+    const have = eggList(readMap(K_EGG)[r]), sent = eggList(readMap(K_EGG_SENT)[r]);
+    for (const k of new Set(have.concat(sent))) await call({ action: 'delete', app: EGG_APP, id: eggId(r, k), admin: get(K_ADMIN) }, true);
+    eggPut(K_EGG, r, []); eggPut(K_EGG_SENT, r, []);
+    if (get(K_RIDER) === r) set(K_EGG_WAIT, '');
+    setOut(outbox().filter(x => !(x.app === EGG_APP && x.rider === r)));
+  }
+  // ---------- 생일: 관리자가 보드에서 넣은 월·일 (기록장 '생일' 탭, 이니셜별. 태어난 해는 안 받아요) ----------
+  // 공개 사이트 코드에는 생일을 넣지 않아요. 팀 코드가 있어야 받을 수 있어요
+  const BDAY_APP = '생일', K_BDAY = 'daese_bdays';
+  const bdayMap = () => readMap(K_BDAY);
+  const bdayKeep = (r, v) => { const m = bdayMap(); if (v) m[r] = v; else delete m[r]; set(K_BDAY, JSON.stringify(m)); };
+  /** 그 아이 생일 (월*100+일, 예: 1214). 모르면 0 */
+  const bdayOf = r => +bdayMap()[r] || 0;
+  /** 그 날짜가 그 아이 생일인지 (2월 29일생은 평년엔 2월 28일) */
+  function isBday(r, d) {
+    const b = bdayOf(r); if (!b) return false;
+    d = d || new Date();
+    const m = d.getMonth() + 1, day = d.getDate(), y = d.getFullYear(), leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return b === m * 100 + day || (b === 229 && !leap && m === 2 && day === 28);
+  }
+  // list 줄: [날짜, 이니셜, 기록ID, 생일…] (모든 아이, 마지막 줄이 맞아요). 기록장에 없는 아이는 지워요
+  function bdayRows(apps) {
+    const t = (apps || []).find(a => a && a.name === BDAY_APP); if (!t) { set(K_BDAY, ''); return; }
+    const col = (t.headers || []).indexOf('생일'), m = {};
+    if (col >= 0) (t.rows || []).forEach(x => { const r = String(x[1] || ''), v = +x[col]; if (r) m[r] = v >= 101 && v <= 1231 ? v : 0; });
+    Object.keys(m).forEach(r => { if (!m[r]) delete m[r]; });
+    set(K_BDAY, Object.keys(m).length ? JSON.stringify(m) : '');
+  }
+  // 첫 화면: 이 폰 아이들 생일을 하루 한 번 기록장에서 받아요 (가벼운 요청, 아이마다 '생일' 탭만)
+  async function bdayFetch() {
+    if (!API || !get(K_CODE) || !navigator.onLine) return;
+    const rs = [...new Set(kids().concat(get(K_RIDER) || []))].filter(Boolean);
+    const day = new Date().toDateString();
+    for (const r of rs) {
+      try { if (sessionStorage.getItem('daese_bday_' + r) === day) continue; sessionStorage.setItem('daese_bday_' + r, day); } catch (e) {}
+      try {
+        const j = await call({ action: 'history', rider: r, since: '', apps: BDAY_APP });
+        const t = (j.apps || []).find(a => a.name === BDAY_APP), col = t ? t.headers.indexOf('생일') : -1;
+        const last = t && col >= 0 && t.rows.length ? +t.rows.sort((a, b) => a[0] - b[0])[t.rows.length - 1][col + 2] : 0;
+        bdayKeep(r, last >= 101 && last <= 1231 ? last : 0);
+      } catch (e) {}
+    }
+  }
+  /** 관리자: 그 아이 생일 넣기 (월·일). 0이면 지우기. 아이마다 한 줄이라 다시 넣으면 고쳐 써요 */
+  async function setBday(r, mmdd) {
+    const id = 'bday-' + (/^[A-Z]+$/.test(r) ? r : [...r].map(c => c.codePointAt(0).toString(36)).join(''));
+    await call({ action: 'save', app: BDAY_APP, rider: r, id, at: new Date().toISOString(), values: { 생일: mmdd || '' } }, true);
+    bdayKeep(r, mmdd);
+  }
   function egg(id) {
     if (!EGGS[id]) return false;
-    const have = eggs(); if (have.includes(id)) return false;
-    have.push(id); set('daese_eggs', JSON.stringify(have));
-    const n = have.length, all = Object.keys(EGGS).length;
+    const r = get(K_RIDER), have = eggsOf(r);
+    if (have.includes(id)) return false;
+    if (r) { eggPut(K_EGG, r, have.concat(id)); eggSend(r, [id]); }
+    else set(K_EGG_WAIT, JSON.stringify(have.concat(id)));
+    const n = have.length + 1, all = Object.keys(EGGS).length;
     // 남은 개수는 안 알려 줘요 (찾는 재미). 다 찾으면 그때만 크게 축하해요
     if (n === all) celebrate('team', '숨은 비밀을 모두 찾았어요', '🕵️ 비밀 탐정!');
     else toast(`🥚 숨은 비밀 발견! ${EGGS[id]} · 지금까지 ${n}개`, 'ok');
@@ -364,8 +476,12 @@
     else if (['11:11', '12:34', '22:22', '10:10', '12:12', '21:21', '01:23', '23:45', '00:00', '13:13', '14:14', '15:15', '16:16', '17:17', '18:18', '19:19', '20:20'].includes(hm) && once('clock-' + hm))
       setTimeout(() => { toast(`⏰ 지금 ${hm}! 시계도 행운의 숫자예요. 소원 하나 빌어요`, 'ok'); setTimeout(() => egg('clock'), 3500); }, 1400);
   }
+  // 빠르게 여러 번 누르는 곳이 많아서, 두 번 톡톡 눌러 확대하는 것만 꺼요 (두 손가락 확대는 그대로)
+  try { const st = document.createElement('style'); st.textContent = '*{touch-action:manipulation}'; (document.head || document.documentElement).appendChild(st); } catch (e) {}
   const ready = f => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : setTimeout(f, 0);
   ready(owl); ready(clockEggs);
+  ready(() => setTimeout(() => { eggSync(); if (!measuring()) eggFetch(); }, 2500));
+  window.addEventListener('daese-rider', () => setTimeout(() => { eggSync(); eggFetch(); }, 800));
   function festival() {
     if (!festId) return;
     const F = FESTS[festId], forced = /[?&](fest=|snow\b)/.test(location.search);
@@ -573,14 +689,15 @@
     newId,
     fileId,
     riders: () => call({ action: 'riders' }).then(j => j.riders),
-    list: () => call({ action: 'list' }).then(j => j.apps),
+    /** 기록 탭들 ('숨은비밀' 탭은 빼고, 아이들 찾은 비밀로 따로 챙겨요) */
+    list: () => call({ action: 'list' }).then(j => { eggRows(j.apps); bdayRows(j.apps); return (j.apps || []).filter(a => a.name !== EGG_APP && a.name !== BDAY_APP); }),
     /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
     history: (rider, since, apps) => call({ action: 'history', rider, since: since || '', apps: (apps || []).join(',') }).then(j => j.apps),
     addRider: r => call({ action: 'addRider', rider: r }, true).then(j => j.riders),
     /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. 신호가 없으면 이 폰에 보관하고 { queued: true }를 돌려줘요 */
     save,
     /** 보관해 둔 기록 수, 지금 보내기 */
-    pending: () => outbox().length,
+    pending: () => outbox().filter(x => x.app !== EGG_APP).length,
     flush,
     /** 개인·팀 신기록인지 보고 축하해요. 돌려주는 값: 'team' | 'me' | '' */
     best,
@@ -592,9 +709,16 @@
     /** 그 날짜가 무슨 날인지 (주소의 ?fest= 는 안 봐요). 보드 기념일 배지용 */
     festOn: d => festOf(d, true),
     once,
-    /** 숨은 비밀 찾음 (처음이면 알려 주고 true). eggs: 이 폰에서 찾은 비밀들, EGGS: 모든 비밀 이름 */
+    /** 숨은 비밀 찾음 (처음이면 알려 주고 true). eggs: 지금 아이가 찾은 비밀들, eggsOf(이니셜), EGGS: 모든 비밀 이름 */
     egg,
     eggs,
+    eggsOf,
+    eggClear,
+    /** 생일: bdayOf(이니셜) → 1214 같은 수, isBday(이니셜, 날짜), bdayFetch(), setBday(이니셜, 1214) (관리자) */
+    bdayOf,
+    isBday,
+    bdayFetch,
+    setBday,
     EGGS,
     /** 페이지를 닫거나 다른 앱으로 넘어갈 때 조용히 보내기 */
     beacon(app, values, id) {

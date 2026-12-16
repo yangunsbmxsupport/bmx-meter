@@ -115,6 +115,7 @@ th:first-child,td:first-child,th.txt,td.txt{text-align:left}
 td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
 td.pb{color:var(--acc);font-weight:700}
+.eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#2b0a1a;color:#ffb3d6;border:1px solid #6a2448;border-radius:10px;padding:7px 12px}
 .bBook{margin-top:10px;border-top:1px solid #3b2560;padding-top:8px}
 .bHead{font-size:13px;color:var(--dim);margin-bottom:6px}
 .bHead b{color:#ffcf3a;font:800 18px var(--num)}
@@ -260,7 +261,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=28"></script>
+<script src="../daese.js?v=29"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -421,6 +422,10 @@ function useApps(apps) {
     return { name: a.name, recs, keys, nums, capped, from: capped && recs.length ? recs[0].at : null };
   });
   appsVer++;
+  if (!V.demo && D.isBday) setTimeout(() => {   // 오늘 생일인 아이가 있으면 하루 한 번 알려 줘요
+    const rs = [...new Set(V.apps.flatMap(a => a.recs.map(o => o.rider)))].filter(r => D.isBday(r)).sort();
+    if (rs.length && D.once('bday-board-' + rs.join(','))) D.toast(`🎂 오늘은 ${rs.join(', ')} 생일이에요! 축하해 주세요`, 'ok');
+  }, 1500);
   if (!V.apps.length) {
     message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 페달에서 10초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
     $('board').hidden = true; return;
@@ -1061,7 +1066,7 @@ function drawAdminBar() {
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
   bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요.</b><button data-badges="1">🗝️ 배지 전체 목록</button>' +
-    (V.rider ? `<button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
+    (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">기록 없는 이니셜: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 명단에서 빼기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
 }
@@ -1083,6 +1088,19 @@ $('table').addEventListener('click', async e => {
   catch (err) { b.disabled = false; b.textContent = '지우기'; adminFail(err); }
 });
 $('adminBar').addEventListener('click', async e => {
+  const bd = e.target.closest('button[data-bday]');
+  if (bd && isAdmin()) {   // 생일은 월·일만 받아요 (태어난 해는 안 받아요). 기록장에만 저장돼요
+    const r = bd.dataset.bday, cur = D.bdayOf(r);
+    const ans = prompt(`${r} 생일 (월-일, 예: 3-15)${cur ? '\n지우려면 비워 두세요' : ''}`, cur ? `${Math.floor(cur / 100)}-${cur % 100}` : '');
+    if (ans == null) return;
+    const m = String(ans).trim().match(/^(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?$/);
+    const v = m ? +m[1] * 100 + +m[2] : 0;
+    if (String(ans).trim() && (!m || +m[1] < 1 || +m[1] > 12 || +m[2] < 1 || +m[2] > new Date(2024, +m[1], 0).getDate())) { D.toast('월-일로 넣어 주세요. 예: 3-15', 'bad'); return; }
+    bd.disabled = true;
+    try { await D.setBday(r, v); D.toast(v ? `${r} 생일을 ${m[1]}월 ${m[2]}일로 넣었어요 🎂` : `${r} 생일을 지웠어요`, 'ok'); }
+    catch (err) { adminFail(err); }
+    drawAll(); return;
+  }
   if (e.target.closest('[data-badges]')) { badgeAllOpen(); return; }
   const rb = e.target.closest('button[data-rename]');
   if (rb && isAdmin()) { renameRider(rb.dataset.rename, rb); return; }
@@ -1535,7 +1553,7 @@ function badgeMap() {
   badgeMemo = { ver: appsVer, m };
   return m;
 }
-const badgeLabel = r => { const b = badgeMap().get(r); return b && b.length ? `${r} ${b.slice(0, 3).map(x => x.e).join('')}${b.length > 3 ? '+' : ''}` : r; };
+const badgeLabel = r => { const b = badgeMap().get(r), cake = !V.demo && D.isBday && D.isBday(r) ? '🎂' : ''; return b && b.length ? `${r}${cake} ${b.slice(0, 3).map(x => x.e).join('')}${b.length > 3 ? '+' : ''}` : r + cake; };
 const badgeSeen = new Set();
 function badgeToast(r) {
   if (!r || isRace() || badgeSeen.has(r)) return;
@@ -1557,6 +1575,17 @@ function drawBadgeBook(r) {
   if (had) { const fresh = mine.filter(B => !had.includes(B.n)); if (fresh.length) D.celebrate(fresh.some(B => B.g === '대회') ? 'team' : 'me', `${r} ${fresh.slice(0, 3).map(B => B.e + ' ' + B.n).join(' · ')}${fresh.length > 3 ? ` 외 ${fresh.length - 3}개` : ''}`, '🏅 새 배지!'); }
   try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
 }
+$('bBook') && $('bBook').addEventListener('click', async e => {
+  const c = e.target.closest('button[data-eggclear]');
+  if (c && isAdmin()) {
+    const r = c.dataset.eggclear;
+    if (!confirm(`${r}가 찾은 숨은 비밀 ${D.eggsOf(r).length}개를 모두 지울까요? 기록장에서도 지워져요.`)) return;
+    c.disabled = true; c.textContent = '지우는 중…';
+    try { await D.eggClear(r); D.toast(`${r} 숨은 비밀을 지웠어요`, 'ok'); }
+    catch (err) { D.toast(err.message, 'bad'); }
+    drawAll(); return;
+  }
+});
 $('bBook') && $('bBook').addEventListener('click', e => { const sp = e.target.closest('span.on'); if (sp) D.toast(sp.textContent.trim() + ': ' + sp.title, 'ok'); });
 
 // 관리자만: 배지 전체 목록, 받는 기준, 지금 가진 선수
@@ -1624,26 +1653,49 @@ function drawGrapes() {
   drawBadgeBook(r);
 }
 
-// 이 폰에서 찾은 숨은 비밀(이스터에그). 이 폰 아이를 볼 때만 보여요
+// 그 아이가 찾은 숨은 비밀(이스터에그). 기록장에 이니셜별로 저장돼서 어느 폰에서 봐도 같아요
 const EGG_BADGES = [[1, '🥚', '첫 비밀'], [5, '🔍', '비밀 탐험가'], [10, '🗝️', '비밀 수집가'], [1e9, '🕵️', '비밀 탐정']];
 function eggBook(r) {
-  if (!D.eggs || V.demo) return '';
+  if (!D.eggsOf || V.demo) return '';
+  const n = D.eggsOf(r).length, all = Object.keys(D.EGGS).length;
   const kids = (D.kids ? D.kids() : []).concat(D.rider() || []);
-  if (!kids.includes(r)) return '';
-  const n = D.eggs().length, all = Object.keys(D.EGGS).length;
-  // 남은 개수는 안 보여 줘요 (찾는 재미). 찾은 개수만
-  return `<div class="bHead eggHead">이 폰에서 찾은 숨은 비밀 <b>${n}</b>개</div><div class="bGrid">` +
-    EGG_BADGES.map(([k, e, nm]) => n >= Math.min(k, all) ? `<span class="on" title="${k > all ? '숨은 비밀을 모두 찾기' : `숨은 비밀 ${k}개 찾기`}"><i>${e}</i>${nm}</span>` : `<span class="hid"><i>❓</i>???</span>`).join('') + '</div>';
+  if (!n && !kids.includes(r)) return '';
+  // 남은 개수는 안 보여 줘요 (찾는 재미). 찾은 개수만. 관리자는 테스트하다 잘못 찾은 것을 지울 수 있어요
+  return `<div class="bHead eggHead">찾은 숨은 비밀 <b>${n}</b>개</div><div class="bGrid">` +
+    EGG_BADGES.map(([k, e, nm]) => n >= Math.min(k, all) ? `<span class="on" title="${k > all ? '숨은 비밀을 모두 찾기' : `숨은 비밀 ${k}개 찾기`}"><i>${e}</i>${nm}</span>` : `<span class="hid"><i>❓</i>???</span>`).join('') + '</div>' +
+    (isAdmin() && n ? `<p class="eggClr"><button type="button" data-eggclear="${esc(r)}">🗑️ ${esc(r)} 숨은 비밀 지우기</button></p>` : '');
 }
-// 포도알을 빠르게 3번 톡톡 누르면 냠냠 (포도는 안 줄어요)
+// 포도알을 누르면 한 입씩 베어 먹어요. 세 입이면 다 먹어서 사라졌다가 잠시 뒤 다시 열려요 (진짜 포도는 안 줄어요)
 {
-  let taps = [];
+  const NS = 'http://www.w3.org/2000/svg', BG = '#120b1d';
   $('grapeSvg').addEventListener('click', e => {
-    const g = e.target.closest('.gr'); if (!g) return;
-    g.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(.85)' }, { transform: 'scale(1)' }], { duration: 320 });
-    const now = Date.now(); taps = taps.filter(t => now - t < 1500); taps.push(now);
-    if (taps.length < 3) return; taps = [];
-    if (!(D.egg && D.egg('grape'))) D.toast('냠냠! 🍇 그래도 포도는 안 줄어요', 'ok');
+    const g = e.target.closest('.gr'); if (!g || g.dataset.gone) return;
+    const c = g.querySelector('circle'), cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), R = +c.getAttribute('r');
+    const n = (+g.dataset.bite || 0) + 1; g.dataset.bite = n;
+    try { navigator.vibrate && navigator.vibrate(15); } catch (err) {}
+    if (n < 3) {   // 한 입 베어 문 자국
+      const [dx, dy] = n === 1 ? [0.72, -0.55] : [-0.78, 0.3];
+      [[0, 0, 0.5], [dx > 0 ? -0.42 : 0.42, -0.36, 0.3], [dx > 0 ? 0.32 : -0.32, 0.42, 0.3]].forEach(([ox, oy, rr]) => {
+        const b = document.createElementNS(NS, 'circle');
+        b.setAttribute('cx', cx + R * (dx + ox * 0.9)); b.setAttribute('cy', cy + R * (dy + oy * 0.9)); b.setAttribute('r', R * rr * 0.9);
+        b.setAttribute('fill', BG); b.setAttribute('class', 'bite'); g.appendChild(b);
+      });
+      g.animate([{ transform: 'scale(1)' }, { transform: 'scale(.88) rotate(-6deg)' }, { transform: 'scale(1)' }], { duration: 220 });
+      return;
+    }
+    // 세 입: 다 먹었어요
+    g.dataset.gone = '1';
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', cx); t.setAttribute('y', cy + 5); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '15'); t.setAttribute('font-weight', '800'); t.setAttribute('fill', '#ffcf3a');
+    t.textContent = '냠!'; g.parentNode.appendChild(t);
+    t.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-14px)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => t.remove();
+    g.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0)', opacity: 0 }], { duration: 260, fill: 'forwards' });
+    if (D.egg) D.egg('grape');
+    setTimeout(() => {   // 다시 열려요
+      g.querySelectorAll('.bite').forEach(b => b.remove()); delete g.dataset.bite; delete g.dataset.gone;
+      g.getAnimations().forEach(an => an.cancel());
+      g.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'ease-out' });
+    }, 1600);
   });
 }
 

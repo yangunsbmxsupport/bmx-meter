@@ -22,6 +22,7 @@ const ADMIN_CODE = '여기에-관리자코드'; // ← 정모님만 아는 지�
 
 const RIDER_TAB = '선수';
 const FIXED = ['날짜시간', '이니셜', '기록ID'];
+const NOT_RECORDS = ['숨은비밀', '생일'];   // 훈련 기록이 아닌 탭 (선수 탭의 기록 수에 안 세요)
 const MAX_ROWS = 3000;               // 탭마다 보드로 보내는 최근 기록 수
 
 function doGet(e) { return handle_(e && e.parameter || {}); }
@@ -133,7 +134,7 @@ function save_(p) {
   if (found) sh.getRange(found.getRow(), 1, 1, row.length).setValues([row]);
   else sh.appendRow(row);
 
-  touchRider_(rider, when, !found);
+  if (NOT_RECORDS.indexOf(app) < 0) touchRider_(rider, when, !found);   // 숨은 비밀·생일은 훈련 기록 수에 안 세요
   return { ok: true, id: id, updated: !!found, rider: rider };
 }
 
@@ -266,7 +267,7 @@ function recountRider_(rider) {
   let first = null, last = null, count = 0;
   recordSheets_().forEach(sh => {
     const n = sh.getLastRow() - 1;
-    if (n < 1) return;
+    if (n < 1 || NOT_RECORDS.indexOf(sh.getName()) >= 0) return;
     sh.getRange(2, 1, n, 2).getValues().forEach(r => {
       if (String(r[1]) !== rider) return;
       count++;
