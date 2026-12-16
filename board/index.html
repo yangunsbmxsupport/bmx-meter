@@ -347,7 +347,7 @@ function useApps(apps) {
   });
   appsVer++;
   if (!V.apps.length) {
-    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 페달에서 30초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
+    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>대세 페달에서 10초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
     $('board').hidden = true; return;
   }
   // 새로고침하기 전에 보던 탭(주소의 t), 또는 첫 화면 '경기 실적'에서 왔으면(board/?s=race) 대회 결과를 열어요.
