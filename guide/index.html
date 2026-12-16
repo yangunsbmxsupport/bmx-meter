@@ -431,7 +431,7 @@ const G = {
   need: ['처음 한 번 넣은 <b>팀 코드</b> (안 넣었으면 <b>처음 한 번</b> 안내를 봐요)'],
   tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요. <b>연습</b>으로 잰 기록은 안 올라와요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요. 같은 기록이 두 줄로 들어갔을 때도 여기서 지워요.'],
   steps: [
-   { say: '위에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '평균 파워(W)', chart: rank() }), tap: '#t힐타임' },
+   { say: '위에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank() }), tap: '#t힐타임' },
    { say: '<b>항목</b>에서 볼 기록을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
    { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '힐타임', chart: rank(true) })), 400) },
    { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '힐타임', chart: rank(true) }), tap: '#bABC', fx: c => c.later(() => { c.swap(boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
