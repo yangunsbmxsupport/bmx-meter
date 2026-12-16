@@ -25,7 +25,18 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sa
 body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 14px;background:var(--acc);color:#000}
 h1{margin:0;font:400 20px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;flex:none;white-space:nowrap}
-h1 a{color:inherit;text-decoration:none}
+h1 a{color:inherit;text-decoration:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.secret .shotBox{background:#0b0b0b;border:2px solid #ffd23f;border-radius:20px;padding:18px 16px 14px;box-shadow:0 0 40px rgba(255,210,63,.35)}
+.secret h2{margin:0;font:400 26px "Black Han Sans","Noto Sans KR",sans-serif;color:#ffd23f;text-align:center}
+.secret .sub{margin:2px 0 6px;color:var(--dim);font-size:13px;text-align:center}
+.secret .big3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.secret .big3 div{background:#1a1406;border-radius:12px;padding:8px 4px;text-align:center}
+.secret .big3 b{display:block;font:800 30px var(--num);color:#ffd23f}
+.secret .big3 span{font-size:12px;color:var(--dim)}
+.secret ul{list-style:none;margin:6px 0 0;padding:0;max-height:42vh;overflow:auto}
+.secret li{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #222;font-size:15px}
+.secret li b{font:800 20px var(--num);color:var(--ink);white-space:nowrap}
+.secret .fun{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#2b0a1a;color:#ffb3d6;font-size:14px;text-align:center}
 header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 12px}
 #kids{margin-bottom:8px}
 #me{font-family:var(--num);font-size:19px;letter-spacing:.5px}
@@ -104,6 +115,31 @@ th:first-child,td:first-child,th.txt,td.txt{text-align:left}
 td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
 td.pb{color:var(--acc);font-weight:700}
+.bBook{margin-top:10px;border-top:1px solid #3b2560;padding-top:8px}
+.bHead{font-size:13px;color:var(--dim);margin-bottom:6px}
+.bHead b{color:#ffcf3a;font:800 18px var(--num)}
+.bGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
+.bGrid span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;background:#0b0b0b;color:#555;font-size:11px;text-align:center}
+.bGrid span.on{background:#1f1533;color:var(--ink);cursor:pointer}
+.bGrid i{font-style:normal;font-size:22px;filter:grayscale(1);opacity:.5}
+.bGrid span.on i{filter:none;opacity:1}
+.bGrid span.hid{color:#777}
+.eggHead{margin-top:10px}
+#grapeSvg .gr{cursor:pointer;transform-box:fill-box;transform-origin:center}
+#baList li{align-items:flex-start}
+#baList li span{display:flex;flex-direction:column;gap:2px}
+#baList li span b{font:700 15px "Noto Sans KR",sans-serif;color:var(--ink)}
+#baList small{color:var(--dim);font-size:12px;line-height:1.4}
+#baList em{font-style:normal;color:#ffd23f;font-size:13px;text-align:right;max-width:40%}
+#baList li.baG{color:#ffd23f;font-weight:700;font-size:13px;border-bottom:1px solid #444;padding-top:14px}
+.grape{margin-top:10px;padding:12px;border-radius:14px;background:#120b1d;border:1px solid #3b2560}
+.grape[hidden]{display:none}
+.grape .gTop{display:flex;flex-direction:column;gap:2px}
+.grape .gTop b{font:400 20px "Black Han Sans","Noto Sans KR",sans-serif;color:#d9c2ff}
+.grape .gTop span{font-size:12px;color:var(--dim)}
+.grape svg{display:block;width:100%;max-width:280px;margin:6px auto 0}
+.grape p{margin:6px 0 0;font-size:14px;text-align:center;color:var(--ink)}
+.grape p b{color:#ffcf3a}
 .dayShot{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#111;color:var(--ink);font-size:15px;font-weight:700;text-align:left}
 .dayShot[hidden]{display:none}
 .dayShot span{margin-left:auto;color:var(--acc);font-size:20px}
@@ -173,6 +209,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
    <div class="chips" id="riders" aria-label="선수"></div>
    <a id="repLink" class="repLink" hidden></a>
    <button class="dayShot" id="dayShot" hidden></button>
+   <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><div class="bBook" id="bBook"></div></div>
    <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
   </div>
   <div class="card" style="margin-top:10px">
@@ -198,6 +235,24 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="footRow"><p class="foot" id="foot"></p><button class="linkBtn" id="adminBtn">관리</button></div>
  </div>
 </main>
+<div class="shot secret" id="badgeAll" hidden role="dialog" aria-modal="true" aria-label="배지 전체 목록">
+ <div class="shotBox">
+  <h2>🗝️ 배지 전체 목록</h2>
+  <p class="sub">관리자 모드에서만 보여요. 아이들 화면에는 받은 배지만 보여요.</p>
+  <ul id="baList"></ul>
+  <button id="baClose">닫기</button>
+ </div>
+</div>
+<div class="shot secret" id="secret" hidden role="dialog" aria-modal="true" aria-label="비밀 팀 기록판">
+ <div class="shotBox">
+  <h2>🤫 비밀 팀 기록판</h2>
+  <p class="sub" id="secSub"></p>
+  <div class="big3" id="secBig"></div>
+  <ul id="secList"></ul>
+  <p class="fun" id="secFun" hidden></p>
+  <button id="secClose">닫기</button>
+ </div>
+</div>
 <div class="shot" id="shot" hidden role="dialog" aria-modal="true" aria-label="훈련 요약 이미지">
  <div class="shotBox">
   <img id="shotImg" alt="훈련 요약 이미지">
@@ -205,7 +260,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=27"></script>
+<script src="../daese.js?v=28"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -385,6 +440,11 @@ function useApps(apps) {
   if (V.app !== RES && !V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
   $('board').hidden = false;
   drawAll();
+  if (D.fest && D.fest() === 'fools' && !V.foolDone && D.once('fools-board')) { // 숨은 재미: 만우절에는 그래프가 잠깐 뒤집혀요
+    V.foolDone = true; const w = $('chartWrap');
+    w.style.transition = 'transform .6s'; w.style.transform = 'rotate(180deg)';
+    setTimeout(() => { w.style.transform = ''; D.toast('속았지요? 만우절이에요! 🤡', 'ok'); setTimeout(() => D.egg && D.egg('fools'), 3200); }, 2600);
+  }
   if (V.rider) ensureHist(V.rider);
   if (V.apps.some(a => a.capped)) loadRoster();
 }
@@ -614,14 +674,14 @@ function drawAll_() {
   if (V.wantRider && riders.includes(V.wantRider)) { V.rider = V.wantRider; V.wantRider = ''; ensureHist(V.rider); }
   const mine = D.rider();
   setBtns($('riders'), [{ key: '', label: '전체 순위', attrs: { class: 'all', 'data-r': '', 'aria-pressed': String(!V.rider) } }]
-    .concat(riders.map(r => ({ key: r, label: r, attrs: { class: r === mine ? 'mine' : '', 'data-r': r, 'aria-pressed': String(r === V.rider) } }))));
+    .concat(riders.map(r => ({ key: r, label: inR ? r : badgeLabel(r), attrs: { class: r === mine ? 'mine' : '', 'data-r': r, 'aria-pressed': String(r === V.rider) } }))));
   // 그 아이 월간 리포트로 가는 줄. 선수를 고르면 그 아이, 전체 순위에서는 이 폰의 우리 아이(칩이 없으면 숨겨요)
   const rep = String(V.rider || mine || '').trim().toUpperCase();
   $('repLink').hidden = !rep || V.demo || inR;
   if (rep) { $('repLink').href = '../report/?r=' + encodeURIComponent(rep); $('repLink').innerHTML = `<b>${esc(rep)}</b> 월간·연간 리포트 보기 <span aria-hidden="true">›</span>`; }
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
-  drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); drawShotBtn();
+  drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); drawShotBtn(); drawGrapes();
 }
 
 // ---------- 대회별 결과 ----------
@@ -1000,7 +1060,7 @@ function drawAdminBar() {
   $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
-  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요.</b>' +
+  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요.</b><button data-badges="1">🗝️ 배지 전체 목록</button>' +
     (V.rider ? `<button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">기록 없는 이니셜: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 명단에서 빼기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
@@ -1023,6 +1083,7 @@ $('table').addEventListener('click', async e => {
   catch (err) { b.disabled = false; b.textContent = '지우기'; adminFail(err); }
 });
 $('adminBar').addEventListener('click', async e => {
+  if (e.target.closest('[data-badges]')) { badgeAllOpen(); return; }
   const rb = e.target.closest('button[data-rename]');
   if (rb && isAdmin()) { renameRider(rb.dataset.rename, rb); return; }
   const b = e.target.closest('button[data-delrider]'); if (!b || !isAdmin()) return;
@@ -1063,7 +1124,15 @@ async function renameRider(r, b) {
 
 // ---------- 고르기 ----------
 onTap($('tabs'), 'button[data-app]', b => { V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
-onTap($('riders'), 'button[data-r]', b => { V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
+// 숨은 재미: '전체 순위'를 빠르게 7번 누르면 이니셜 버튼들이 춤을 춰요
+let allTaps = [];
+function rankDance() {
+  const now = Date.now(); allTaps = allTaps.filter(t => now - t < 3000); allTaps.push(now);
+  if (allTaps.length < 7) return; allTaps = [];
+  $('riders').querySelectorAll('button[data-r]').forEach((b, i) => b.animate([{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-14px) rotate(-12deg)' }, { transform: 'translateY(0) rotate(10deg)' }, { transform: 'translateY(-8px) rotate(-6deg)' }, { transform: 'none' }], { duration: 900, delay: i * 70, iterations: 2 }));
+  if (!(D.egg && D.egg('dance'))) D.toast('💃 순위 춤! 🕺', 'ok');
+}
+onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); badgeToast(b.dataset.r); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); });
 onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; drawChart(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
@@ -1208,6 +1277,413 @@ $('shotShare').addEventListener('click', async () => {
   try { await navigator.share({ files: [shotFile], title: '대세 훈련 요약' }); }
   catch (e) { if (e && e.name !== 'AbortError') D.toast('공유하지 못했어요. 사진 저장을 눌러 주세요.'); }
 });
+
+// ---------- 숨은 재미: 꾸준왕 왕관과 비밀 팀 기록판 ----------
+// 왕 배지: 기록장 기록으로 계산해서, 어느 폰에서 봐도 똑같아요. 이니셜 버튼 옆에 붙고, 누르면 무슨 왕인지 알려 줘요
+const BADGES = [
+  // 대회 (연맹 경기실적)
+  { e: '🥇', n: '금메달', g: '대회', why: '대회에서 1위' },
+  { e: '🥈', n: '은메달', g: '대회', why: '대회에서 2위' },
+  { e: '🥉', n: '동메달', g: '대회', why: '대회에서 3위' },
+  { e: '🏆', n: '시상대 단골', g: '대회', why: '대회 메달 5개 넘게' },
+  { e: '🏅', n: '메달 수집가', g: '대회', why: '대회 메달 3개 넘게' },
+  { e: '🔱', n: '3연속 메달', g: '대회', why: '대회 3번 연달아 메달' },
+  { e: '🌟', n: '결승 진출', g: '대회', why: '대회 결승에 오름' },
+  { e: '🪜', n: '준결승 진출', g: '대회', why: '대회 준결승에 오름' },
+  { e: '📈', n: '순위 상승', g: '대회', why: '지난 대회보다 순위가 오름' },
+  { e: '⏬', n: '대회 기록 단축', g: '대회', why: '같은 경기장 지난 대회보다 빨라짐' },
+  { e: '🏟️', n: '대회 단골', g: '대회', why: '대회에 5번 넘게 나감' },
+  { e: '🗺️', n: '경기장 여행자', g: '대회', why: '경기장 3곳 넘게 달림' },
+  { e: '🎖️', n: '첫 대회', g: '대회', why: '대회에 처음 나감' },
+  // 공식훈련 (수·토·일에 3시간 안에 선수 4명 이상 기록이 쌓인 날)
+  { e: '🎓', n: '개근상', g: '공식훈련', why: '한 달 공식훈련을 한 번도 안 빠짐 (공식훈련이 4번 넘게 있던 달)' },
+  { e: '🙋', n: '성실상', g: '공식훈련', why: '최근 30일 공식훈련 80% 넘게 참석 (공식훈련 5번 넘게)' },
+  { e: '🤝', n: '팀워크', g: '공식훈련', why: '공식훈련에 10번 넘게 참석' },
+  // 팀 1위 (지금까지)
+  { e: '🔥', n: '파워왕', g: '팀 1위', why: '페달 최대 파워 팀 1위' },
+  { e: '⚡', n: '번개왕', g: '팀 1위', why: '게이트 반응 시간 팀 1위' },
+  { e: '⛰️', n: '언덕왕', g: '팀 1위', why: '힐타임 팀 1위' },
+  { e: '🏁', n: '바퀴왕', g: '팀 1위', why: '랩타임 가장 빠른 랩 팀 1위' },
+  { e: '🦘', n: '점프왕', g: '팀 1위', why: '제자리 멀리뛰기 팀 1위' },
+  { e: '🧱', n: '버티기왕', g: '팀 1위', why: '플랭크 팀 1위' },
+  { e: '🌀', n: '폼왕', g: '팀 1위', why: '360도 힘 고르기 팀 1위' },
+  // 최근 30일 1위
+  { e: '👑', n: '꾸준왕', g: '꾸준함', why: '최근 7일 중 3일 넘게 훈련' },
+  { e: '🚀', n: '신기록왕', g: '최근 30일 1위', why: '최근 30일 개인 최고 기록을 가장 많이 세움 (2번 넘게)' },
+  { e: '🚴', n: '페달왕', g: '최근 30일 1위', why: '최근 30일 페달로 가장 멀리 달림' },
+  { e: '💪', n: '근력왕', g: '최근 30일 1위', why: '최근 30일 웨이트를 가장 많이 함 (3번 넘게)' },
+  { e: '🔁', n: '출발왕', g: '최근 30일 1위', why: '최근 30일 힐타임·게이트 출발을 가장 많이 함 (10번 넘게)' },
+  { e: '🐓', n: '아침왕', g: '최근 30일 1위', why: '최근 30일 아침 9시 전에 가장 많이 훈련 (3번 넘게)' },
+  { e: '🦉', n: '올빼미왕', g: '최근 30일 1위', why: '최근 30일 저녁 8시 넘어 가장 많이 훈련 (3번 넘게)' },
+  { e: '🏖️', n: '주말전사', g: '최근 30일 1위', why: '최근 30일 주말 훈련을 가장 많이 함 (2번 넘게)' },
+  // 꾸준함
+  { e: '⛓️', n: '일주일 연속', g: '꾸준함', why: '7일 연달아 훈련' },
+  { e: '🔗', n: '연속왕', g: '꾸준함', why: '3일 연달아 훈련' },
+  { e: '🏛️', n: '훈련 100일', g: '꾸준함', why: '훈련한 날 100일 넘게' },
+  { e: '🗓️', n: '훈련 30일', g: '꾸준함', why: '훈련한 날 30일 넘게' },
+  { e: '📅', n: '훈련 10일', g: '꾸준함', why: '훈련한 날 10일 넘게' },
+  { e: '🏔️', n: '기록 300', g: '꾸준함', why: '기록 300개 넘게' },
+  { e: '💯', n: '기록 100', g: '꾸준함', why: '기록 100개 넘게' },
+  { e: '🎯', n: '기록 50', g: '꾸준함', why: '기록 50개 넘게' },
+  { e: '🐣', n: '기록 10', g: '꾸준함', why: '기록 10개 넘게' },
+  { e: '🎂', n: '1년 차', g: '꾸준함', why: '첫 기록 뒤 1년이 지나도 계속 훈련' },
+  { e: '🦸', n: '컴백', g: '꾸준함', why: '2주 넘게 쉬었다가 다시 훈련' },
+  { e: '🌱', n: '새싹', g: '꾸준함', why: '첫 기록을 쌓은 지 2주가 안 됨. 환영해요!' },
+  // 도전
+  { e: '🎩', n: '해트트릭', g: '도전', why: '하루에 도구 3가지에서 개인 최고 기록' },
+  { e: '🧭', n: '올클리어', g: '도전', why: '훈련 도구 6가지를 모두 써 봄' },
+  { e: '🌈', n: '만능왕', g: '도전', why: '최근 30일 동안 도구 4가지 넘게 씀' },
+  { e: '🧺', n: '포도 수확왕', g: '도전', why: '포도송이 3송이 완성 (90알)' },
+  { e: '🍇', n: '포도농부', g: '도전', why: '포도송이 1송이 완성 (30알)' },
+  { e: '🍀', n: '행운아', g: '도전', why: '행운의 숫자 기록을 가져 봄' },
+  { e: '☄️', n: '파워 600W', g: '도전', why: '페달 최대 파워 600W 넘김' },
+  { e: '💥', n: '파워 300W', g: '도전', why: '페달 최대 파워 300W 넘김' },
+  { e: '⏱️', n: '0.3초 번개손', g: '도전', why: '게이트 반응 시간 0.30초 안쪽' },
+  { e: '⏳', n: '페달 1시간', g: '도전', why: '한 번에 페달 60분 넘게' },
+  { e: '🌏', n: '페달 500km', g: '도전', why: '페달로 모두 500km 넘게' },
+  { e: '🛣️', n: '페달 100km', g: '도전', why: '페달로 모두 100km 넘게' },
+  { e: '🧗', n: '힐타임 100번', g: '도전', why: '힐타임 출발 모두 100번 넘게' },
+  { e: '🎡', n: '트랙 100바퀴', g: '도전', why: '랩타임으로 모두 100바퀴 넘게' },
+  { e: '🏋️', n: '푸시업 1000개', g: '도전', why: '푸시업 모두 1000개 넘게' },
+  { e: '🦾', n: '웨이트 완주', g: '도전', why: '하루에 웨이트 7종목을 모두 함' },
+  { e: '🎥', n: '폼 연구가', g: '도전', why: '폼 영상 분석 5번 넘게' },
+  // 계절·기념일
+  { e: '❄️', n: '겨울전사', g: '계절·기념일', why: '한 겨울(12~2월)에 10일 넘게 훈련' },
+  { e: '🌞', n: '여름전사', g: '계절·기념일', why: '한 여름(6~8월)에 10일 넘게 훈련' },
+  { e: '🌅', n: '새해 첫 훈련', g: '계절·기념일', why: '1월 1일에 훈련' },
+  { e: '🧧', n: '명절 훈련', g: '계절·기념일', why: '설날이나 추석 연휴에 훈련' },
+  { e: '🇰🇷', n: '태극 전사', g: '계절·기념일', why: '삼일절이나 광복절에 훈련' },
+  { e: '🤡', n: '만우절 훈련', g: '계절·기념일', why: '4월 1일에 훈련' },
+  { e: '🎈', n: '어린이날 훈련', g: '계절·기념일', why: '5월 5일에 훈련' },
+  { e: '📝', n: '한글날 훈련', g: '계절·기념일', why: '10월 9일에 훈련' },
+  { e: '🍬', n: '과자의 날 훈련', g: '계절·기념일', why: '발렌타인데이, 화이트데이, 빼빼로데이에 훈련' },
+  { e: '🎃', n: '할로윈 훈련', g: '계절·기념일', why: '10월 25~31일에 훈련' },
+  { e: '🎄', n: '크리스마스 훈련', g: '계절·기념일', why: '12월 20~25일에 훈련' },
+  { e: '🎆', n: '마지막 날 훈련', g: '계절·기념일', why: '12월 31일에 훈련' },
+  { e: '🧁', n: '대세 생일 훈련', g: '계절·기념일', why: '대세 생일(12월 14일)에 훈련' },
+];
+const FEST_BADGE = { newyear: '새해 첫 훈련', seollal: '명절 훈련', chuseok: '명절 훈련', samil: '태극 전사', liberation: '태극 전사', fools: '만우절 훈련', children: '어린이날 훈련', hangul: '한글날 훈련',
+  valentine: '과자의 날 훈련', whiteday: '과자의 날 훈련', pepero: '과자의 날 훈련', halloween: '할로윈 훈련', christmas: '크리스마스 훈련', yearend: '마지막 날 훈련', daese: '대세 생일 훈련' };
+// 공식훈련 날: 수·토·일에 3시간 안에 선수 4명 이상 기록이 쌓인 날 (형제 3명인 집만 탄 날은 빼요. 수요일은 방학 때 시작해도 따로 안 바꿔도 돼요)
+// 참석: 그 3시간 (앞뒤 1시간 여유) 안에 기록이 있는 선수
+const OFFICIAL_DOW = [0, 3, 6], OFFICIAL_MIN = 4, OFFICIAL_SPAN = 3 * 3600e3, OFFICIAL_PAD = 3600e3;
+// 선수마다 그날 개인 최고(도구별 대표 항목)가 나온 날들 (첫 기록은 빼요). tools: 날마다 개인 최고가 나온 도구들
+let pbMemo = { ver: -1, m: null, tools: null };
+function pbDays() { pbCalc(); return pbMemo.m; }
+function pbCalc() {
+  if (pbMemo.ver === appsVer) return pbMemo;
+  const out = new Map(), tools = new Map();
+  for (const a of V.apps) {
+    if (isRaceName(a.name)) continue;
+    const k = (META[a.name] || {}).main; if (!k) continue;
+    const low = lowBetter(a.name, k), best = new Map();
+    for (const o of a.recs) {
+      const v = o.v[k]; if (typeof v !== 'number' || !(v > 0)) continue;
+      const b = best.get(o.rider);
+      if (b != null && (low ? v < b : v > b)) {
+        const dk = dayKey(o.at), tk = o.rider + '|' + dk;
+        if (!out.has(o.rider)) out.set(o.rider, new Set()); out.get(o.rider).add(dk);
+        if (!tools.has(tk)) tools.set(tk, new Set()); tools.get(tk).add(a.name);
+      }
+      if (b == null || (low ? v < b : v > b)) best.set(o.rider, v);
+    }
+  }
+  pbMemo = { ver: appsVer, m: out, tools };
+  return pbMemo;
+}
+let badgeMemo = { ver: -1, m: null };
+function badgeMap() {
+  if (badgeMemo.ver === appsVer) return badgeMemo.m;
+  const tr = V.apps.filter(a => !isRaceName(a.name)), now = Date.now();
+  const d7 = dayKey(new Date(now - 6 * DAY)), d30 = dayKey(new Date(now - 29 * DAY));
+  const m = new Map(), give = (r, n) => { const b = BADGES.find(x => x.n === n); if (!b) return; if (!m.has(r)) m.set(r, []); if (!m.get(r).includes(b)) m.get(r).push(b); };
+  const top = (counts, n, min) => { let hi = 0; for (const v of counts.values()) hi = Math.max(hi, v); if (hi < (min || 1e-9)) return; for (const [r, v] of counts) if (v === hi) give(r, n); };
+  const add = (mp, r, v) => mp.set(r, (mp.get(r) || 0) + (v == null ? 1 : v));
+  const addSet = (mp, r, v) => { if (!mp.has(r)) mp.set(r, new Set()); mp.get(r).add(v); };
+  const days7 = new Map(), tools30 = new Map(), am = new Map(), pm = new Map(), wt = new Map(), km = new Map(), starts = new Map(), wk = new Map();
+  const all = new Map(), firstAt = new Map(), lastAt = new Map(), allTools = new Map(), winter = new Map(), summer = new Map(), lucky = new Set();
+  const tot = { km: new Map(), hill: new Map(), lap: new Map(), push: new Map(), form: new Map() }, wtDay = new Map(), dayRiders = new Map();
+  const dayFest = new Map(), festOf = k => { if (!dayFest.has(k)) dayFest.set(k, D.festOn ? D.festOn(new Date(k + 'T12:00:00')) : ''); return dayFest.get(k); };
+  const num = v => typeof v === 'number' && isFinite(v);
+  for (const a of tr) {
+    const mk = (META[a.name] || {}).main;
+    for (const o of a.recs) {
+      const r = o.rider, k = dayKey(o.at), v = o.v, h = o.at.getHours(), mo = o.at.getMonth() + 1, yr = o.at.getFullYear();
+      if (!all.has(r)) all.set(r, { n: 0, days: new Set() });
+      const A = all.get(r); A.n++; A.days.add(k);
+      if (!firstAt.has(r) || o.at < firstAt.get(r)) firstAt.set(r, o.at);
+      if (!lastAt.has(r) || o.at > lastAt.get(r)) lastAt.set(r, o.at);
+      addSet(allTools, r, a.name); if (!dayRiders.has(k)) dayRiders.set(k, []); dayRiders.get(k).push([+o.at, r]);
+      if (k >= d7) addSet(days7, r, k);
+      if (mo === 12 || mo <= 2) addSet(winter, r + '|' + (mo === 12 ? yr : yr - 1), k);
+      if (mo >= 6 && mo <= 8) addSet(summer, r + '|' + yr, k);
+      const fb = FEST_BADGE[festOf(k)]; if (fb) give(r, fb);
+      const mv = mk && v[mk];
+      if (num(mv) && D.luckyKind && D.luckyKind(Number.isInteger(mv) ? String(mv) : mv.toFixed(2))) lucky.add(r);
+      if (a.name === '미터') {
+        if (num(v['거리(km)'])) add(tot.km, r, v['거리(km)']);
+        if (num(v['최대 파워(W)']) && v['최대 파워(W)'] >= 300) give(r, '파워 300W');
+        if (num(v['최대 파워(W)']) && v['최대 파워(W)'] >= 600) give(r, '파워 600W');
+        if (num(v['탄 시간(분)']) && v['탄 시간(분)'] >= 60) give(r, '페달 1시간');
+      }
+      if (a.name === '게이트' && num(v['반응 시간(초)']) && v['반응 시간(초)'] > 0 && v['반응 시간(초)'] <= 0.3) give(r, '0.3초 번개손');
+      if (a.name === '힐타임') add(tot.hill, r);
+      if (a.name === '랩타임' && num(v['랩 수(바퀴)'])) add(tot.lap, r, v['랩 수(바퀴)']);
+      if (a.name === '폼') add(tot.form, r);
+      if (a.name === '웨이트') {
+        if (num(v['푸시업(회)'])) add(tot.push, r, v['푸시업(회)']);
+        for (const f in v) if (num(v[f])) addSet(wtDay, r + '|' + k, f);
+      }
+      if (k < d30) continue;
+      addSet(tools30, r, a.name);
+      if (h < 9) add(am, r);
+      if (h >= 20) add(pm, r);
+      if (o.at.getDay() === 0 || o.at.getDay() === 6) add(wk, r);
+      if (a.name === '웨이트') add(wt, r);
+      if (a.name === '힐타임' || a.name === '게이트') add(starts, r);
+      if (a.name === '미터' && num(v['거리(km)'])) add(km, r, v['거리(km)']);
+    }
+  }
+  // 대회 (races.json, 체험 모드에서는 빼요)
+  if (!V.demo && raceRaw && raceRaw.rows) {
+    const h = raceRaw.headers, ix = n => h.indexOf(n), per = new Map();
+    for (const row of raceRaw.rows) { if (!per.has(row[1])) per.set(row[1], []); per.get(row[1]).push(row); }
+    for (const [r, rows] of per) {
+      rows.sort((p, q) => p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0);
+      give(r, '첫 대회');
+      const rank = x => num(x[ix('순위(위)')]) ? x[ix('순위(위)')] : null, note = x => String(x[ix('비고')] || '');
+      let medals = 0, run = 0, best3 = false;
+      const venues = new Set(), vBest = new Map(), keys = new Set();
+      rows.forEach((x, i) => {
+        const rk = rank(x); keys.add(x[0] + '|' + x[ix('대회')]); venues.add(x[ix('경기장')]);
+        if (rk === 1) give(r, '금메달'); if (rk === 2) give(r, '은메달'); if (rk === 3) give(r, '동메달');
+        if (rk && rk <= 3) { medals++; run++; if (run >= 3) best3 = true; } else run = 0;
+        if (num(x[ix('결승(초)')]) || /결승(진출|출전)/.test(note(x)) && !/준결승/.test(note(x))) give(r, '결승 진출');
+        if (num(x[ix('준결승(초)')]) || /준결승/.test(note(x)) || num(x[ix('결승(초)')])) give(r, '준결승 진출');
+        const prev = i ? rank(rows[i - 1]) : null; if (rk && prev && rk < prev) give(r, '순위 상승');
+        const fv = x[ix('가장 빠른 기록(초)')], vn = x[ix('경기장')];
+        if (num(fv)) { if (vBest.has(vn) && fv < vBest.get(vn)) give(r, '대회 기록 단축'); if (!vBest.has(vn) || fv < vBest.get(vn)) vBest.set(vn, fv); }
+      });
+      if (medals >= 3) give(r, '메달 수집가');
+      if (medals >= 5) give(r, '시상대 단골');
+      if (best3) give(r, '3연속 메달');
+      if (keys.size >= 5) give(r, '대회 단골');
+      if (venues.size >= 3) give(r, '경기장 여행자');
+    }
+  }
+  // 공식훈련
+  // 그날 3시간 창을 밀어 가며 선수가 가장 많이 모인 때를 찾아요
+  const present = new Map(); // 공식훈련 날 → 참석한 선수들
+  for (const [k, list] of dayRiders) {
+    if (!OFFICIAL_DOW.includes(new Date(k + 'T12:00:00').getDay())) continue;
+    list.sort((p, q) => p[0] - q[0]);
+    let bestN = 0, bestT = 0;
+    for (let i = 0; i < list.length; i++) { const s0 = list[i][0], set = new Set(); for (let j = i; j < list.length && list[j][0] - s0 <= OFFICIAL_SPAN; j++) set.add(list[j][1]); if (set.size > bestN) { bestN = set.size; bestT = s0; } }
+    if (bestN >= OFFICIAL_MIN) present.set(k, new Set(list.filter(([t]) => t >= bestT - OFFICIAL_PAD && t <= bestT + OFFICIAL_SPAN + OFFICIAL_PAD).map(([, r]) => r)));
+  }
+  const today = dayKey(new Date(now)), official = [...present.keys()].sort();
+  const curMonth = today.slice(0, 7), byMonth = new Map();
+  for (const k of official) { const mm = k.slice(0, 7); if (mm < curMonth) { if (!byMonth.has(mm)) byMonth.set(mm, []); byMonth.get(mm).push(k); } }
+  const off30 = official.filter(k => k >= d30), was = (r, k) => present.get(k).has(r);
+  for (const r of all.keys()) {
+    for (const ks of byMonth.values()) if (ks.length >= 4 && ks.every(k => was(r, k))) { give(r, '개근상'); break; }
+    if (off30.length >= 5 && off30.filter(k => was(r, k)).length >= off30.length * 0.8) give(r, '성실상');
+    if (official.filter(k => was(r, k)).length >= 10) give(r, '팀워크');
+  }
+  // 팀 1위 (지금까지)
+  const bestOfApp = (name, k, n, higher) => {
+    const a = tr.find(x => x.name === name); if (!a) return;
+    const low = higher ? false : lowBetter(name, k); let b = null;
+    for (const o of a.recs) { const v = o.v[k]; if (num(v) && v > 0 && (b == null || (low ? v < b : v > b))) b = v; }
+    if (b != null) for (const o of a.recs) if (o.v[k] === b) give(o.rider, n);
+  };
+  bestOfApp('미터', '최대 파워(W)', '파워왕', true); bestOfApp('게이트', '반응 시간(초)', '번개왕');
+  bestOfApp('힐타임', '힐 타임(초)', '언덕왕'); bestOfApp('랩타임', '가장 빠른 랩(초)', '바퀴왕');
+  bestOfApp('웨이트', '제자리 멀리뛰기(cm)', '점프왕', true); bestOfApp('웨이트', '플랭크(초)', '버티기왕', true); bestOfApp('폼', '360도 힘 고르기(%)', '폼왕', true);
+  // 최근 30일 1위
+  for (const [r, s] of days7) if (s.size >= 3) give(r, '꾸준왕');
+  const pc = pbCalc(), pb30 = new Map();
+  for (const [r, s] of pc.m) { const n = [...s].filter(k => k >= d30).length; if (n) pb30.set(r, n); }
+  for (const [tk, s] of pc.tools) if (s.size >= 3) give(tk.split('|')[0], '해트트릭');
+  top(pb30, '신기록왕', 2); top(km, '페달왕'); top(wt, '근력왕', 3); top(starts, '출발왕', 10);
+  top(am, '아침왕', 3); top(pm, '올빼미왕', 3); top(wk, '주말전사', 2);
+  for (const [r, s] of tools30) if (s.size >= 4) give(r, '만능왕');
+  // 오래 쌓아서 받는 배지
+  for (const [r, A] of all) {
+    const d = [...A.days].sort(); let run = 1, bestRun = 1, gap14 = false;
+    for (let i = 1; i < d.length; i++) { const gap = Math.round((new Date(d[i]) - new Date(d[i - 1])) / DAY); run = gap === 1 ? run + 1 : 1; bestRun = Math.max(bestRun, run); if (gap > 14) gap14 = true; }
+    if (bestRun >= 7) give(r, '일주일 연속');
+    if (bestRun >= 3) give(r, '연속왕');
+    for (const [n, c] of [[100, '훈련 100일'], [30, '훈련 30일'], [10, '훈련 10일']]) if (A.days.size >= n) give(r, c);
+    for (const [n, c] of [[300, '기록 300'], [100, '기록 100'], [50, '기록 50'], [10, '기록 10']]) if (A.n >= n) give(r, c);
+    if (lastAt.get(r) - firstAt.get(r) >= 365 * DAY) give(r, '1년 차');
+    if (gap14) give(r, '컴백');
+    if (now - firstAt.get(r) < 14 * DAY) give(r, '새싹');
+    const gp = grapesOf(r).length; if (gp >= 90) give(r, '포도 수확왕'); if (gp >= 30) give(r, '포도농부');
+  }
+  for (const [r, t] of allTools) if (['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트'].every(n => t.has(n))) give(r, '올클리어');
+  for (const r of lucky) give(r, '행운아');
+  for (const [r, v] of tot.km) { if (v >= 100) give(r, '페달 100km'); if (v >= 500) give(r, '페달 500km'); }
+  for (const [r, v] of tot.hill) if (v >= 100) give(r, '힐타임 100번');
+  for (const [r, v] of tot.lap) if (v >= 100) give(r, '트랙 100바퀴');
+  for (const [r, v] of tot.push) if (v >= 1000) give(r, '푸시업 1000개');
+  for (const [r, v] of tot.form) if (v >= 5) give(r, '폼 연구가');
+  for (const [tk, s] of wtDay) if (s.size >= 7) give(tk.split('|')[0], '웨이트 완주');
+  for (const [rk, s] of winter) if (s.size >= 10) give(rk.split('|')[0], '겨울전사');
+  for (const [rk, s] of summer) if (s.size >= 10) give(rk.split('|')[0], '여름전사');
+  for (const [, l] of m) l.sort((x, y) => BADGES.indexOf(x) - BADGES.indexOf(y));
+  badgeMemo = { ver: appsVer, m };
+  return m;
+}
+const badgeLabel = r => { const b = badgeMap().get(r); return b && b.length ? `${r} ${b.slice(0, 3).map(x => x.e).join('')}${b.length > 3 ? '+' : ''}` : r; };
+const badgeSeen = new Set();
+function badgeToast(r) {
+  if (!r || isRace() || badgeSeen.has(r)) return;
+  const b = badgeMap().get(r); if (!b || !b.length) return;
+  badgeSeen.add(r); D.toast(`${r}: ${b.map(x => x.e + ' ' + x.n).join(' · ')}`, 'ok');
+}
+
+// 배지 도감: 받은 배지는 보이고, 아직 못 받은 배지는 ❓로 숨겨요. 처음 보는 새 배지면 축하해 줘요
+function drawBadgeBook(r) {
+  const mine = badgeMap().get(r) || [], left = BADGES.length - mine.length;
+  // 받은 배지만 보이고, 나머지는 몇 개 남았는지만 알려 줘요 (전체 목록과 기준은 관리자 모드에서만)
+  $('bBook').innerHTML = `<div class="bHead">배지 도감 <b>${mine.length}</b>/${BADGES.length}</div><div class="bGrid">` +
+    mine.map(B => `<span class="on" title="${esc(B.why)}"><i>${B.e}</i>${esc(B.n)}</span>`).join('') +
+    (left ? `<span class="hid"><i>❓</i>숨은 배지<br>${left}개</span>` : '') + '</div>' + eggBook(r);
+  if (V.demo) return;
+  const key = 'daese_badges_' + r; let had = null;
+  try { had = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  const now = mine.map(B => B.n);
+  if (had) { const fresh = mine.filter(B => !had.includes(B.n)); if (fresh.length) D.celebrate(fresh.some(B => B.g === '대회') ? 'team' : 'me', `${r} ${fresh.slice(0, 3).map(B => B.e + ' ' + B.n).join(' · ')}${fresh.length > 3 ? ` 외 ${fresh.length - 3}개` : ''}`, '🏅 새 배지!'); }
+  try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
+}
+$('bBook') && $('bBook').addEventListener('click', e => { const sp = e.target.closest('span.on'); if (sp) D.toast(sp.textContent.trim() + ': ' + sp.title, 'ok'); });
+
+// 관리자만: 배지 전체 목록, 받는 기준, 지금 가진 선수
+function badgeAllOpen() {
+  if (!isAdmin()) return;
+  const bm = badgeMap(); let g = '';
+  $('baList').innerHTML = BADGES.map(B => {
+    const who = [...bm].filter(([, l]) => l.includes(B)).map(([r]) => r).join(' ');
+    const head = B.g !== g ? `<li class="baG">${esc((g = B.g))}</li>` : '';
+    return head + `<li><span>${B.e} <b>${esc(B.n)}</b><small>${esc(B.why)}</small></span><em>${who ? esc(who) : '–'}</em></li>`;
+  }).join('');
+  $('badgeAll').hidden = false;
+}
+$('baClose').addEventListener('click', () => { $('badgeAll').hidden = true; });
+$('badgeAll').addEventListener('click', e => { if (e.target === $('badgeAll')) $('badgeAll').hidden = true; });
+
+// ---------- 포도송이 스티커판 ----------
+// 훈련한 날마다 보라 포도 1알, 그날 개인 최고 기록이 나오면 금포도 1알을 더 줘요. 30알이 차면 선물 받을 차례
+const GRAPE_ROWS = [7, 6, 5, 5, 4, 2, 1];
+// 참 잘했어요 기준: 그날 기록이 아래 중 하나를 넘어야 보라 포도 1알 (저장 버튼만 여러 번 눌러서는 못 받아요)
+const GRAPE_RULE = '페달 15분, 힐타임 5번, 게이트 10번, 랩타임 5바퀴, 웨이트 4종목 가운데 하나를 넘은 날';
+function grapesOf(r) {
+  const day = new Map(), g = k => { if (!day.has(k)) day.set(k, { pedal: 0, hill: 0, gate: 0, lap: 0, wt: new Set() }); return day.get(k); };
+  for (const a of V.apps) if (!isRaceName(a.name)) for (const o of a.recs) {
+    if (o.rider !== r) continue;
+    const x = g(dayKey(o.at)), v = o.v;
+    if (a.name === '미터' && typeof v['탄 시간(분)'] === 'number') x.pedal += v['탄 시간(분)'];
+    if (a.name === '힐타임') x.hill++;
+    if (a.name === '게이트') x.gate++;
+    if (a.name === '랩타임') x.lap += typeof v['랩 수(바퀴)'] === 'number' ? v['랩 수(바퀴)'] : 0;
+    if (a.name === '웨이트') for (const k in v) if (typeof v[k] === 'number') x.wt.add(k);
+  }
+  const pb = pbDays().get(r) || new Set(), seq = [];
+  for (const [k, x] of [...day].sort((p, q) => p[0] < q[0] ? -1 : 1)) {
+    if (x.pedal >= 15 || x.hill >= 5 || x.gate >= 10 || x.lap >= 5 || x.wt.size >= 4) seq.push('p');
+    if (pb.has(k)) seq.push('g');
+  }
+  return seq;
+}
+function drawGrapes() {
+  const box = $('grapeCard'), r = String(V.rider || '').trim();
+  box.hidden = !r || isRace();
+  if (box.hidden) return;
+  const seq = grapesOf(r), total = seq.length, done = Math.floor(total / 30);
+  const full = total > 0 && total % 30 === 0, cur = full ? seq.slice(-30) : seq.slice(done * 30);
+  const R = 15, gap = 3, cw = 2 * R + gap, W = GRAPE_ROWS[0] * cw + 10;
+  let y = 46, svg = `<path d="M${W / 2} 6 q4 12 0 24" stroke="#7a5a2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${W / 2} 16 q22 -16 40 -4 q-20 14 -40 4z" fill="#3fae4a"/>`, n = 0;
+  GRAPE_ROWS.forEach(c => {
+    const x0 = W / 2 - (c * cw - gap) / 2 + R;
+    for (let i = 0; i < c; i++, n++) {
+      const k = cur[n], cx = x0 + i * cw;
+      svg += k ? `<g class="gr"><circle cx="${cx}" cy="${y}" r="${R}" fill="${k === 'g' ? '#ffcf3a' : '#8e3cff'}"/><circle cx="${cx - 5}" cy="${y - 5}" r="4" fill="rgba(255,255,255,.55)"/></g>`
+        : `<circle cx="${cx}" cy="${y}" r="${R - 1}" fill="none" stroke="#3a3a3a" stroke-width="2" stroke-dasharray="4 3"/>`;
+    }
+    y += cw - 3;
+  });
+  const left = 30 - cur.length;
+  $('grapeTitle').textContent = `${r} 포도송이 ${cur.length}/30알`;
+  $('grapeSvg').setAttribute('viewBox', `0 0 ${W} ${y + 8}`);
+  $('grapeSvg').innerHTML = svg;
+  const gold = cur.filter(k => k === 'g').length;
+  $('grapeNote').innerHTML = full ? `<b>🎁 포도송이 완성! 참 잘했어요.</b> 엄마 아빠한테 선물 말해 보세요 😆`
+    : `${left}알만 더 모으면 선물이에요.${gold ? ` 금포도 ${gold}알은 개인 최고 기록이 나온 날이에요.` : ''}`;
+  $('grapeSub').textContent = `보라 포도: ${GRAPE_RULE} · 금포도: 그날 개인 최고${done ? ` · 지금까지 ${done}송이 완성` : ''}`;
+  drawBadgeBook(r);
+}
+
+// 이 폰에서 찾은 숨은 비밀(이스터에그). 이 폰 아이를 볼 때만 보여요
+const EGG_BADGES = [[1, '🥚', '첫 비밀'], [5, '🔍', '비밀 탐험가'], [10, '🗝️', '비밀 수집가'], [1e9, '🕵️', '비밀 탐정']];
+function eggBook(r) {
+  if (!D.eggs || V.demo) return '';
+  const kids = (D.kids ? D.kids() : []).concat(D.rider() || []);
+  if (!kids.includes(r)) return '';
+  const n = D.eggs().length, all = Object.keys(D.EGGS).length;
+  // 남은 개수는 안 보여 줘요 (찾는 재미). 찾은 개수만
+  return `<div class="bHead eggHead">이 폰에서 찾은 숨은 비밀 <b>${n}</b>개</div><div class="bGrid">` +
+    EGG_BADGES.map(([k, e, nm]) => n >= Math.min(k, all) ? `<span class="on" title="${k > all ? '숨은 비밀을 모두 찾기' : `숨은 비밀 ${k}개 찾기`}"><i>${e}</i>${nm}</span>` : `<span class="hid"><i>❓</i>???</span>`).join('') + '</div>';
+}
+// 포도알을 빠르게 3번 톡톡 누르면 냠냠 (포도는 안 줄어요)
+{
+  let taps = [];
+  $('grapeSvg').addEventListener('click', e => {
+    const g = e.target.closest('.gr'); if (!g) return;
+    g.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(.85)' }, { transform: 'scale(1)' }], { duration: 320 });
+    const now = Date.now(); taps = taps.filter(t => now - t < 1500); taps.push(now);
+    if (taps.length < 3) return; taps = [];
+    if (!(D.egg && D.egg('grape'))) D.toast('냠냠! 🍇 그래도 포도는 안 줄어요', 'ok');
+  });
+}
+
+// 비밀 팀 기록판: 보드 제목(대세 보드)을 길게 누르면 열려요
+function secretOpen() {
+  const tr = V.apps.filter(a => !isRaceName(a.name));
+  if (!tr.length) return;
+  const A = n => tr.find(a => a.name === n), sum = (n, k) => { const a = A(n); let t = 0; if (a) for (const o of a.recs) if (typeof o.v[k] === 'number') t += o.v[k]; return t; };
+  const cnt = n => (A(n) || { recs: [] }).recs.length;
+  let recs = 0; const days = new Set(), riders = new Set(); let first = null, more = false;
+  for (const a of tr) { recs += a.recs.length; if (a.capped) more = true; for (const o of a.recs) { days.add(dayKey(o.at)); riders.add(o.rider); if (!first || o.at < first) first = o.at; } }
+  const nf = (v, d) => v.toLocaleString('ko-KR', { maximumFractionDigits: d || 0 });
+  $('secSub').textContent = first ? `${first.getFullYear()}년 ${first.getMonth() + 1}월 ${first.getDate()}일부터 우리 팀이 쌓은 기록${more ? ' (최근 기록 기준)' : ''}` : '';
+  $('secBig').innerHTML = [[recs, '기록'], [days.size, '훈련한 날'], [riders.size, '선수']].map(([v, l]) => `<div><b>${nf(v)}${more && l === '기록' ? '+' : ''}</b><span>${l}</span></div>`).join('');
+  const items = [
+    ['페달로 달린 거리', sum('미터', '거리(km)'), 'km', 1], ['페달 탄 시간', sum('미터', '탄 시간(분)'), '분'],
+    ['힐타임 출발', cnt('힐타임'), '번'], ['게이트 출발 연습', cnt('게이트'), '번'], ['트랙 바퀴', sum('랩타임', '랩 수(바퀴)'), '바퀴'],
+    ['푸시업', sum('웨이트', '푸시업(회)'), '회'], ['점프 스쿼트', sum('웨이트', '점프 스쿼트(회)'), '회'], ['윗몸일으키기', sum('웨이트', '윗몸일으키기(회)'), '회'],
+    ['1분 버피', sum('웨이트', '1분 버피(회)'), '회'], ['플랭크 버틴 시간', sum('웨이트', '플랭크(초)') / 60, '분', 1], ['폼 영상 분석', cnt('폼'), '번']
+  ].filter(x => x[1] > 0);
+  const bm = badgeMap(), holders = BADGES.map(B => [B, [...bm].filter(([, l]) => l.includes(B)).map(([r]) => r)]).filter(x => x[1].length);
+  items.push(...holders.map(([B, rs]) => [`${B.e} ${B.n}`, rs.join(' '), '', 0]));
+  $('secList').innerHTML = items.map(([l, v, u, d]) => `<li><span>${esc(l)}</span><b>${typeof v === 'number' ? nf(v, d) + ' ' + u : esc(v)}</b></li>`).join('');
+  const kj = sum('미터', '에너지(kJ)'), bowls = kj / 300; // 페달 kJ ≈ 몸이 쓴 kcal, 밥 한 공기 약 300kcal
+  $('secFun').hidden = !(bowls >= 1);
+  $('secFun').textContent = `페달로 쓴 힘을 모으면 밥 약 ${nf(bowls)}공기만큼이에요 🍚`;
+  $('secret').hidden = false;
+  if (D.egg) setTimeout(() => D.egg('secret'), 600);
+  try { navigator.vibrate && navigator.vibrate([20, 30, 20]); } catch (e) {}
+}
+{
+  const h = document.querySelector('header h1 a'); let tm = 0, fired = false;
+  const stop = () => clearTimeout(tm);
+  h.addEventListener('pointerdown', () => { fired = false; stop(); tm = setTimeout(() => { fired = true; secretOpen(); }, 700); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => h.addEventListener(e, stop));
+  h.addEventListener('click', e => { if (fired) { e.preventDefault(); fired = false; } });
+  h.addEventListener('contextmenu', e => e.preventDefault());
+  $('secClose').addEventListener('click', () => { $('secret').hidden = true; });
+  $('secret').addEventListener('click', e => { if (e.target === $('secret')) $('secret').hidden = true; });
+}
 
 // ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
 function demoData() {

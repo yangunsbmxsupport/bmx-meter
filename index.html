@@ -104,8 +104,183 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <p>Unauthorized copying, reproduction or distribution of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=27"></script>
+<script src="daese.js?v=28"></script>
 <script>
+// 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
+{
+  const img = document.querySelector('h1 img');
+  let taps = [], total = 0, riding = false;
+  img.style.cursor = 'pointer';
+  img.style.webkitTapHighlightColor = 'transparent';
+  img.addEventListener('click', () => {
+    const now = Date.now();
+    taps = taps.filter(t => now - t < 2000); taps.push(now);
+    img.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 180 });
+    if (taps.length < 5 || riding) return;
+    taps = []; total++; riding = true;
+    const back = total % 2 === 0;
+    const bike = document.createElement('img');
+    bike.src = img.src; bike.alt = '';
+    bike.style.cssText = 'position:fixed;z-index:59;pointer-events:none;width:120px;height:120px;bottom:calc(18% + env(safe-area-inset-bottom));left:0;filter:drop-shadow(0 6px 10px rgba(255,61,154,.6))';
+    document.body.appendChild(bike);
+    const W = innerWidth, flip = back ? ' scaleX(-1)' : '';
+    const x0 = back ? W + 20 : -140, x1 = back ? -140 : W + 20, mid = (x0 + x1) / 2;
+    const a = bike.animate([
+      { transform: `translateX(${x0}px)${flip} rotate(0deg)` },
+      { transform: `translateX(${x0 + (mid - x0) * 0.4}px)${flip} rotate(-28deg) translateY(-10px)`, offset: 0.3 },
+      { transform: `translateX(${mid}px)${flip} rotate(-32deg) translateY(-14px)`, offset: 0.55 },
+      { transform: `translateX(${mid + (x1 - mid) * 0.5}px)${flip} rotate(-24deg) translateY(-8px)`, offset: 0.8 },
+      { transform: `translateX(${x1}px)${flip} rotate(0deg)` }
+    ], { duration: 2200, easing: 'ease-in-out' });
+    try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+    if (!Daese.egg(back ? 'backwheelie' : 'wheelie')) Daese.toast(back ? '거꾸로 윌리! 🔄' : '윌리! 🚲', 'ok');
+    a.onfinish = () => { bike.remove(); riding = false; };
+  });
+}
+// 숨은 재미: 맨 아래 Copyright 글씨를 7번 누르면 영화처럼 크레딧이 올라가요 (끝까지 보면 쿠키 영상도 있어요)
+{
+  const f = document.querySelector('footer p'); let taps = [];
+  f.style.webkitTapHighlightColor = 'transparent';
+  f.style.userSelect = 'none';
+  f.addEventListener('click', () => {
+    const now = Date.now(); taps = taps.filter(t => now - t < 3000); taps.push(now);
+    if (taps.length < 7) return; taps = [];
+    const box = document.createElement('div');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '만든 사람들');
+    box.style.cssText = 'position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 120%,#3a0b22,#000 60%);overflow:hidden;cursor:pointer';
+    // 반짝이는 별
+    const stars = Array.from({ length: 60 }, () => `<i style="position:absolute;left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:2px;height:2px;border-radius:50%;background:#fff;opacity:${(0.2 + Math.random() * 0.6).toFixed(2)};animation:crTw ${(1 + Math.random() * 2).toFixed(1)}s ease-in-out infinite alternate"></i>`).join('');
+    const L = (role, name, big) => `<p style="margin:0 0 38px">${role ? `<span style="display:block;color:#ff3d9a;font-size:13px;letter-spacing:3px;margin-bottom:4px">${role}</span>` : ''}<b style="font:400 ${big || 26}px 'Black Han Sans',sans-serif;${big ? 'color:#ffd23f;text-shadow:0 0 24px rgba(255,210,63,.7)' : ''}">${name}</b></p>`;
+    const lines = [
+      L('', '대세 연구소', 48), L('', '대전BMX유소년팀 훈련 연구소'),
+      L('총괄 기획 · 훈련 대장', '양꼬치님 🍢'), L('코칭', '우리 팀 코치님'), L('만든 이', '양꼬치님 & AI 도우미 🤖'),
+      L('주연', '대전BMX유소년팀 선수 모두 🚲'), L('응원단', '엄마 아빠들 📣'),
+      L('특별 출연', '평로라 · 언덕 · 출발 게이트'), L('우정 출연', '포도송이 🍇 · 배지 🏅 · 폭죽 🎆'),
+      L('제작 협찬', '땀 한 바가지 💦'), L('촬영 장소', '대전 · 세종 BMX 트랙'),
+      L('', '다음 신기록의 주인공은 바로 너!', 30), L('', 'THE END', 40)
+    ].join('');
+    box.innerHTML = `<style>@keyframes crTw{to{opacity:.05}}</style>${stars}<div style="position:absolute;top:100%;width:100%;text-align:center;color:#f4f4f4;font:16px/1.5 'Noto Sans KR',sans-serif">${lines}</div>`;
+    document.body.appendChild(box);
+    const roll = box.lastChild, dist = roll.offsetHeight + innerHeight;
+    const a = roll.animate([{ transform: 'translateY(0)' }, { transform: `translateY(-${dist}px)` }], { duration: 22000, easing: 'linear' });
+    const close = () => { a.cancel(); box.remove(); };
+    box.addEventListener('click', close);
+    // 쿠키 영상: 크레딧이 끝나면 양꼬치님 한마디
+    a.onfinish = () => {
+      box.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;font:400 28px/1.5 'Black Han Sans',sans-serif;padding:20px">
+        <div><div style="font-size:64px">🍢</div>양꼬치님: "오늘 훈련 끝!"<br><span style="color:#ff3d9a">…이 아니라 한 바퀴 더! 🚲💨</span></div></div>`;
+      setTimeout(close, 3500);
+    };
+    Daese.egg('credits');
+  });
+}
+// 길게 누르기 도우미 (숨은 재미용)
+const hold = (el, ms, fn) => {
+  let t = 0, fired = false;
+  el.style.webkitTouchCallout = 'none'; el.style.userSelect = 'none';
+  el.addEventListener('pointerdown', () => { fired = false; clearTimeout(t); t = setTimeout(() => { fired = true; fn(); }, ms); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => el.addEventListener(e, () => clearTimeout(t)));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('click', e => { if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+};
+// 숨은 재미: 제목 글자 '대세 연구소'를 두 번 톡톡 누르면 화면이 한 바퀴 돌아요 (바렐 롤)
+{
+  const h = document.querySelector('h1'); let last = 0, spinning = false;
+  h.style.userSelect = 'none';
+  h.addEventListener('click', e => {
+    if (e.target !== h) return;
+    const now = Date.now();
+    if (now - last > 450 || spinning) { last = now; return; }
+    last = 0; spinning = true;
+    const a = document.querySelector('main').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 1100, easing: 'cubic-bezier(.5,0,.3,1)' });
+    a.onfinish = () => { spinning = false; if (!Daese.egg('roll')) Daese.toast('바렐 롤! 🌀', 'ok'); };
+  });
+}
+// 숨은 재미: '훈련 도구' 글자를 꾹 누르면 자전거 떼가 화면을 달려가요
+hold(document.getElementById('bTrain'), 700, () => {
+  const src = document.querySelector('h1 img').src;
+  for (let i = 0; i < 22; i++) {
+    const b = document.createElement('img'), sz = 34 + Math.random() * 40, back = Math.random() < 0.15;
+    b.src = src; b.alt = '';
+    b.style.cssText = `position:fixed;z-index:59;pointer-events:none;width:${sz}px;height:${sz}px;top:${8 + Math.random() * 80}%;left:0`;
+    document.body.appendChild(b);
+    const W = innerWidth, x0 = back ? W + 20 : -100, x1 = back ? -100 : W + 20, f = back ? ' scaleX(-1)' : '';
+    b.animate([{ transform: `translateX(${x0}px)${f}` }, { transform: `translateX(${x1}px)${f} rotate(${Math.random() < 0.3 ? -20 : 0}deg)` }], { duration: 1200 + Math.random() * 1800, delay: Math.random() * 900, easing: 'linear', fill: 'both' }).onfinish = () => b.remove();
+  }
+  try { navigator.vibrate && navigator.vibrate([20, 30, 20, 30, 20]); } catch (e) {}
+  if (!Daese.egg('swarm')) Daese.toast('자전거 떼 출동! 🚲🚲🚲', 'ok');
+});
+// 숨은 재미: 자전거 그림을 꾹 누르면 (인터넷이 끊겼을 땐 한 번만 눌러도) BMX 점프 게임이 열려요
+function jumpGame() {
+  if (document.getElementById('jg')) return;
+  const box = document.createElement('div'); box.id = 'jg';
+  box.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0b0b0b;touch-action:manipulation;user-select:none';
+  box.innerHTML = `<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+    <button aria-label="게임 닫기" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#222;color:#fff;font-size:20px">✕</button>`;
+  document.body.appendChild(box);
+  const cv = box.firstElementChild, g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), bike = new Image();
+  bike.src = document.querySelector('h1 img').src;
+  let W, H, ground, raf = 0, st;
+  const fit = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; ground = H * 0.72; };
+  fit(); addEventListener('resize', fit);
+  const best = () => +(localStorage.getItem('daese_jump_best') || 0);
+  const reset = () => { st = { y: 0, vy: 0, obs: [], t: 0, score: 0, speed: 6, next: 60, over: false, started: false }; };
+  reset();
+  const jump = () => {
+    if (st.over) { reset(); return; }
+    st.started = true;
+    if (st.y === 0) st.vy = 15.5;
+  };
+  box.addEventListener('pointerdown', e => { if (e.target.tagName !== 'BUTTON') jump(); });
+  const close = () => { cancelAnimationFrame(raf); removeEventListener('resize', fit); box.remove(); };
+  box.querySelector('button').addEventListener('click', close);
+  const S = 64 * dpr;
+  function frame() {
+    const u = dpr;
+    if (st.started && !st.over) {
+      st.t++; st.speed = 6 + st.score * 0.12;
+      st.vy -= 0.8; st.y = Math.max(0, st.y + st.vy); if (st.y === 0) st.vy = 0;
+      if (--st.next <= 0) { const big = Math.random() < 0.3; st.obs.push({ x: W, w: (big ? 34 : 22) * u, h: (big ? 46 : 30) * u, k: Math.random() < 0.5 ? '🔺' : '🪨', pass: false }); st.next = 45 + Math.random() * 60 - Math.min(25, st.score); }
+      for (const o of st.obs) {
+        o.x -= st.speed * u;
+        if (!o.pass && o.x + o.w < W * 0.18) { o.pass = true; st.score++;
+          if (st.score === 30) Daese.egg('game30'); if (st.score === 100) Daese.egg('game100'); }
+        const bx = W * 0.18, by = ground - st.y * u;
+        if (o.x < bx + S * 0.7 && o.x + o.w > bx + S * 0.25 && by > ground - o.h + 6 * u) { st.over = true; if (st.score > best()) localStorage.setItem('daese_jump_best', st.score); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
+      }
+      st.obs = st.obs.filter(o => o.x > -60 * u);
+    }
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#ff3d9a'; g.fillRect(0, ground, W, 3 * u);
+    g.fillStyle = '#333'; for (let x = -((st.t * st.speed * u) % (40 * u)); x < W; x += 40 * u) g.fillRect(x, ground + 14 * u, 18 * u, 3 * u);
+    const tilt = st.y > 0 ? -0.35 : 0, bx = W * 0.18, by = ground - st.y * u - S;
+    g.save(); g.translate(bx + S / 2, by + S / 2); g.rotate(tilt); g.drawImage(bike, -S / 2, -S / 2, S, S); g.restore();
+    g.font = `${30 * u}px sans-serif`; g.textBaseline = 'bottom';
+    for (const o of st.obs) g.fillText(o.k, o.x, ground + 4 * u);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${34 * u}px "Barlow Condensed",sans-serif`; g.fillText(String(st.score), W / 2, H * 0.14);
+    g.font = `${15 * u}px "Noto Sans KR",sans-serif`; g.fillStyle = '#a6a6a6'; g.fillText(`최고 ${best()}`, W / 2, H * 0.14 + 30 * u);
+    if (!st.started) { g.fillStyle = '#fff'; g.font = `400 ${28 * u}px "Black Han Sans",sans-serif`; g.fillText('BMX 점프!', W / 2, H * 0.4); g.font = `${16 * u}px "Noto Sans KR",sans-serif`; g.fillText('화면을 누르면 점프해요', W / 2, H * 0.4 + 36 * u); }
+    if (st.over) { g.fillStyle = '#ff3d9a'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText('꽈당! 💥', W / 2, H * 0.4); g.fillStyle = '#fff'; g.font = `${16 * u}px "Noto Sans KR",sans-serif`; g.fillText('누르면 다시 해요', W / 2, H * 0.4 + 36 * u); }
+    g.textAlign = 'left';
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+  Daese.egg('game');
+}
+{
+  const img = document.querySelector('h1 img');
+  hold(img, 800, jumpGame);
+  img.addEventListener('click', () => { if (!navigator.onLine) jumpGame(); });
+}
+// 숨은 재미: 만우절에는 첫 화면 이름이 잠깐 바뀌어요
+if (Daese.fest && Daese.fest() === 'fools' && Daese.once('fools-home')) {
+  const h = document.querySelector('h1'), t = h.firstChild, was = t.nodeValue;
+  setTimeout(() => {
+    t.nodeValue = '대세 발레 학원 🩰';
+    setTimeout(() => { t.nodeValue = was; Daese.toast('속았지요? 만우절이에요! 🤡', 'ok'); setTimeout(() => Daese.egg('fools'), 3200); }, 2600);
+  }, 700);
+}
 {
   const b = document.getElementById('me');
   const show = () => { const r = Daese.rider(); b.textContent = r || '내 이니셜'; b.classList.toggle('none', !r); };

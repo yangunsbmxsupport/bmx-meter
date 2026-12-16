@@ -239,6 +239,7 @@
     if (better(v, C[kT] && C[kT].v)) C[kT] = { v, id };
     set(K_BEST, JSON.stringify(C));
     const kind = tb != null && better(v, tb) ? 'team' : pb != null && better(v, pb) ? 'me' : '';
+    lucky(opts.num != null ? String(opts.num) : (Number.isInteger(v) ? String(v) : v.toFixed(2)), kind && opts.show !== false ? 3200 : 400);
     if (!kind) return '';
     const sk = kT + '|' + id;   // 웨이트처럼 한 기록에 종목이 여러 개면 종목마다 따로 봐요
     if (shown[sk] && shown[sk].kind === 'team' && kind === 'me') return '';
@@ -248,18 +249,199 @@
     return kind;
   }
 
+  // 숨은 재미 ① 행운의 숫자: 11.11, 7.77, 12.34, 3.21, 333처럼 숫자가 재미있으면 반짝 배지가 떠요
+  // (같은 숫자 셋 이상, 하나씩 늘거나 줄어드는 숫자 셋 이상, 앞뒤가 같은 네 자리 이상)
+  let luckyAt = 0;
+  function luckyKind(str) {
+    const raw = String(str), d = raw.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, ''), n = parseFloat(raw);
+    const t = new Date(), mmdd = String(t.getMonth() + 1) + String(t.getDate()).padStart(2, '0');
+    if (d === '1004') return '천사 숫자 😇';
+    if (d === '314' || d === '3141') return '원주율 π';
+    if (d === '119') return '불 끄러 출동 🚒';
+    if (d === '112') return '경찰 출동 🚓';
+    if (d === '486') return '사랑해 숫자 💗';
+    if (d === '1111') return '빼빼로 숫자';
+    if (d.length >= 3 && d === mmdd) return '오늘 날짜 숫자 📅';
+    if (/^7+$/.test(d) && d.length >= 2) return '럭키 세븐 🍀';
+    if (d.length >= 3 && /^(\d)\1+$/.test(d)) return '같은 숫자';
+    if (d.length >= 3) {
+      let up = true, dn = true;
+      for (let i = 1; i < d.length; i++) { if (+d[i] !== +d[i - 1] + 1) up = false; if (+d[i] !== +d[i - 1] - 1) dn = false; }
+      if (up) return '계단 숫자 📈';
+      if (dn) return '거꾸로 계단 📉';
+    }
+    if (d.length >= 4 && d === [...d].reverse().join('')) return '거울 숫자 🪞';
+    if (d.length >= 4 && /^(\d\d)\1$/.test(d)) return '쌍둥이 숫자 👯';
+    if (n >= 100 && Number.isInteger(n) && n % 100 === 0) return '딱 떨어지는 숫자 🎯';
+    if (/\.00$/.test(raw) && n > 0) return '딱 떨어지는 숫자 🎯';
+    return '';
+  }
+  function lucky(str, wait) {
+    const k = luckyKind(str);
+    if (!k || Date.now() - luckyAt < 6000) return '';
+    luckyAt = Date.now();
+    setTimeout(() => {
+      const b = document.createElement('div');
+      b.className = 'ds-lucky';
+      b.innerHTML = `<i>✦</i><b>행운의 숫자!</b><span>${String(str).replace(/[<>&]/g, '')}</span><small>${k}</small><i>✦</i>`;
+      document.body.appendChild(b);
+      try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {}
+      setTimeout(() => b.remove(), 3000);
+      setTimeout(() => egg('lucky'), 3100);
+    }, wait || 0);
+    return k;
+  }
+
+  // 숨은 재미 ② 명절·기념일: 그날이 되면 화면에 그날다운 것이 날아다니고, 그날 처음 열면 인사가 떠요.
+  // 기록을 재는 화면(카메라·마이크·센서)은 정확도가 먼저라 빼요. 주소에 ?fest=halloween 처럼 붙이면 언제든 미리 볼 수 있어요
+  const LUNAR = { 2026: ['02-17', '09-25'], 2027: ['02-07', '09-15'], 2028: ['01-27', '10-03'], 2029: ['02-13', '09-22'], 2030: ['02-03', '09-12'], 2031: ['01-23', '10-01'] }; // 설날, 추석 (한국천문연구원 음양력 기준)
+  const FESTS = {
+    newyear: { greet: '🎉 새해 복 많이 받으세요! 올해도 신기록 가자!', fx: 'rise', g: ['🎉', '✨', '🎊'] },
+    seollal: { greet: '🪁 설날이에요! 새해 복 많이 받으세요', fx: 'rise', g: ['🪁', '🧧', '✨'] },
+    valentine: { greet: '🍫 발렌타인데이! 오늘 초콜릿 먹고 힘내요', fx: 'rise', g: ['💗', '🍫', '💕'] },
+    samil: { greet: '🇰🇷 삼일절, 대한독립 만세!', fx: 'rise', g: ['🇰🇷'] },
+    whiteday: { greet: '🍭 화이트데이! 사탕 먹고 힘내요', fx: 'fall', g: ['🍬', '🍭'] },
+    fools: { greet: '', fx: 'fall', g: ['🤡'], few: true },
+    children: { greet: '🎈 어린이날 축하해요! 오늘의 주인공은 바로 너!', fx: 'rise', g: ['🎈', '🎈', '🎁', '🚲'] },
+    liberation: { greet: '🇰🇷 광복절이에요. 대한민국 만세!', fx: 'rise', g: ['🇰🇷'] },
+    chuseok: { greet: '🌕 즐거운 추석! 보름달에 소원 빌어요', fx: 'moon', g: ['🐇', '🌾', '✨'] },
+    hangul: { greet: '한글날! 가나다라마바사 ㅎㅎ', fx: 'fall', g: ['ㄱ', 'ㄴ', 'ㄷ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅎ'], text: true },
+    halloween: { greet: '🎃 해피 할로윈! 트릭 오어 트릿!', fx: 'float', g: ['🎃', '🦇', '👻', '🦇'] },
+    pepero: { greet: '빼빼로데이! 오늘은 1이 네 개 (11.11)', fx: 'pepero', g: [] },
+    christmas: { greet: '🎄 메리 크리스마스!', fx: 'snow', g: ['🎄', '🎅', '⛄'] },
+    daese: { greet: '🎂 오늘은 대세 생일이에요! 2026년 12월 14일에 태어났어요', fx: 'rise', g: ['🎂', '🎉', '🚲', '🎈'] },
+    yearend: { greet: '🎆 올 한 해 정말 수고했어요! 내년엔 더 빠르게', fx: 'rise', g: ['🎆', '✨'] },
+  };
+  function festOf(d, plain) {
+    const q = plain ? '' : (location.search.match(/[?&]fest=(\w+)/) || [])[1];
+    if (q && FESTS[q]) return q;
+    if (!plain && /[?&]snow\b/.test(location.search)) return 'christmas';
+    const m = d.getMonth() + 1, day = d.getDate(), md = `${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const near = s => { if (!s) return false; const [a, b] = s.split('-').map(Number), t = new Date(d.getFullYear(), a - 1, b); return Math.abs(new Date(d.getFullYear(), m - 1, day) - t) <= 864e5 * 1.01; }; // 전날~다음 날
+    const L = LUNAR[d.getFullYear()] || [];
+    if (near(L[0])) return 'seollal';
+    if (near(L[1])) return 'chuseok';
+    return ({ '01-01': 'newyear', '02-14': 'valentine', '03-01': 'samil', '03-14': 'whiteday', '04-01': 'fools', '05-05': 'children', '08-15': 'liberation', '10-09': 'hangul', '11-11': 'pepero', '12-14': 'daese', '12-31': 'yearend' })[md]
+      || (m === 10 && day >= 25 ? 'halloween' : m === 12 && day >= 20 && day <= 25 ? 'christmas' : '');
+  }
+  const festId = festOf(new Date());
+  const measuring = () => /\/(hilltime|gate|laptime|meter|randomgate|clip|form|live)\//.test(location.pathname);
+  // 오늘 이 기기에서 처음이면 true (같은 날 여러 번 놀라지 않게)
+  function once(key) {
+    const t = new Date(), k = 'daese_once', day = `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`;
+    let o = {}; try { o = JSON.parse(get(k) || '{}') || {}; } catch (e) {}
+    if (/[?&]fest=/.test(location.search)) return true;
+    if (o[key] === day) return false;
+    o[key] = day; set(k, JSON.stringify(o)); return true;
+  }
+  // ---------- 숨은 비밀(이스터에그) 모으기: 이 폰에서 찾은 것만 세요 ----------
+  const EGGS = { wheelie: '윌리 자전거', backwheelie: '거꾸로 윌리', secret: '비밀 팀 기록판', grape: '포도 냠냠', credits: '만든 사람들',
+    owl: '밤 올빼미', rooster: '새벽 꼬끼오', clock: '행운의 시계', lucky: '행운의 숫자', fest: '기념일 인사', fools: '만우절 장난',
+    roll: '바렐 롤', swarm: '자전거 떼', game: 'BMX 점프 게임', game30: '점프 30점', game100: '점프 100점', word: '비밀 이니셜',
+    dance: '순위 춤', tilt: '기울어진 리포트', flex: '근육 자랑' };
+  const eggs = () => { try { return (JSON.parse(get('daese_eggs') || '[]') || []).filter(k => EGGS[k]); } catch (e) { return []; } };
+  function egg(id) {
+    if (!EGGS[id]) return false;
+    const have = eggs(); if (have.includes(id)) return false;
+    have.push(id); set('daese_eggs', JSON.stringify(have));
+    const n = have.length, all = Object.keys(EGGS).length;
+    // 남은 개수는 안 알려 줘요 (찾는 재미). 다 찾으면 그때만 크게 축하해요
+    if (n === all) celebrate('team', '숨은 비밀을 모두 찾았어요', '🕵️ 비밀 탐정!');
+    else toast(`🥚 숨은 비밀 발견! ${EGGS[id]} · 지금까지 ${n}개`, 'ok');
+    return true;
+  }
+  // 밤 12시~새벽 5시에 열면 올빼미가 나와요 (하루 한 번)
+  function owl() {
+    const h = new Date().getHours();
+    if (h >= 5 || measuring() || !once('owl')) return;
+    setTimeout(() => { toast('🦉 부엉부엉… 이 시간엔 자야 내일 더 빨라져요. 잘 자요!', 'ok'); setTimeout(() => egg('owl'), 3500); }, 1200);
+  }
+  // 새벽 5~7시엔 꼬끼오, 시계가 11:11 · 12:34 같은 숫자면 행운의 시계
+  function clockEggs() {
+    if (measuring()) return;
+    const t = new Date(), h = t.getHours(), hm = `${String(h).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    if (h >= 5 && h < 7 && once('rooster')) setTimeout(() => { toast('🐓 꼬끼오! 이렇게 일찍 일어나다니, 오늘 신기록 냄새가 나요', 'ok'); setTimeout(() => egg('rooster'), 3500); }, 1400);
+    else if (['11:11', '12:34', '22:22', '10:10', '12:12', '21:21', '01:23', '23:45', '00:00', '13:13', '14:14', '15:15', '16:16', '17:17', '18:18', '19:19', '20:20'].includes(hm) && once('clock-' + hm))
+      setTimeout(() => { toast(`⏰ 지금 ${hm}! 시계도 행운의 숫자예요. 소원 하나 빌어요`, 'ok'); setTimeout(() => egg('clock'), 3500); }, 1400);
+  }
+  const ready = f => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : setTimeout(f, 0);
+  ready(owl); ready(clockEggs);
+  function festival() {
+    if (!festId) return;
+    const F = FESTS[festId], forced = /[?&](fest=|snow\b)/.test(location.search);
+    if (measuring() && !forced) return;
+    if (F.greet && once('fest-' + festId)) { setTimeout(() => toast(F.greet, 'ok'), 900); setTimeout(() => egg('fest'), 4200); }
+    try { if (matchMedia('(prefers-reduced-motion: reduce)').matches && !forced) return; } catch (e) {}
+    const cv = document.createElement('canvas');
+    cv.className = 'ds-snow'; cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    const g = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    let W = 0, H = 0;
+    const fit = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    fit(); addEventListener('resize', fit);
+    const fx = F.fx, R = Math.random;
+    const N = fx === 'snow' ? Math.round(Math.min(70, W / 8)) : F.few ? 6 : fx === 'pepero' ? 18 : Math.round(Math.min(22, W / 22));
+    const mk = (fresh) => {
+      const up = fx === 'rise';
+      return { x: R() * W, y: fresh ? (up ? H + 30 : -30) : R() * H, s: (fx === 'snow' ? 0.4 + R() * 1.1 : 0.35 + R() * 0.7) * (up ? -1 : 1), w: R() * 6.28, r: 1 + R() * 2.6,
+        z: 18 + R() * 16, ch: F.g.length ? F.g[Math.floor(R() * F.g.length)] : '', rot: (R() - 0.5) * 0.8, emo: fx === 'snow' && R() < 0.06 };
+    };
+    const P = Array.from({ length: N }, () => mk(false));
+    let last = 0, t0 = performance.now();
+    const step = t => {
+      if (!document.hidden && t - last > 33) {
+        last = t; g.clearRect(0, 0, W, H);
+        if (fx === 'moon') { // 큰 보름달이 천천히 떠올라요
+          const k = Math.min(1, (t - t0) / 4000), y = H * (0.42 - 0.22 * k), rr = Math.min(W, H) * 0.16;
+          const gr = g.createRadialGradient(W * 0.78, y, rr * 0.2, W * 0.78, y, rr * 2.2);
+          gr.addColorStop(0, 'rgba(255,236,150,.55)'); gr.addColorStop(1, 'rgba(255,236,150,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, W, H);
+          g.fillStyle = 'rgba(255,232,140,.9)'; g.beginPath(); g.arc(W * 0.78, y, rr, 0, 6.283); g.fill();
+        }
+        for (const f of P) {
+          f.w += 0.02;
+          if (fx === 'float') { f.x += Math.cos(f.w) * 0.9 + 0.25; f.y += Math.sin(f.w * 1.3) * 0.7; if (f.x > W + 40) f.x = -40; }
+          else { f.y += f.s; f.x += Math.sin(f.w) * 0.5; }
+          if (f.s > 0 && f.y > H + 40) Object.assign(f, mk(true));
+          if (f.s < 0 && f.y < -40) Object.assign(f, mk(true));
+          if (fx === 'snow' && !f.emo) { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); g.fill(); continue; }
+          if (fx === 'pepero') { // 빼빼로: 과자 막대 + 초콜릿
+            g.save(); g.translate(f.x, f.y); g.rotate(f.rot + Math.sin(f.w) * 0.2); g.lineCap = 'round';
+            g.strokeStyle = '#e8c48a'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -18); g.lineTo(0, 18); g.stroke();
+            g.strokeStyle = '#5a2d12'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, -18); g.lineTo(0, 8); g.stroke();
+            g.restore(); continue;
+          }
+          g.save(); g.globalAlpha = fx === 'float' ? 0.8 : 0.9; g.translate(f.x, f.y); g.rotate(f.rot * Math.sin(f.w));
+          g.font = F.text ? `700 ${f.z + 4}px "Noto Sans KR",sans-serif` : `${f.z}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+          g.fillStyle = '#ff3d9a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f.emo ? '❄' : f.ch, 0, 0);
+          g.restore();
+        }
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', festival); else setTimeout(festival, 0);
+
   // 축하 폭죽: 화면 전체에 터지고, 그동안에도 버튼은 그대로 눌려요
   let party = null;
-  function celebrate(kind, label) {
+  // 축하는 매번 모양이 달라요: 불꽃 · 꽃가루 대포 · 별 · 이모지 비 · 풍선 (바로 전과 같은 건 피해요)
+  const CEL_MODES = ['fire', 'cannon', 'stars', 'emoji', 'balloon'];
+  const CEL_TITLES = ['개인 신기록!', '신기록 달성!', '또 해냈다!', '최고 기록 경신!', '기록 깼다!'];
+  function celebrate(kind, label, title) {
     const team = kind === 'team';
     if (party) party.stop();
+    let mode = 'fire';
+    if (!team) { const lastM = get('daese_cel_last'); const ms = CEL_MODES.filter(m => m !== lastM); mode = ms[(Math.random() * ms.length) | 0]; set('daese_cel_last', mode); }
+    const extra = team ? ['emoji', 'stars', 'cannon'][(Math.random() * 3) | 0] : '';
+    if (!title && !team) title = CEL_TITLES[(Math.random() * CEL_TITLES.length) | 0];
     const cv = document.createElement('canvas');
     cv.setAttribute('aria-hidden', 'true');
     cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:58;pointer-events:none';
     const ban = document.createElement('div');
     ban.setAttribute('role', 'status');
     ban.className = 'ds-cel' + (team ? ' team' : '');
-    ban.innerHTML = `<b>${team ? '팀 신기록!' : '개인 신기록!'}</b>${label ? `<span>${esc(label)}</span>` : ''}`;
+    ban.innerHTML = `<b>${esc(title || (team ? '팀 신기록!' : '개인 신기록!'))}</b>${label ? `<span>${esc(label)}</span>` : ''}`;
     style();
     document.body.appendChild(cv); document.body.appendChild(ban);
     let flash = null;
@@ -274,13 +456,26 @@
     const cols = team ? GOLD : PINK;
     const P = [], R = [];
     const pick = a => a[(Math.random() * a.length) | 0];
-    function burst(x, y, n, sp, ring) {
+    function burst(x, y, n, sp, ring, shape) {
       const c1 = pick(cols), c2 = pick(cols);
       for (let i = 0; i < n; i++) {
         const a = ring ? i / n * Math.PI * 2 : Math.random() * Math.PI * 2;
         const v = (ring ? 1 : 0.35 + Math.random() * 0.65) * sp * dpr;
-        P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, fade: 0.012 + Math.random() * 0.012, c: Math.random() < 0.5 ? c1 : c2, s: (team ? 2.6 : 2.2) * dpr, tw: team && Math.random() < 0.35 });
+        P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, fade: 0.012 + Math.random() * 0.012, c: Math.random() < 0.5 ? c1 : c2, s: (shape === 'star' ? 5 : team ? 2.6 : 2.2) * dpr, tw: team && Math.random() < 0.35, sh: shape || '', r: Math.random() * 6 });
       }
+    }
+    // 아래 양쪽 구석에서 쏘는 꽃가루 대포
+    function cannon(left, n) {
+      for (let i = 0; i < n; i++) {
+        const a = (left ? -1 : -1) * (Math.PI / 2 - (left ? 1 : -1) * (0.25 + Math.random() * 0.45)), v = (9 + Math.random() * 9) * dpr;
+        P.push({ x: left ? 0 : W(), y: H(), vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, fade: 0.006 + Math.random() * 0.006, c: pick(cols), s: (3 + Math.random() * 3) * dpr, sh: 'rect', r: Math.random() * 6 });
+      }
+    }
+    // 이모지 비 · 풍선
+    const E = [];
+    const EMO = team ? ['🏆', '👑', '⭐', '🥇'] : /배지/.test(title || '') ? ['🏅', '✨', '🎖️', '⭐'] : ['🚲', '⭐', '🔥', '💪', '🏅', '⚡'];
+    function emojis(n, up) {
+      for (let i = 0; i < n; i++) E.push({ ch: up ? '🎈' : pick(EMO), x: Math.random() * W(), y: up ? H() + Math.random() * H() * 0.5 : -Math.random() * H() * 0.7, vy: (up ? -(2 + Math.random() * 2) : 2.5 + Math.random() * 3) * dpr, r: up ? 0 : (Math.random() - 0.5), vr: up ? 0 : (Math.random() - 0.5) * 0.06, s: (up ? 34 + Math.random() * 22 : 24 + Math.random() * 18) * dpr, w: Math.random() * 6 });
     }
     function rocket(delay) {
       R.push({ t: delay, x: W() * (0.15 + Math.random() * 0.7), y: H() + 10, vy: -(H() / 60) * (0.9 + Math.random() * 0.25), ty: H() * (0.15 + Math.random() * 0.3) });
@@ -291,13 +486,20 @@
       for (let i = 0; i < 9; i++) rocket(i * 170 + Math.random() * 80);
       plan.push([1700, () => { burst(W() / 2, H() * 0.32, 160, 9, true); burst(W() / 2, H() * 0.32, 120, 6); }]);
       plan.push([2050, () => { burst(W() * 0.2, H() * 0.28, 110, 7); burst(W() * 0.8, H() * 0.28, 110, 7); }]);
-    } else {
+    } else if (mode === 'fire') {
       [[0.25, 0.3], [0.75, 0.25], [0.5, 0.2], [0.3, 0.45], [0.7, 0.42]].forEach(([fx, fy], i) => plan.push([i * 260, () => burst(W() * fx, H() * fy, 70, 6)]));
+    } else if (mode === 'stars') {
+      [[0.5, 0.3], [0.22, 0.22], [0.78, 0.22], [0.35, 0.5], [0.65, 0.5]].forEach(([fx, fy], i) => plan.push([i * 220, () => burst(W() * fx, H() * fy, 26, 5.5, true, 'star')]));
     }
+    if (mode === 'cannon' || extra === 'cannon') { plan.push([0, () => { cannon(true, 90); cannon(false, 90); }]); plan.push([700, () => { cannon(true, 50); cannon(false, 50); }]); }
+    if (extra === 'stars') plan.push([2300, () => burst(W() / 2, H() * 0.5, 30, 7, true, 'star')]);
+    if (mode === 'emoji' || extra === 'emoji') emojis(team ? 40 : 34);
+    if (mode === 'balloon') emojis(26, true);
+    plan.sort((a, b) => a[0] - b[0]);
     // 위에서 내려오는 종이 꽃가루
     const flakes = [];
-    for (let i = 0; i < (team ? 160 : 70); i++) flakes.push({ x: Math.random() * W(), y: -Math.random() * H() * 0.6, vy: (1.5 + Math.random() * 2.5) * dpr, vx: (Math.random() - 0.5) * dpr, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: pick(cols), w: (5 + Math.random() * 5) * dpr });
-    const END = team ? 4200 : 2800;
+    for (let i = 0; i < (team ? 160 : mode === 'fire' || mode === 'stars' ? 70 : 0); i++) flakes.push({ x: Math.random() * W(), y: -Math.random() * H() * 0.6, vy: (1.5 + Math.random() * 2.5) * dpr, vx: (Math.random() - 0.5) * dpr, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: pick(cols), w: (5 + Math.random() * 5) * dpr });
+    const END = team ? 4200 : mode === 'balloon' || mode === 'emoji' ? 3600 : 2800;
     let raf = 0, last = t0;
     function frame(now) {
       const t = now - t0, dt = Math.min(2, (now - last) / 16.7); last = now;
@@ -317,13 +519,22 @@
         p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.07 * dpr * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.fade * dt;
         if (p.life <= 0) { P.splice(i, 1); continue; }
         cx.globalAlpha = p.tw ? p.life * (0.4 + 0.6 * Math.random()) : p.life;
-        cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, 7); cx.fill();
+        cx.fillStyle = p.c;
+        if (p.sh === 'star') { cx.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? p.s * 0.45 : p.s, aa = p.r + k * Math.PI / 5; cx.lineTo(p.x + Math.cos(aa) * rr, p.y + Math.sin(aa) * rr); } cx.closePath(); cx.fill(); p.r += 0.05 * dt; }
+        else if (p.sh === 'rect') { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r += 0.15 * dt); cx.fillRect(-p.s, -p.s / 2, p.s * 2, p.s); cx.restore(); }
+        else { cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, 7); cx.fill(); }
       }
       cx.globalCompositeOperation = 'source-over';
       cx.globalAlpha = Math.max(0, Math.min(1, (END - t) / 600));
       for (const f of flakes) {
         f.y += f.vy * dt; f.x += f.vx * dt + Math.sin((t + f.w * 50) / 300) * 0.6 * dpr; f.r += f.vr * dt;
         cx.save(); cx.translate(f.x, f.y); cx.rotate(f.r); cx.fillStyle = f.c; cx.fillRect(-f.w / 2, -f.w / 4, f.w, f.w / 2); cx.restore();
+      }
+      cx.globalAlpha = Math.max(0, Math.min(1, (END - t) / 600));
+      cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      for (const e of E) {
+        e.y += e.vy * dt; e.r += e.vr * dt; const sx = e.vy < 0 ? Math.sin((t / 500) + e.w) * 1.2 * dpr : 0; e.x += sx;
+        cx.save(); cx.translate(e.x, e.y); cx.rotate(e.r); cx.font = `${e.s}px sans-serif`; cx.fillText(e.ch, 0, 0); cx.restore();
       }
       cx.globalAlpha = 1;
       if (t < END) raf = requestAnimationFrame(frame); else stop();
@@ -374,6 +585,17 @@
     /** 개인·팀 신기록인지 보고 축하해요. 돌려주는 값: 'team' | 'me' | '' */
     best,
     celebrate,
+    lucky,
+    luckyKind,
+    /** 오늘 명절·기념일 이름 ('' 이면 평범한 날). 'fools' = 만우절 */
+    fest: () => festId,
+    /** 그 날짜가 무슨 날인지 (주소의 ?fest= 는 안 봐요). 보드 기념일 배지용 */
+    festOn: d => festOf(d, true),
+    once,
+    /** 숨은 비밀 찾음 (처음이면 알려 주고 true). eggs: 이 폰에서 찾은 비밀들, EGGS: 모든 비밀 이름 */
+    egg,
+    eggs,
+    EGGS,
     /** 페이지를 닫거나 다른 앱으로 넘어갈 때 조용히 보내기 */
     beacon(app, values, id) {
       if (!API || !navigator.sendBeacon || !get(K_RIDER)) return false;
@@ -473,6 +695,14 @@
 @keyframes dsTeam{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-8deg)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.25) rotate(3deg)}18%{transform:translate(-50%,-50%) scale(1) rotate(0)}22%{transform:translate(-52%,-50%)}25%{transform:translate(-48%,-50%)}28%{transform:translate(-50%,-50%)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}}
 @keyframes dsGlow{from{filter:brightness(1)}to{filter:brightness(1.35)}}
 @keyframes dsFlash{0%{opacity:0}8%{opacity:1}25%{opacity:.4}35%{opacity:.9}100%{opacity:0}}
+.ds-lucky{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));z-index:59;pointer-events:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:linear-gradient(90deg,#3a2a00,#1a1033);border:2px solid #ffd23f;box-shadow:0 0 24px rgba(255,210,63,.55);color:#fff;white-space:nowrap;transform:translateX(-50%);animation:dsLucky 3s ease both}
+.ds-lucky b{font:400 20px "Black Han Sans","Noto Sans KR",sans-serif;color:#ffd23f}
+.ds-lucky span{font:800 24px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px}
+.ds-lucky small{font:700 12px "Noto Sans KR",sans-serif;color:#cfc3ff}
+.ds-lucky i{font-style:normal;color:#ffd23f;animation:dsTw .4s ease-in-out infinite alternate}
+@keyframes dsLucky{0%{opacity:0;transform:translate(-50%,30px) scale(.6)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
+@keyframes dsTw{from{opacity:.3;transform:scale(.7) rotate(0)}to{opacity:1;transform:scale(1.2) rotate(45deg)}}
+.ds-snow{position:fixed;inset:0;width:100%;height:100%;z-index:56;pointer-events:none}
 .ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ff3d9a;color:#000;cursor:pointer}
 `;
   let styled = false;
@@ -634,6 +864,10 @@
           }
         }
         const typed = newIn.value.trim().toUpperCase();
+        // 숨은 재미: 이니셜 칸에 특별한 글자를 쓰면 대답해요 (저장은 안 해요)
+        const WORDS = { BMX: '🚲 BMX는 이니셜이 아니라 우리 종목이에요!', LOL: '🤣 많이 웃었으면 이제 페달 밟으러 가요', ZZZ: '😴 졸리면 자고 와요. 잠도 훈련이에요',
+          ABC: '🔤 A B C 다음은? B M X!', WIN: '🏆 이길 준비 됐지요? 대세 파이팅!', GO: '🟢 출발! 게이트가 열렸어요', HI: '👋 안녕! 오늘도 왔네요', KING: '👑 왕이 되고 싶으면 배지를 모아요', LOVE: '💗 자전거도 너를 좋아해요', DAE: '🌏 대전·세종 = 대세!', SE: '🌏 대전·세종 = 대세!' };
+        if (WORDS[typed]) { err.textContent = WORDS[typed]; newIn.value = ''; egg('word'); return; }
         const r = typed || chosen;
         if (!r) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
         if (typed && !NEW_RE.test(typed)) { err.textContent = '이니셜은 성까지 영어 세 글자로 써 주세요. 예: 홍길동 → HGD'; newIn.focus(); return; }
