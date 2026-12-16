@@ -20,13 +20,26 @@
     noapi: '기록장 주소가 아직 연결되지 않았어요.',
     admin: '관리자 코드가 맞지 않아요.',
     adminSetup: '기록장 스크립트에 관리자 코드가 아직 안 들어갔어요.',
-    adminSame: '관리자 코드가 팀 코드와 같아요. 기록장 스크립트에서 다르게 바꿔 주세요.'
+    adminSame: '관리자 코드가 팀 코드와 같아요. 기록장 스크립트에서 다르게 바꿔 주세요.',
+    rider: '명단에 없는 이니셜이라 저장하지 않았어요. 양꼬치님께 이니셜을 넣어 달라고 말해 주세요.',
+    limit: '숫자가 너무 크거나 작아서 저장하지 않았어요. 다시 확인해 주세요.',
+    many: '오늘은 이 도구에 기록을 너무 많이 저장했어요. 내일 다시 해 주세요.'
   };
+  const K_LEFT = 'daese_left';   // 팀을 나간 아이 (보드 대회 결과에서 빼요)
   // 이 기기에서 고른 아이들 (부모님 폰 하나로 아이 여럿 기록할 때 칩으로 바로 바꿔요)
   const kids = () => { try { const a = JSON.parse(get(K_KIDS) || '[]'); return Array.isArray(a) ? a.filter(r => RIDER_RE.test(r)).slice(0, KIDS_MAX) : []; } catch (e) { return []; } };
   const setKids = a => set(K_KIDS, a.length ? JSON.stringify(a.slice(0, KIDS_MAX)) : '');
   const addKid = r => { if (!RIDER_RE.test(r)) return; const a = kids(); if (a.includes(r)) return; a.push(r); setKids(a.length > KIDS_MAX ? a.slice(-KIDS_MAX) : a); };
   const dropKid = r => setKids(kids().filter(x => x !== r));
+  const readList = k => { try { const a = JSON.parse(get(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  // 명단에서 빠진 아이(팀을 나간 아이)는 이 폰 칩과 내 이니셜에서도 빼요
+  function tidyKids(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const a = kids(), keep = a.filter(r => list.includes(r));
+    if (keep.length !== a.length) setKids(keep);
+    const me = get(K_RIDER);
+    if (me && me !== '-' && !list.includes(me)) { set(K_RIDER, keep[0] || ''); notify(); }
+  }
   const notify = () => { try { window.dispatchEvent(new CustomEvent('daese-rider')); } catch (e) {} };
   const fail = (e, msg) => { const x = new Error(msg || ERR[e] || '기록장에서 오류가 났어요.'); x.kind = e; return x; };
 
@@ -39,8 +52,9 @@
     } catch (e) { throw fail('net'); }
     let j;
     try { j = await res.json(); } catch (e) { throw fail('net'); }
-    if (!j.ok) throw fail(j.error, j.error === 'server' ? '기록장 오류: ' + (j.message || '') : '');
+    if (!j.ok) throw fail(j.error, j.error === 'server' ? '기록장 오류: ' + (j.message || '') : j.error === 'limit' && j.message ? ERR.limit.replace('숫자가', `${j.message.replace(/ [^ ]*$/, '')} 숫자가`) : '');
     if (j.renamed) follow(j.renamed);
+    if (Array.isArray(j.left)) set(K_LEFT, j.left.length ? JSON.stringify(j.left) : '');
     return j;
   }
   async function call(params, post) {
@@ -87,7 +101,7 @@
             try { await send(Object.assign({}, item, { code: get(K_CODE) }), true); done.push(item); sent.push(item); continue; }
             catch (e2) { if (e2.kind === 'net') break; }
           }
-          if (e.kind === 'server') { done.push(item); continue; }   // 기록장이 받을 수 없는 기록이에요. 다시 보내도 안 돼요
+          if (['server', 'rider', 'limit', 'many'].includes(e.kind)) { done.push(item); continue; }   // 기록장이 받을 수 없는 기록이에요. 다시 보내도 안 돼요
           break;   // 팀 코드가 틀렸거나 기록장 설정 전: 고칠 때까지 기다려요
         }
       }
@@ -688,12 +702,15 @@
     setCode: c => set(K_CODE, c),
     newId,
     fileId,
-    riders: () => call({ action: 'riders' }).then(j => j.riders),
+    riders: () => call({ action: 'riders' }).then(j => { tidyKids(j.riders); return j.riders; }),
     /** 기록 탭들 ('숨은비밀' 탭은 빼고, 아이들 찾은 비밀로 따로 챙겨요) */
     list: () => call({ action: 'list' }).then(j => { eggRows(j.apps); bdayRows(j.apps); return (j.apps || []).filter(a => a.name !== EGG_APP && a.name !== BDAY_APP); }),
     /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
     history: (rider, since, apps) => call({ action: 'history', rider, since: since || '', apps: (apps || []).join(',') }).then(j => j.apps),
-    addRider: r => call({ action: 'addRider', rider: r }, true).then(j => j.riders),
+    /** 관리자: 새 아이 이니셜 넣기 */
+    addRider: r => call({ action: 'addRider', rider: r, admin: get(K_ADMIN) }, true).then(j => j.riders),
+    /** 팀을 나간 아이 이니셜 */
+    left: () => readList(K_LEFT),
     /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. 신호가 없으면 이 폰에 보관하고 { queued: true }를 돌려줘요 */
     save,
     /** 보관해 둔 기록 수, 지금 보내기 */
@@ -731,7 +748,8 @@
     setAdmin: c => set(K_ADMIN, c),
     checkAdmin: c => call({ action: 'admin', admin: c }, true),
     del: (app, id) => call({ action: 'delete', app, id, admin: get(K_ADMIN) }, true),
-    delRider: r => call({ action: 'deleteRider', rider: r, admin: get(K_ADMIN) }, true),
+    /** 관리자: 그 아이 기록을 모두 지우고 명단에서 빼요. left면 팀을 나간 아이로 기억해요 */
+    delRider: (r, left) => call({ action: 'deleteRider', rider: r, admin: get(K_ADMIN), left: left ? 1 : '' }, true).then(j => { if (left) { bdayKeep(r, 0); set(K_EGG, JSON.stringify((m => (delete m[r], m))(readMap(K_EGG)))); } return j; }),
     /** 한 선수의 이니셜을 모든 기록에서 바꿔요 (관리자) */
     renameRider: (from, to) => call({ action: 'renameRider', from, to, admin: get(K_ADMIN) }, true),
     newRe: NEW_RE,
@@ -924,7 +942,7 @@
   ${opts.remember === false ? '' : '<p>아이가 여럿이면 한 명씩 골라 두세요. 위쪽 <b>우리 아이</b> 칩으로 바로 바꿔요.</p>'}
   <label>팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드"></label>
   <div id="dsList"><label>이니셜 고르기</label><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
-  <label>처음이면 이니셜 쓰기 (성까지 영어 세 글자)<input id="dsNew" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: 홍길동 → HGD"></label>
+  <label>이니셜 쓰기 (새 아이는 관리자 폰에서만 넣어요)<input id="dsNew" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: 홍길동 → HGD"></label>
   <div id="dsMineW"${opts.remember === false ? ' hidden' : ''}><label>이 기기 아이 칩</label><div class="ds-mine" id="dsMine"></div></div>
   <p class="ds-err" id="dsErr"></p>
   <div class="ds-row">${opts.skipLabel ? `<button class="ds-skip" id="dsSkip">${esc(opts.skipLabel)}</button>` : ''}<button id="dsCancel">닫기</button><button class="ds-go" id="dsOk">확인</button></div>
@@ -949,8 +967,10 @@
       const onKey = e => { if (e.key === 'Escape') close(null); };
       document.addEventListener('keydown', onKey);
 
+      let roster = null;
       function drawChips(list) {
-        if (!list.length) { chips.innerHTML = '<p>아직 명단이 없어요. 아래에 이니셜을 써 주세요.</p>'; return; }
+        roster = list;
+        if (!list.length) { chips.innerHTML = '<p>아직 명단이 없어요. 양꼬치님이 보드 관리 모드에서 이니셜을 넣으면 나와요.</p>'; return; }
         chips.innerHTML = list.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === chosen}">${esc(r)}</button>`).join('');
       }
       chips.addEventListener('click', e => {
@@ -996,7 +1016,9 @@
         if (!r) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
         if (typed && !NEW_RE.test(typed)) { err.textContent = '이니셜은 성까지 영어 세 글자로 써 주세요. 예: 홍길동 → HGD'; newIn.focus(); return; }
         if (!RIDER_RE.test(r)) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
-        if (typed && API) {
+        if (typed && API && !(roster && roster.includes(typed))) {
+          // 명단에 없는 새 이니셜은 관리자 폰에서만 넣어요 (아이들이 아무 이니셜이나 만들지 못하게)
+          if (!get(K_ADMIN)) { err.textContent = roster ? '명단에 없는 이니셜이에요. 위에서 고르거나, 새 아이는 양꼬치님께 넣어 달라고 해 주세요.' : '명단을 받지 못했어요. 인터넷을 확인하고 다시 해 주세요.'; newIn.focus(); return; }
           $('dsOk').disabled = true;
           try { await D.addRider(r); }
           catch (e) { err.textContent = e.message; $('dsOk').disabled = false; return; }

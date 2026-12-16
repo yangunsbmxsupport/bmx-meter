@@ -8,7 +8,9 @@
  * - 기록 탭: 앱마다 한 탭 (예: "미터"). 한 줄 = 한 번 탄 기록.
  *   A열 날짜시간, B열 이니셜, C열 기록ID, D열부터 앱이 보낸 값.
  *   앱이 새 항목을 보내면 오른쪽에 열이 하나 더 생겨요.
- * - 선수 탭: 이니셜, 처음 기록, 마지막 기록, 기록 수. 새 이니셜은 저절로 추가돼요.
+ * - 선수 탭: 이니셜, 처음 기록, 마지막 기록, 기록 수. 명단에 있는 이니셜만 저장할 수 있어요.
+ *   새 아이는 대세 보드 관리 모드에서 넣고, 팀을 나간 아이는 관리 모드에서 내보내요 (기록도 모두 지워요).
+ * - 장난 입력 막기: 말이 안 되는 숫자(LIMITS)와 하루에 너무 많은 새 기록(DAY_MAX)은 받지 않아요.
  * - 지우기: 대세 보드에서 관리자 코드를 넣은 기기만 기록을 지울 수 있어요.
  *   시트에서 줄을 직접 지워도 돼요.
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: HD → YHD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
@@ -38,14 +40,15 @@ function handle_(p) {
     if (TEAM_CODE === '여기에-팀코드') return out_({ ok: false, error: 'setup' });
     if (String(p.code || '') !== TEAM_CODE) return out_({ ok: false, error: 'code' });
     autoRename_();
+    seedRoster_();
     if (ADMIN_ACTIONS.indexOf(p.action) >= 0) {
       const bad = adminError_(p);
       if (bad) return out_({ ok: false, error: bad });
     }
     switch (p.action) {
-      case 'riders': return out_({ ok: true, riders: riders_(), renamed: aliases_() });
-      case 'addRider': return withLock_(() => { touchRider_(cleanRider_(p.rider), null, false); return { ok: true, riders: riders_() }; });
-      case 'list': return out_({ ok: true, apps: list_(), renamed: aliases_() });
+      case 'riders': return out_({ ok: true, riders: riders_(), renamed: aliases_(), left: left_() });
+      case 'addRider': return withLock_(() => addRider_(p));
+      case 'list': return out_({ ok: true, apps: list_(), renamed: aliases_(), left: left_() });
       case 'history': return out_({ ok: true, apps: history_(p) });
       case 'save': return withLock_(() => save_(p));
       case 'admin': return out_({ ok: true });
@@ -60,7 +63,7 @@ function handle_(p) {
 }
 
 // ---------- 관리자 (지우기) ----------
-const ADMIN_ACTIONS = ['admin', 'delete', 'deleteRider', 'renameRider'];
+const ADMIN_ACTIONS = ['admin', 'addRider', 'delete', 'deleteRider', 'renameRider'];   // 새 이니셜도 관리자만 넣어요
 function adminError_(p) {
   if (!ADMIN_CODE || ADMIN_CODE === '여기에-관리자코드') return 'adminSetup';
   if (ADMIN_CODE === TEAM_CODE) return 'adminSame';
@@ -104,9 +107,14 @@ function cleanTime_(at) {
 // ---------- 기록 저장 (같은 기록ID면 그 줄을 고쳐 써요) ----------
 function save_(p) {
   const app = cleanApp_(p.app), rider = alias_(cleanRider_(p.rider));
+  if (riders_().indexOf(rider) < 0) return { ok: false, error: 'rider' };   // 명단(관리자가 넣은 이니셜)에 있는 아이만 저장해요
   const id = String(p.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40) || Utilities.getUuid();
   const values = p.values && typeof p.values === 'object' ? p.values : {};
   const keys = Object.keys(values).slice(0, 40).map(k => String(k).trim().slice(0, 30)).filter(k => k && FIXED.indexOf(k) < 0);
+  for (const k of keys) {                                    // 말이 안 되는 숫자는 받지 않아요 (장난 입력 막기)
+    const lim = LIMITS[k], v = values[k];
+    if (lim && typeof v === 'number' && (v < lim[0] || v > lim[1])) return { ok: false, error: 'limit', message: k + ' ' + v };
+  }
 
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(app);
@@ -131,6 +139,7 @@ function save_(p) {
   if (sh.getLastRow() > 1) {
     found = sh.getRange(2, 3, sh.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
   }
+  if (!found && !dayCount_(app, rider)) return { ok: false, error: 'many' };
   if (found) sh.getRange(found.getRow(), 1, 1, row.length).setValues([row]);
   else sh.appendRow(row);
 
@@ -138,7 +147,52 @@ function save_(p) {
   return { ok: true, id: id, updated: !!found, rider: rider };
 }
 
+// ---------- 장난 입력 막기 ----------
+// 칸 이름별로 받을 수 있는 숫자 [가장 작은, 가장 큰]. 아이들 기록으로 넉넉하게 잡았어요
+const LIMITS = {
+  '제자리 멀리뛰기(cm)': [20, 350], '점프 스쿼트(회)': [0, 300], '푸시업(회)': [0, 200], '플랭크(초)': [0, 900],
+  '윗몸일으키기(회)': [0, 300], '벽 앉기(초)': [0, 900], '1분 버피(회)': [0, 50],
+  '최대 파워(W)': [0, 2500], '평균 파워(W)': [0, 2500], '가장 빠른 랩(초)': [3, 900], '평균 랩(초)': [3, 900], '랩 수(바퀴)': [0, 200],
+  '힐 타임(초)': [0, 30], '반응 시간(초)': [0, 10], '손가락 반응(초)': [0, 10]
+};
+const DAY_MAX = 60;   // 한 아이가 한 도구에 하루에 새로 저장할 수 있는 기록 수
+function dayCount_(app, rider) {
+  try {
+    const c = CacheService.getScriptCache(), key = 'n-' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd') + '-' + rider + '-' + app;
+    const n = +(c.get(key) || 0);
+    if (n >= DAY_MAX && NOT_RECORDS.indexOf(app) < 0) return false;
+    c.put(key, String(n + 1), 21600);
+  } catch (e) {}
+  return true;
+}
+
 // ---------- 선수 명단 ----------
+// 우리 팀 아이들 (대회 결과에 있는 이니셜). 처음 연결 때 한 번 명단에 넣어요. 그 뒤로는 관리자가 보드에서 넣고 빼요
+const ROSTER = ['JHY', 'JWC', 'JWJ', 'LBR', 'LJI', 'PJY', 'PMS', 'PTS', 'SLC', 'SLH', 'YHD'];
+const ROSTER_KEY = 'roster1';
+function seedRoster_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty(ROSTER_KEY)) return;
+  withLock_(() => {
+    if (props.getProperty(ROSTER_KEY)) return {};
+    const have = riders_(), gone = left_();
+    ROSTER.filter(r => have.indexOf(r) < 0 && gone.indexOf(r) < 0).forEach(r => touchRider_(r, null, false));
+    props.setProperty(ROSTER_KEY, new Date().toISOString());
+    return {};
+  });
+}
+/** 팀을 나간 아이 (보드 대회 결과에서도 빼요) */
+function left_() {
+  try { const a = JSON.parse(PropertiesService.getScriptProperties().getProperty('left') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function setLeft_(a) { PropertiesService.getScriptProperties().setProperty('left', JSON.stringify(a)); }
+function addRider_(p) {
+  const rider = cleanRider_(p.rider);
+  touchRider_(rider, null, false);
+  const gone = left_();
+  if (gone.indexOf(rider) >= 0) setLeft_(gone.filter(r => r !== rider));   // 다시 온 아이
+  return { ok: true, riders: riders_(), left: left_() };
+}
 function riderSheet_() {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(RIDER_TAB);
@@ -255,7 +309,8 @@ function deleteRider_(p) {
     const cell = rs.getRange(2, 1, rs.getLastRow() - 1, 1).createTextFinder(rider).matchEntireCell(true).findNext();
     if (cell) rs.deleteRow(cell.getRow());
   }
-  return { ok: true, deleted: deleted, riders: riders_() };
+  if (p.left) { const gone = left_(); if (gone.indexOf(rider) < 0) { gone.push(rider); setLeft_(gone); } }
+  return { ok: true, deleted: deleted, riders: riders_(), left: left_() };
 }
 
 /** 지운 뒤 선수 탭의 처음·마지막 기록과 기록 수를 다시 세요. */

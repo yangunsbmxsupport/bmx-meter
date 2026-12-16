@@ -69,7 +69,7 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 <div id="kids"></div>
 <main id="list"></main>
 <div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
-<script src="../daese.js?v=29"></script>
+<script src="../daese.js?v=30"></script>
 <script>
 'use strict';
 const APP = '웨이트';
@@ -80,13 +80,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // 항목. k는 기록장 칸 이름이에요 (괄호 안은 단위). 모두 클수록 좋은 기록이에요.
 // t: num = 숫자 넣기, count = + 로 세기, time = 초 재기, min1 = 1분 타이머 + 세기
 const ITEMS = [
-  { k: '제자리 멀리뛰기(cm)', n: '제자리 멀리뛰기', u: 'cm', t: 'num', how: '두 발을 모으고 뛰어 출발선에서 뒤꿈치까지. 두 번 뛰어 좋은 기록' },
-  { k: '점프 스쿼트(회)', n: '점프 스쿼트', u: '회', t: 'count', how: '쉬지 않고 멈출 때까지 한 횟수' },
-  { k: '푸시업(회)', n: '푸시업', u: '회', t: 'count', how: '몸을 일자로, 가슴이 바닥 가까이 내려가야 1회' },
-  { k: '플랭크(초)', n: '플랭크', u: '초', t: 'time', how: '팔꿈치를 대고 몸이 일자로 버틴 시간. 엉덩이가 내려가면 끝' },
-  { k: '윗몸일으키기(회)', n: '윗몸일으키기', u: '회', t: 'count', how: '무릎 세우고, 멈출 때까지 한 횟수' },
-  { k: '벽 앉기(초)', n: '벽 앉기', u: '초', t: 'time', how: '벽에 등을 대고 무릎 90도로 앉아 버틴 시간' },
-  { k: '1분 버피(회)', n: '1분 버피', u: '회', t: 'min1', how: '1분 동안 엎드렸다 일어나 뛰기를 한 횟수' }
+  { k: '제자리 멀리뛰기(cm)', lim: [20, 350], n: '제자리 멀리뛰기', u: 'cm', t: 'num', how: '두 발을 모으고 뛰어 출발선에서 뒤꿈치까지. 두 번 뛰어 좋은 기록' },
+  { k: '점프 스쿼트(회)', lim: [0, 300], n: '점프 스쿼트', u: '회', t: 'count', how: '쉬지 않고 멈출 때까지 한 횟수' },
+  { k: '푸시업(회)', lim: [0, 200], n: '푸시업', u: '회', t: 'count', how: '몸을 일자로, 가슴이 바닥 가까이 내려가야 1회' },
+  { k: '플랭크(초)', lim: [0, 900], n: '플랭크', u: '초', t: 'time', how: '팔꿈치를 대고 몸이 일자로 버틴 시간. 엉덩이가 내려가면 끝' },
+  { k: '윗몸일으키기(회)', lim: [0, 300], n: '윗몸일으키기', u: '회', t: 'count', how: '무릎 세우고, 멈출 때까지 한 횟수' },
+  { k: '벽 앉기(초)', lim: [0, 900], n: '벽 앉기', u: '초', t: 'time', how: '벽에 등을 대고 무릎 90도로 앉아 버틴 시간' },
+  { k: '1분 버피(회)', lim: [0, 50], n: '1분 버피', u: '회', t: 'min1', how: '1분 동안 엎드렸다 일어나 뛰기를 한 횟수' }
 ];
 
 // 지난번 기록 (이 기기에만): { 이니셜: { 칸: [값, 시각] } }
@@ -194,6 +194,9 @@ async function save() {
   const values = {};
   ITEMS.forEach((it, i) => { const v = val(i); if (v != null) values[it.k] = v; });
   if (!Object.keys(values).length) return;
+  // 말이 안 되는 숫자는 저장하지 않아요 (기록장도 같은 기준으로 막아요)
+  const bad = ITEMS.find(it => values[it.k] != null && (values[it.k] < it.lim[0] || values[it.k] > it.lim[1]));
+  if (bad) { DS.toast(`${bad.n} ${values[bad.k]}${bad.u}는 너무 ${values[bad.k] > bad.lim[1] ? '커요' : '작아요'}. ${bad.lim[0]}~${bad.lim[1]}${bad.u} 사이로 다시 확인해 주세요`, 'bad'); return; }
   if (!DS.configured) { DS.toast('기록장이 아직 연결되지 않았어요.', 'bad'); return; }
   if (!DS.code() || !DS.rider()) { await DS.pick({ title: '누구 기록이에요?' }); drawLast(); if (!DS.code() || !DS.rider()) return; }
   busy = true; refresh();
