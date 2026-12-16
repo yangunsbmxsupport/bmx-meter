@@ -191,6 +191,7 @@ header{padding-left:8px}
  </div>
 </div>
 <script src="../daese.js?v=25"></script>
+<script src="fun.js?v=1"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -612,7 +613,10 @@ function frame(ts) {
   if (M.fire < 0.01) M.fire = 0;
   const [w, h, d] = fit(rc);
   rx.setTransform(d, 0, 0, d, 0, 0); rx.clearRect(0, 0, w, h);
+  const fun = window.PedalFun;
+  if (fun) fun.back(rx, w, h, M.crank * ratio(), M.time);
   drawRider(rx, w, h, M.crank, M.rpm, M.fire, M.time);
+  if (fun) fun.front(rx, w, h, { dt, rpm: M.rpm, live: S.cadLive, rider: DS.rider(), demo: cfg.demo, dist: S.dist });
   requestAnimationFrame(frame);
 }
 
