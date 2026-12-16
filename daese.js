@@ -163,6 +163,35 @@
   };
   window.Daese = D;
 
+  // ---------- 새 버전 확인 ----------
+  // 깃허브 페이지는 화면을 10분쯤 저장해 두고 써요. 그래서 홈 화면 아이콘으로 열면 고친 화면이 늦게 보일 수 있어요.
+  // 열 때마다 이 페이지가 서버에서 새로 바뀌었는지 물어보고, 바뀌었으면 한 번만 새로 열어요.
+  // 이미 누르기 시작했거나 앱으로 돌아왔을 때는 쓰던 걸 날리지 않게 '새로 열기' 알림만 띄워요.
+  (function () {
+    if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
+    const mine = Date.parse(document.lastModified);
+    if (!mine) return;
+    const KEY = 'daese_upd:' + location.pathname;
+    let touched = false, last = 0;
+    ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => { touched = true; }, { once: true, capture: true }));
+    async function check(auto) {
+      last = Date.now();
+      try {
+        // no-cache: 저장해 둔 화면을 서버에 확인받고, 바뀌었으면 새 화면으로 바꿔 넣어요 (다음 새로 열기에 그대로 쓰여요)
+        const r = await fetch(location.pathname + location.search, { cache: 'no-cache', credentials: 'same-origin' });
+        const lm = Date.parse(r.headers.get('last-modified') || '');
+        if (!r.ok || !lm || lm <= mine + 1000) return;
+        let tried = ''; try { tried = sessionStorage.getItem(KEY) || ''; } catch (e) {}
+        if (tried === String(lm)) return; // 이 버전으로 이미 한 번 새로 열었어요. 또 열지 않아요
+        const go = () => { try { sessionStorage.setItem(KEY, String(lm)); } catch (e) {} location.reload(); };
+        if (auto && !touched) go();
+        else toast('대세가 새로 바뀌었어요', '', { label: '새로 열기', run: go });
+      } catch (e) {}
+    }
+    setTimeout(() => check(true), 0);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5 * 60e3) check(false); });
+  })();
+
   // ---------- 화면 조각 (다크 테마, 분홍 포인트) ----------
   const css = `
 .ds-back{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
