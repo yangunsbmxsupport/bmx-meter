@@ -558,9 +558,10 @@ function drawAll_() {
   const mine = D.rider();
   $('riders').innerHTML = `<button class="all" data-r="" aria-pressed="${!V.rider}">전체 순위</button>` +
     riders.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
-  // 선수를 고르면 그 아이 월간 리포트로 가는 줄
-  $('repLink').hidden = !V.rider || V.demo || inR;
-  if (V.rider) { $('repLink').href = '../report/?r=' + encodeURIComponent(V.rider); $('repLink').innerHTML = `<b>${esc(V.rider)}</b> 월간·연간 리포트 보기 <span aria-hidden="true">›</span>`; }
+  // 그 아이 월간 리포트로 가는 줄. 선수를 고르면 그 아이, 전체 순위에서는 이 폰의 우리 아이(칩이 없으면 숨겨요)
+  const rep = String(V.rider || mine || '').trim().toUpperCase();
+  $('repLink').hidden = !rep || V.demo || inR;
+  if (rep) { $('repLink').href = '../report/?r=' + encodeURIComponent(rep); $('repLink').innerHTML = `<b>${esc(rep)}</b> 월간·연간 리포트 보기 <span aria-hidden="true">›</span>`; }
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
   drawChart(); drawRing(); drawStats(); drawDays(); drawTable();
