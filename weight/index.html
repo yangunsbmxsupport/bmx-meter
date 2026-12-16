@@ -69,7 +69,7 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 <div id="kids"></div>
 <main id="list"></main>
 <div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
-<script src="../daese.js?v=27"></script>
+<script src="../daese.js?v=28"></script>
 <script>
 'use strict';
 const APP = '웨이트';
@@ -217,6 +217,20 @@ $('clear').addEventListener('click', () => { stopRun(false); ITEMS.forEach((it, 
 $('me').addEventListener('click', async () => { await DS.pick({ title: '누구 기록이에요?' }); drawLast(); });
 DS.kidBar($('kids'), drawLast);
 drawLast(); refresh();
+// 숨은 재미: 위쪽 아령 그림을 5번 누르면 근육 자랑 💪
+{
+  const ic = document.querySelector('header .tic') || document.querySelector('.tic'); let taps = [];
+  if (ic) { ic.style.cursor = 'pointer'; ic.addEventListener('click', () => {
+    const now = Date.now(); taps = taps.filter(t => now - t < 2000); taps.push(now);
+    ic.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 180 });
+    if (taps.length < 5) return; taps = [];
+    const m = document.createElement('div'); m.textContent = '💪';
+    m.style.cssText = 'position:fixed;left:50%;top:45%;z-index:60;pointer-events:none;font-size:40px;transform:translate(-50%,-50%)';
+    document.body.appendChild(m);
+    m.animate([{ transform: 'translate(-50%,-50%) scale(.3) rotate(-20deg)' }, { transform: 'translate(-50%,-50%) scale(4) rotate(10deg)', offset: .5 }, { transform: 'translate(-50%,-50%) scale(3.4) rotate(-10deg)', offset: .75 }, { transform: 'translate(-50%,-50%) scale(5)', opacity: 0 }], { duration: 1600, easing: 'ease-out' }).onfinish = () => m.remove();
+    if (!(window.Daese && Daese.egg && Daese.egg('flex'))) Daese.toast('💪 근육 자랑! 오늘도 튼튼', 'ok');
+  }); }
+}
 </script>
 </body>
 </html>
