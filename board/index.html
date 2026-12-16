@@ -19,6 +19,8 @@
 html{word-break:keep-all;overflow-wrap:break-word}
 :root{color-scheme:dark;--bg:#000;--tile:#161616;--line:#2a2a2a;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--bad:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
+/* hidden 붙은 칸은 class에 display가 있어도 꼭 숨겨요 (빈 리포트 칸이 보이던 문제) */
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
 body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 14px;background:var(--acc);color:#000}
@@ -556,9 +558,10 @@ function drawAll_() {
   const mine = D.rider();
   $('riders').innerHTML = `<button class="all" data-r="" aria-pressed="${!V.rider}">전체 순위</button>` +
     riders.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
-  // 선수를 고르면 그 아이 월간 리포트로 가는 줄
-  $('repLink').hidden = !V.rider || V.demo || inR;
-  if (V.rider) { $('repLink').href = '../report/?r=' + encodeURIComponent(V.rider); $('repLink').innerHTML = `<b>${esc(V.rider)}</b> 월간·연간 리포트 보기 <span aria-hidden="true">›</span>`; }
+  // 그 아이 월간 리포트로 가는 줄. 선수를 고르면 그 아이, 전체 순위에서는 이 폰의 우리 아이(칩이 없으면 숨겨요)
+  const rep = String(V.rider || mine || '').trim().toUpperCase();
+  $('repLink').hidden = !rep || V.demo || inR;
+  if (rep) { $('repLink').href = '../report/?r=' + encodeURIComponent(rep); $('repLink').innerHTML = `<b>${esc(rep)}</b> 월간·연간 리포트 보기 <span aria-hidden="true">›</span>`; }
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
   drawChart(); drawRing(); drawStats(); drawDays(); drawTable();
