@@ -66,7 +66,7 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 .legend em{font-style:normal}
 #rec{grid-area:rec;display:flex;align-items:center;gap:8px;background:var(--tile);border-radius:14px;padding:6px 8px 6px 14px}
 #recstate{font-size:13px;color:var(--dim);width:4.5em}
-#clock{font:800 34px/1 var(--num);font-variant-numeric:tabular-nums;flex:1;white-space:nowrap}
+#clock{font:800 34px/1 var(--num);font-variant-numeric:tabular-nums;flex:1;min-width:3.1em;white-space:nowrap}
 #rec button{flex:none;white-space:nowrap}
 #kids{padding:6px 8px 0}
 #riderBtn{min-width:58px;padding:0 10px;font-family:var(--num);font-size:19px;letter-spacing:.5px;color:var(--acc);border-color:#5a1838}
@@ -118,8 +118,8 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 @media (orientation:landscape) and (max-height:500px){
  header{padding-block:3px}header button{min-height:34px}h1{font-size:16px}
  main{gap:6px;padding:6px;grid-template-rows:45fr 55fr auto;
-  grid-template-areas:"cad pow stats" "stage stage stats" "stage stage rec"}
- #graphBox,#recstate{display:none}
+  grid-template-areas:"cad pow stats" "stage stage stats" "rec rec stats"}
+ #graphBox,#recstate,#src,header .desc{display:none}
  #stats{gap:4px}
  .st{padding:1px 8px}
  .st span{font-size:clamp(9px,min(28cqh,9cqw),13px);line-height:1.1}
@@ -231,7 +231,7 @@ function parseCSC(dv) {
   return out;
 }
 class RevCalc {
-  constructor(crank) { this.crank = crank; this.maxRate = crank ? 320 : 2500; this.last = null; this.lastChange = 0; this.lastSeen = -100; this.rate = 0; this.newRevs = 0; }
+  constructor(crank) { this.crank = crank; this.maxRate = crank ? 250 : 2500; /* 케이던스 250rpm 넘는 값은 튐으로 보고 버려요 */ this.last = null; this.lastChange = 0; this.lastSeen = -100; this.rate = 0; this.newRevs = 0; }
   feed(s, t) {
     this.lastSeen = t;
     const p = this.last; this.last = s;
