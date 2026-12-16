@@ -207,7 +207,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
   </div>
  </div>
 </div>
-<script src="../daese.js?v=26"></script>
+<script src="../daese.js?v=27"></script>
 <script src="fun.js?v=1"></script>
 <script>
 {
@@ -706,10 +706,12 @@ function riderLabel() {
 async function chooseRider(opts) { const r = await DS.pick(opts); riderLabel(); return r; }
 async function saveNow() {
   savingNow = true; S.rec = false; show();
-  const who = DS.rider();
+  const who = DS.rider(), rec = record(), sid = sessionId;
   try {
-    const res = await DS.save(APP, record(), sessionId);
+    const res = await DS.save(APP, rec, sid);
     clearSession();
+    const maxP = rec['최대 파워(W)'], rid = (res && res.id) || sid;
+    if (maxP && rid && DS.best) DS.best(APP, '최대 파워(W)', who, rid, maxP, { higher: true, label: `${who} 최대 파워 ${maxP}W` });
     DS.toast(res && res.queued ? `신호가 없어서 ${who} 기록을 이 폰에 보관했어요. 신호가 잡히면 저절로 보내요.` : who + ' 기록을 대세 기록장에 저장했어요', 'ok');
   } catch (e) {
     saveFailed = true; // 버튼은 초기화로 바뀌어요 (저장 안 하고 지우기)
