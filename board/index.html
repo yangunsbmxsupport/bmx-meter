@@ -59,6 +59,7 @@ td.rank.pod{color:var(--acc)}
 tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
 .tabs button{flex:none;font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
@@ -535,6 +536,43 @@ function keepPlace() {
   const plain = !isRace() && !r && V.app === '미터'; // 처음 여는 자리면 주소를 깔끔하게 둬요
   try { history.replaceState(null, '', location.pathname + (plain ? '' : '?' + p)); } catch (e) {}
 }
+// 탭·이니셜 버튼 줄: 목록이 같으면 버튼을 새로 만들지 않고 고른 표시만 바꿔요.
+// 버튼을 통째로 새로 만들면, 누르는 사이에 (예전 기록·명단이 늦게 도착해서) 화면이 다시 그려질 때 그 터치가 사라져요.
+function setBtns(box, items) {
+  const keys = items.map(i => i.key).join('\u0001');
+  if (box.dataset.keys !== keys || box.children.length !== items.length) {
+    box.textContent = '';
+    for (const i of items) { const b = document.createElement('button'); b.textContent = i.label; box.appendChild(b); }
+    box.dataset.keys = keys;
+  }
+  items.forEach((i, n) => {
+    const b = box.children[n];
+    if (b.textContent !== i.label) b.textContent = i.label;
+    for (const [a, v] of Object.entries(i.attrs)) if (b.getAttribute(a) !== v) b.setAttribute(a, v);
+  });
+}
+// 한 번 터치로 바로: 아이폰은 화면이나 버튼 줄이 아직 미끄러지는 중에 누르면 그 터치를 '멈추기'로만 쓰고 클릭을 안 보내요.
+// 그래서 손가락을 뗄 때(pointerup) 거의 안 움직였으면 바로 눌린 걸로 치고, 뒤따라오는 클릭은 한 번 건너뛰어요.
+function onTap(box, sel, fn) {
+  let down = null, skip = null;
+  box.addEventListener('pointerdown', e => {
+    const b = e.target.closest(sel);
+    down = b && e.isPrimary && e.pointerType !== 'mouse' ? { b, x: e.clientX, y: e.clientY, t: Date.now() } : null;
+  });
+  box.addEventListener('pointercancel', () => { down = null; });
+  box.addEventListener('pointerup', e => {
+    const d = down; down = null;
+    if (!d || !d.b.isConnected || d.b.disabled || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || Date.now() - d.t > 800) return;
+    if (e.target.closest(sel) !== d.b) return;
+    skip = { b: d.b, t: Date.now() };
+    fn(d.b);
+  });
+  box.addEventListener('click', e => {
+    const b = e.target.closest(sel); if (!b || b.disabled) return;
+    if (skip && skip.b === b && Date.now() - skip.t < 1000) { skip = null; return; }
+    skip = null; fn(b);
+  });
+}
 function drawAll() { drawAll_(); keepPlace(); }
 function drawAll_() {
   const hasRaces = !V.demo && races && races.length, inR = isRace();
@@ -542,7 +580,7 @@ function drawAll_() {
   $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
   const tabs = inR ? [{ name: RES, label: '대회별 결과' }].concat(V.apps.filter(a => isRaceName(a.name)).map(a => ({ name: a.name, label: META[a.name].label })))
     : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로)
-  $('tabs').innerHTML = tabs.map(t => `<button role="tab" data-app="${esc(t.name)}" aria-selected="${t.name === V.app}">${esc(t.label)}</button>`).join('');
+  setBtns($('tabs'), tabs.map(t => ({ key: t.name, label: t.label, attrs: { role: 'tab', 'data-app': t.name, 'aria-selected': String(t.name === V.app) } })));
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
   if (V.app === RES) {
@@ -556,8 +594,8 @@ function drawAll_() {
   // 주소에 있던 선수는 명단에 보이면 그때 골라요 (예전 기록 명단이 늦게 올 수 있어요)
   if (V.wantRider && riders.includes(V.wantRider)) { V.rider = V.wantRider; V.wantRider = ''; ensureHist(V.rider); }
   const mine = D.rider();
-  $('riders').innerHTML = `<button class="all" data-r="" aria-pressed="${!V.rider}">전체 순위</button>` +
-    riders.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
+  setBtns($('riders'), [{ key: '', label: '전체 순위', attrs: { class: 'all', 'data-r': '', 'aria-pressed': String(!V.rider) } }]
+    .concat(riders.map(r => ({ key: r, label: r, attrs: { class: r === mine ? 'mine' : '', 'data-r': r, 'aria-pressed': String(r === V.rider) } }))));
   // 그 아이 월간 리포트로 가는 줄. 선수를 고르면 그 아이, 전체 순위에서는 이 폰의 우리 아이(칩이 없으면 숨겨요)
   const rep = String(V.rider || mine || '').trim().toUpperCase();
   $('repLink').hidden = !rep || V.demo || inR;
@@ -606,8 +644,7 @@ function drawResults() {
 $('resSel').addEventListener('change', () => { V.race = $('resSel').value; drawResults(); });
 $('resPrev').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i < l.length - 1) { V.race = l[i + 1].key; drawResults(); } });
 $('resNext').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i > 0) { V.race = l[i - 1].key; drawResults(); } });
-$('sect').addEventListener('click', e => {
-  const b = e.target.closest('button[data-s]'); if (!b) return;
+onTap($('sect'), 'button[data-s]', b => {
   const toRace = b.dataset.s === 'race'; if (toRace === isRace()) return;
   if (toRace) { V.lastTrain = V.app; V.app = RES; }
   else V.app = V.apps.some(a => a.name === V.lastTrain) ? V.lastTrain : (V.apps.find(a => a.name === '미터') || V.apps.find(a => !isRaceName(a.name)) || V.apps[0]).name;
@@ -997,10 +1034,10 @@ async function renameRider(r, b) {
 }
 
 // ---------- 고르기 ----------
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-app]'); if (!b) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
-$('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
+onTap($('tabs'), 'button[data-app]', b => { V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
+onTap($('riders'), 'button[data-r]', b => { V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); });
-$('modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; V.mode = b.dataset.m; drawChart(); });
+onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; drawChart(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
