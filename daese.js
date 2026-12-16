@@ -30,9 +30,7 @@
   const notify = () => { try { window.dispatchEvent(new CustomEvent('daese-rider')); } catch (e) {} };
   const fail = (e, msg) => { const x = new Error(msg || ERR[e] || '기록장에서 오류가 났어요.'); x.kind = e; return x; };
 
-  async function call(params, post) {
-    if (!API) throw fail('noapi');
-    const body = Object.assign({ code: get(K_CODE) }, params);
+  async function send(body, post) {
     let res;
     try {
       res = post
@@ -45,6 +43,81 @@
     if (j.renamed) follow(j.renamed);
     return j;
   }
+  async function call(params, post) {
+    if (!API) throw fail('noapi');
+    return send(Object.assign({ code: get(K_CODE) }, params), post);
+  }
+
+  // ---------- 못 보낸 기록 보관함 ----------
+  // 언덕·트랙에서 신호가 없으면 기록을 이 폰에 넣어 두고, 신호가 잡히면 저절로 보내요.
+  // 기록ID가 같으면 기록장에서 같은 줄을 고쳐 써서, 두 번 가도 줄이 두 개 생기지 않아요.
+  const K_OUT = 'daese_outbox', OUT_MAX = 300;
+  const outbox = () => { try { const a = JSON.parse(get(K_OUT) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const setOut = a => { set(K_OUT, a.length ? JSON.stringify(a.slice(-OUT_MAX)) : ''); drawOut(); };
+  const sameItem = (a, b) => a.app === b.app && a.id === b.id && a.at === b.at;
+  function keepOut(item) { const a = outbox().filter(x => !(x.app === item.app && x.id === item.id)); a.push(item); setOut(a); }
+
+  async function save(app, values, id) {
+    if (!API) throw fail('noapi');
+    // 첫 기다림 전에 이니셜을 읽어요 (페이지가 저장을 부르고 바로 이니셜을 되돌려 놔요)
+    const item = { code: get(K_CODE), action: 'save', app, rider: get(K_RIDER), id: id || newId(), at: new Date().toISOString(), values };
+    try {
+      const j = await send(item, true);
+      setOut(outbox().filter(x => !(x.app === item.app && x.id === item.id)));   // 같은 기록의 옛 보관본은 이제 필요 없어요
+      setTimeout(flush, 300);
+      return j;
+    } catch (e) {
+      if (e.kind !== 'net') throw e;
+      keepOut(item);
+      return { ok: true, id: item.id, rider: item.rider, queued: true };
+    }
+  }
+
+  let flushing = false;
+  async function flush() {
+    if (flushing || !API || !outbox().length) return 0;
+    flushing = true;
+    const done = [], sent = [];
+    try {
+      for (const item of outbox()) {
+        try { await send(item, true); done.push(item); sent.push(item); continue; }
+        catch (e) {
+          if (e.kind === 'net') break;
+          if (e.kind === 'code' && get(K_CODE) && item.code !== get(K_CODE)) {   // 팀 코드를 고쳐 넣었으면 새 코드로
+            try { await send(Object.assign({}, item, { code: get(K_CODE) }), true); done.push(item); sent.push(item); continue; }
+            catch (e2) { if (e2.kind === 'net') break; }
+          }
+          if (e.kind === 'server') { done.push(item); continue; }   // 기록장이 받을 수 없는 기록이에요. 다시 보내도 안 돼요
+          break;   // 팀 코드가 틀렸거나 기록장 설정 전: 고칠 때까지 기다려요
+        }
+      }
+    } finally { flushing = false; }
+    if (done.length) setOut(outbox().filter(x => !done.some(d => sameItem(d, x))));
+    if (sent.length) {
+      try { window.dispatchEvent(new CustomEvent('daese-sent', { detail: { items: sent.map(x => ({ app: x.app, id: x.id, rider: x.rider })) } })); } catch (e) {}
+      toast(`이 폰에 보관해 둔 기록 ${sent.length}개를 보드에 보냈어요 ✓`, 'ok');
+    }
+    return sent.length;
+  }
+  // 보관함 알림 줄 (첫 화면·보드에 있어요)
+  function drawOut() {
+    const els = document.querySelectorAll('[data-ds-outbox]');
+    if (!els.length) return;
+    style();
+    const n = outbox().length;
+    els.forEach(el => {
+      el.hidden = !n;
+      el.className = 'ds-out';
+      el.innerHTML = n ? `<span>이 폰에 아직 못 보낸 기록 <b>${n}개</b>. 신호가 잡히면 저절로 보내요.</span><button type="button">지금 보내기</button>` : '';
+      const b = el.querySelector('button');
+      if (b) b.onclick = async () => { b.disabled = true; b.textContent = '보내는 중…'; const k = await flush(); if (!k && outbox().length) toast('아직 신호가 없어요. 잡히면 저절로 보내요.', 'bad'); drawOut(); };
+    });
+  }
+  window.addEventListener('online', () => flush());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
+  setInterval(() => { if (outbox().length) flush(); }, 20000);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { drawOut(); setTimeout(flush, 1500); });
+  else { setTimeout(drawOut, 0); setTimeout(flush, 1500); }
 
   /** 관리자가 이니셜을 바꾸면(예: HD → YHD) 이 기기의 내 이니셜과 우리 아이 칩도 새 이니셜로 */
   function follow(map) {
@@ -119,6 +192,167 @@
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') sound.off(); });
 
+  // ---------- 신기록 ----------
+  // 저장할 때 그 아이 지난 기록, 팀 전체 기록과 견줘요. 기록장(보드와 같은 최근 기록)을 2분에 한 번만 받아 와요.
+  // 신호가 없으면 이 폰에 넣어 둔 최고 기록과 견줘요.
+  const K_BEST = 'daese_best';
+  let teamApps = null, teamAt = 0, recent = [];
+  const shown = {};   // 기록ID마다 이미 축하한 값 (랩타임은 바퀴마다 같은 줄을 고쳐 저장해요)
+  async function best(app, field, rider, id, v, opts) {
+    opts = opts || {};
+    v = +v;
+    if (!(v > 0) || !rider || !RIDER_RE.test(rider)) return '';
+    const low = !opts.higher;
+    const better = (a, b) => b == null || (low ? a < b - 1e-9 : a > b + 1e-9);
+    const kT = app + '|' + field, kP = kT + '|' + rider;
+    let C = {}; try { C = JSON.parse(get(K_BEST) || '{}') || {}; } catch (e) {}
+    let pb = null, tb = null, have = false;
+    try {
+      if (!teamApps || Date.now() - teamAt > 120e3) {
+        const apps = await Promise.race([D.list(), new Promise((_, no) => setTimeout(() => no(fail('net')), 8000))]);
+        teamApps = apps; teamAt = Date.now(); recent = [];
+      }
+      const t = teamApps.find(a => a.name === app);
+      if (t) {
+        const ci = t.headers.indexOf(field);
+        if (ci >= 0) for (const r of t.rows) {
+          if (String(r[2]) === String(id)) continue;
+          const x = +r[ci]; if (!(x > 0)) continue;
+          if (better(x, tb)) tb = x;
+          if (String(r[1]) === rider && better(x, pb)) pb = x;
+        }
+      }
+      for (const o of recent) {
+        if (o.k !== kT || o.id === id) continue;
+        if (better(o.v, tb)) tb = o.v;
+        if (o.rider === rider && better(o.v, pb)) pb = o.v;
+      }
+      have = true;
+    } catch (e) {}
+    if (!have) {   // 신호 없음: 이 폰에 넣어 둔 값
+      const p = C[kP], q = C[kT];
+      if (p && p.id !== id) pb = p.v;
+      if (q && q.id !== id) tb = q.v;
+    }
+    recent = recent.filter(o => !(o.k === kT && o.id === id)); recent.push({ k: kT, id, rider, v });
+    if (better(v, C[kP] && C[kP].v)) C[kP] = { v, id };
+    if (better(v, C[kT] && C[kT].v)) C[kT] = { v, id };
+    set(K_BEST, JSON.stringify(C));
+    const kind = tb != null && better(v, tb) ? 'team' : pb != null && better(v, pb) ? 'me' : '';
+    if (!kind) return '';
+    const sk = app + '|' + id;
+    if (shown[sk] && shown[sk].kind === 'team' && kind === 'me') return '';
+    if (shown[sk] && !better(v, shown[sk].v)) return '';
+    shown[sk] = { v, kind };
+    if (opts.show !== false) celebrate(kind, opts.label || `${rider} ${v}`);
+    return kind;
+  }
+
+  // 축하 폭죽: 화면 전체에 터지고, 그동안에도 버튼은 그대로 눌려요
+  let party = null;
+  function celebrate(kind, label) {
+    const team = kind === 'team';
+    if (party) party.stop();
+    const cv = document.createElement('canvas');
+    cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:58;pointer-events:none';
+    const ban = document.createElement('div');
+    ban.setAttribute('role', 'status');
+    ban.className = 'ds-cel' + (team ? ' team' : '');
+    ban.innerHTML = `<b>${team ? '팀 신기록!' : '개인 신기록!'}</b>${label ? `<span>${esc(label)}</span>` : ''}`;
+    style();
+    document.body.appendChild(cv); document.body.appendChild(ban);
+    let flash = null;
+    if (team) { flash = document.createElement('div'); flash.className = 'ds-flash'; document.body.appendChild(flash); }
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const fit = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
+    fit(); window.addEventListener('resize', fit);
+    const cx = cv.getContext('2d');
+    const W = () => cv.width, H = () => cv.height;
+    const PINK = ['#ff3d9a', '#ff8cc6', '#ffffff', '#40d9ff', '#ffd23f'];
+    const GOLD = ['#ffd23f', '#ffe98a', '#ffb400', '#ffffff', '#ff3d9a', '#40d9ff'];
+    const cols = team ? GOLD : PINK;
+    const P = [], R = [];
+    const pick = a => a[(Math.random() * a.length) | 0];
+    function burst(x, y, n, sp, ring) {
+      const c1 = pick(cols), c2 = pick(cols);
+      for (let i = 0; i < n; i++) {
+        const a = ring ? i / n * Math.PI * 2 : Math.random() * Math.PI * 2;
+        const v = (ring ? 1 : 0.35 + Math.random() * 0.65) * sp * dpr;
+        P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, fade: 0.012 + Math.random() * 0.012, c: Math.random() < 0.5 ? c1 : c2, s: (team ? 2.6 : 2.2) * dpr, tw: team && Math.random() < 0.35 });
+      }
+    }
+    function rocket(delay) {
+      R.push({ t: delay, x: W() * (0.15 + Math.random() * 0.7), y: H() + 10, vy: -(H() / 60) * (0.9 + Math.random() * 0.25), ty: H() * (0.15 + Math.random() * 0.3) });
+    }
+    const t0 = performance.now();
+    const plan = [];
+    if (team) {
+      for (let i = 0; i < 9; i++) rocket(i * 170 + Math.random() * 80);
+      plan.push([1700, () => { burst(W() / 2, H() * 0.32, 160, 9, true); burst(W() / 2, H() * 0.32, 120, 6); }]);
+      plan.push([2050, () => { burst(W() * 0.2, H() * 0.28, 110, 7); burst(W() * 0.8, H() * 0.28, 110, 7); }]);
+    } else {
+      [[0.25, 0.3], [0.75, 0.25], [0.5, 0.2], [0.3, 0.45], [0.7, 0.42]].forEach(([fx, fy], i) => plan.push([i * 260, () => burst(W() * fx, H() * fy, 70, 6)]));
+    }
+    // 위에서 내려오는 종이 꽃가루
+    const flakes = [];
+    for (let i = 0; i < (team ? 160 : 70); i++) flakes.push({ x: Math.random() * W(), y: -Math.random() * H() * 0.6, vy: (1.5 + Math.random() * 2.5) * dpr, vx: (Math.random() - 0.5) * dpr, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: pick(cols), w: (5 + Math.random() * 5) * dpr });
+    const END = team ? 4200 : 2800;
+    let raf = 0, last = t0;
+    function frame(now) {
+      const t = now - t0, dt = Math.min(2, (now - last) / 16.7); last = now;
+      while (plan.length && plan[0][0] <= t) plan.shift()[1]();
+      cx.clearRect(0, 0, W(), H());
+      cx.globalCompositeOperation = 'lighter';
+      for (let i = R.length - 1; i >= 0; i--) {
+        const r = R[i];
+        if (t < r.t) continue;
+        r.y += r.vy * dt;
+        cx.fillStyle = '#ffe98a'; cx.beginPath(); cx.arc(r.x, r.y, 3 * dpr, 0, 7); cx.fill();
+        cx.fillStyle = 'rgba(255,210,63,.35)'; cx.fillRect(r.x - 1 * dpr, r.y, 2 * dpr, 40 * dpr);
+        if (r.y <= r.ty) { burst(r.x, r.y, 120, 7.5, Math.random() < 0.4); R.splice(i, 1); }
+      }
+      for (let i = P.length - 1; i >= 0; i--) {
+        const p = P[i];
+        p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.07 * dpr * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.fade * dt;
+        if (p.life <= 0) { P.splice(i, 1); continue; }
+        cx.globalAlpha = p.tw ? p.life * (0.4 + 0.6 * Math.random()) : p.life;
+        cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, 7); cx.fill();
+      }
+      cx.globalCompositeOperation = 'source-over';
+      cx.globalAlpha = Math.max(0, Math.min(1, (END - t) / 600));
+      for (const f of flakes) {
+        f.y += f.vy * dt; f.x += f.vx * dt + Math.sin((t + f.w * 50) / 300) * 0.6 * dpr; f.r += f.vr * dt;
+        cx.save(); cx.translate(f.x, f.y); cx.rotate(f.r); cx.fillStyle = f.c; cx.fillRect(-f.w / 2, -f.w / 4, f.w, f.w / 2); cx.restore();
+      }
+      cx.globalAlpha = 1;
+      if (t < END) raf = requestAnimationFrame(frame); else stop();
+    }
+    function stop() {
+      cancelAnimationFrame(raf); window.removeEventListener('resize', fit);
+      cv.remove(); ban.remove(); if (flash) flash.remove(); party = null;
+    }
+    party = { stop };
+    raf = requestAnimationFrame(frame);
+    if (team) fanfare();
+    try { if (navigator.vibrate) navigator.vibrate(team ? [80, 60, 80, 60, 200] : 60); } catch (e) {}
+  }
+  // 팀 신기록 팡파르 (1초 남짓). 무음 모드인 아이폰에서는 안 날 수 있어요
+  function fanfare() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ac = new AC(), t = ac.currentTime + 0.05, g = ac.createGain();
+      g.gain.value = 0.18; g.connect(ac.destination);
+      [[523.3, 0, 0.14], [659.3, 0.14, 0.14], [784, 0.28, 0.14], [1046.5, 0.42, 0.55], [784, 0.42, 0.55], [1318.5, 0.62, 0.45]].forEach(([f, s, d]) => {
+        const o = ac.createOscillator(), e = ac.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        e.gain.setValueAtTime(0, t + s); e.gain.linearRampToValueAtTime(1, t + s + 0.02); e.gain.exponentialRampToValueAtTime(0.001, t + s + d);
+        o.connect(e); e.connect(g); o.start(t + s); o.stop(t + s + d + 0.05);
+      });
+      setTimeout(() => { try { ac.close(); } catch (e) {} }, 1800);
+    } catch (e) {}
+  }
+
   const D = {
     configured: !!API,
     rider: () => get(K_RIDER),
@@ -132,8 +366,14 @@
     /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
     history: (rider, since, apps) => call({ action: 'history', rider, since: since || '', apps: (apps || []).join(',') }).then(j => j.apps),
     addRider: r => call({ action: 'addRider', rider: r }, true).then(j => j.riders),
-    /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. */
-    save: (app, values, id) => call({ action: 'save', app, rider: get(K_RIDER), id, at: new Date().toISOString(), values }, true),
+    /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. 신호가 없으면 이 폰에 보관하고 { queued: true }를 돌려줘요 */
+    save,
+    /** 보관해 둔 기록 수, 지금 보내기 */
+    pending: () => outbox().length,
+    flush,
+    /** 개인·팀 신기록인지 보고 축하해요. 돌려주는 값: 'team' | 'me' | '' */
+    best,
+    celebrate,
     /** 페이지를 닫거나 다른 앱으로 넘어갈 때 조용히 보내기 */
     beacon(app, values, id) {
       if (!API || !navigator.sendBeacon || !get(K_RIDER)) return false;
@@ -219,6 +459,20 @@
 .ds-mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ds-mine span{display:inline-flex;align-items:center;gap:2px;padding:0 2px 0 10px;border:1px solid #5a2340;border-radius:10px;font:800 16px "Barlow Condensed","Noto Sans KR",sans-serif}
 .ds-mine button{min-height:36px;min-width:36px;border:0;background:none;color:#a6a6a6;font-size:16px;cursor:pointer}
+.ds-out{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1px solid #ffb400;border-radius:12px;background:#221a05;color:#ffe9a8;font:14px/1.4 "Noto Sans KR",sans-serif}
+.ds-out[hidden]{display:none}
+.ds-out button{margin-left:auto;font:700 14px "Noto Sans KR",sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#ffb400;color:#000;cursor:pointer}
+.ds-cel{position:fixed;left:50%;top:22%;z-index:59;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;padding:14px 22px 16px;border-radius:24px;background:rgba(0,0,0,.72);box-shadow:0 0 0 2px rgba(255,61,154,.55),0 10px 40px rgba(0,0,0,.6);animation:dsPop 2.8s cubic-bezier(.2,1.6,.4,1) both}
+.ds-cel b{display:block;font:400 clamp(34px,11vw,64px)/1.1 "Black Han Sans","Noto Sans KR",sans-serif;color:#ff3d9a;text-shadow:0 0 18px rgba(255,61,154,.8),0 3px 0 #000}
+.ds-cel span{display:inline-block;margin-top:6px;padding:4px 14px;border-radius:999px;background:rgba(0,0,0,.75);color:#fff;font:800 clamp(20px,6vw,30px)/1.2 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px}
+.ds-cel.team{top:34%;background:rgba(20,12,0,.78);box-shadow:0 0 0 3px #ffd23f,0 0 50px rgba(255,210,63,.6);animation:dsTeam 4.2s cubic-bezier(.2,1.6,.4,1) both}
+.ds-cel.team b{font-size:clamp(46px,16vw,96px);color:#ffd23f;text-shadow:0 0 26px rgba(255,210,63,.95),0 0 60px rgba(255,61,154,.7),0 4px 0 #000;animation:dsGlow .5s ease-in-out infinite alternate}
+.ds-cel.team span{background:#ffd23f;color:#000;font-size:clamp(24px,8vw,40px)}
+.ds-flash{position:fixed;inset:0;z-index:57;pointer-events:none;background:radial-gradient(circle at 50% 35%,rgba(255,226,120,.85),rgba(255,180,0,.35) 45%,rgba(0,0,0,0) 75%);animation:dsFlash 1.6s ease-out both}
+@keyframes dsPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+@keyframes dsTeam{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-8deg)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.25) rotate(3deg)}18%{transform:translate(-50%,-50%) scale(1) rotate(0)}22%{transform:translate(-52%,-50%)}25%{transform:translate(-48%,-50%)}28%{transform:translate(-50%,-50%)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}}
+@keyframes dsGlow{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+@keyframes dsFlash{0%{opacity:0}8%{opacity:1}25%{opacity:.4}35%{opacity:.9}100%{opacity:0}}
 .ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ff3d9a;color:#000;cursor:pointer}
 `;
   let styled = false;

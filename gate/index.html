@@ -221,7 +221,7 @@ header{padding-left:8px}
  </div>
 </div>
 
-<script src="../daese.js?v=25"></script>
+<script src="../daese.js?v=26"></script>
 <script src="../hilltime/gate-onset.js"></script>
 <script src="move-onset.js"></script>
 <script>
@@ -827,10 +827,19 @@ async function saveRun(run) {
   DS.setRider(run.rider);
   const p = DS.save(APP, { [run.tap ? FIELD_TAP : FIELD]: run.t, '측정': run.meas }, run.id);
   DS.setRider(keep);
-  try { await p; run.sv = 'ok'; run.msg = ''; }
+  try {
+    const res = await p; run.sv = res && res.queued ? 'wait' : 'ok'; run.msg = '';
+    if (!run.tap && !run.foul) DS.best(APP, FIELD, run.rider, run.id, run.t, { label: `${run.rider} ${(+run.t).toFixed(2)}초` });
+  }
   catch (e) { run.sv = 'err'; run.msg = e.message; }
   saveRuns(); drawRuns();
 }
+// 신호가 없어 폰에 보관했던 기록이 나중에 보드로 가면 '저장됨'으로 바꿔요
+window.addEventListener('daese-sent', e => {
+  let ch = false;
+  for (const it of e.detail.items) for (const r of runs) if (it.app === APP && r.id === it.id && r.sv === 'wait') { r.sv = 'ok'; ch = true; }
+  if (ch) { saveRuns(); drawRuns(); }
+});
 function drawRuns() {
   const ul = $('runs');
   $('runsEmpty').hidden = runs.length > 0;
@@ -839,7 +848,7 @@ function drawRuns() {
   ul.innerHTML = runs.map((r, i) => {
     const who = r.rider === '-' ? '연습' : (r.rider || '누구?');
     const sv = r.foul ? '저장 안 함' : r.rider === '-' ? '저장 안 함' : !r.rider ? '라이더를 고르면 저장해요'
-      : r.sv === 'ok' ? '저장됨' : r.sv === 'saving' ? '저장하는 중…' : r.sv === 'err' ? `${r.msg || '저장 못 함'} · 다시` : '';
+      : r.sv === 'ok' ? '저장됨' : r.sv === 'wait' ? '폰에 보관 · 신호 오면 보내요' : r.sv === 'saving' ? '저장하는 중…' : r.sv === 'err' ? `${r.msg || '저장 못 함'} · 다시` : '';
     const isBest = !r.foul && !r.tap && r.rider && best.get(r.rider) === r.t;
     const tt = r.foul ? '부정 출발' : (r.tap ? '손 ' : '') + r.t.toFixed(2);
     return `<li data-i="${i}"><span class="no">${runs.length - i}</span><span class="t${isBest ? ' best' : ''}${r.foul ? ' foul' : ''}">${esc(tt)}</span>`

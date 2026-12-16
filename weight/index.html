@@ -69,7 +69,7 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 <div id="kids"></div>
 <main id="list"></main>
 <div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
-<script src="../daese.js?v=25"></script>
+<script src="../daese.js?v=26"></script>
 <script>
 'use strict';
 const APP = '웨이트';
@@ -186,13 +186,13 @@ async function save() {
   busy = true; refresh();
   const rider = DS.rider();
   try {
-    await DS.save(APP, values, DS.newId());
+    const res = await DS.save(APP, values, DS.newId());
     const L = lastAll[rider] = lastAll[rider] || {}, now = Date.now();
     for (const k in values) L[k] = [values[k], now];
     keepLast();
     ITEMS.forEach((it, i) => { inp(i).value = ''; const c = $('cd' + i); if (c) c.textContent = ''; });
     document.querySelectorAll('[data-tm]').forEach(b => { b.textContent = '▶ 재기 시작'; });
-    DS.toast(`${rider} 기록 ${Object.keys(values).length}개를 보드에 저장했어요 ✓`, 'ok');
+    DS.toast(res && res.queued ? `신호가 없어서 ${rider} 기록을 이 폰에 보관했어요. 신호가 잡히면 저절로 보내요.` : `${rider} 기록 ${Object.keys(values).length}개를 보드에 저장했어요 ✓`, 'ok');
   } catch (e) {
     DS.toast(e.message, 'bad', { label: '다시', run: save });
   }
