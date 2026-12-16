@@ -670,6 +670,15 @@ function drawChart() {
   if (!V.rider) (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low); else drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
 }
 
+// 순위(1위)와 이니셜이 겹치지 않게, 글꼴이 늦게 와도 실제 글자 폭으로 왼쪽 자리를 정해요
+const NAME_FONT = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif', RANK_FONT = '700 12px "Noto Sans KR",sans-serif';
+function labelCols(names, n) {
+  cx.font = RANK_FONT; const rw = Math.ceil(cx.measureText(`${n}위`).width);
+  cx.font = NAME_FONT; const nw = Math.ceil(Math.max(0, ...names.map(t => cx.measureText(t).width)));
+  const rankX = 4 + rw, left = rankX + 8 + nw + 10;
+  return { rankX, left };
+}
+
 // 전체: 선수별 최고 기록 가로 막대 (좋은 순)
 function drawRanking(A, k, recs, low) {
   const by = new Map();
@@ -679,7 +688,7 @@ function drawRanking(A, k, recs, low) {
   const rowH = 34, gap = 8;
   $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
-  const mine = D.rider(), left = 62, right = 96, max = niceMax(Math.max(...list.map(o => o.v[k])));
+  const mine = D.rider(), { rankX, left } = labelCols(list.map(o => o.rider), list.length), right = 96, max = niceMax(Math.max(...list.map(o => o.v[k])));
   marks = [];
   list.forEach((o, i) => {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
@@ -688,7 +697,7 @@ function drawRanking(A, k, recs, low) {
     cx.fillText(o.rider, left - 10, y + rowH / 2);
     cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
-    cx.fillText(`${i + 1}위`, 22, y + rowH / 2);
+    cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
   });
   $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${ACC}"></i>팀원</span>` : '';
@@ -715,7 +724,7 @@ function drawGrowth(A, k, recs, low) {
     cx.fillText(isRace() ? '대회에 두 번 넘게 나간 선수가 생기면 보여요' : '두 번 넘게 훈련한 선수가 생기면 보여요', w / 2, 60);
     $('legend').innerHTML = ''; return;
   }
-  const mine = D.rider(), left = 62, right = 150, max = Math.max(...list.map(o => Math.abs(o.c.d))) || 1;
+  const mine = D.rider(), { rankX, left } = labelCols(list.map(o => o.r), list.length), right = 150, max = Math.max(...list.map(o => Math.abs(o.c.d))) || 1;
   list.forEach((o, i) => {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * Math.abs(o.c.d) / max);
     cx.fillStyle = !o.c.good ? '#4a4a4a' : o.r === mine ? ME : ACC; rrect(left, y, bw, rowH, 4); cx.fill();
@@ -724,7 +733,7 @@ function drawGrowth(A, k, recs, low) {
     cx.textAlign = 'left'; cx.font = '700 15px "Noto Sans KR",sans-serif'; cx.fillStyle = o.c.good ? INK : DIM;
     cx.fillText(changeText(k, o.c, true), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
-    cx.fillText(`${i + 1}위`, 22, y + rowH / 2);
+    cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y,
       html: `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · ${W()} ${o.n}번` });
   });
