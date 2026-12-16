@@ -116,7 +116,19 @@ td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
 td.pb{color:var(--acc);font-weight:700}
 .eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#2b0a1a;color:#ffb3d6;border:1px solid #6a2448;border-radius:10px;padding:7px 12px}
-.bBook{margin-top:10px;border-top:1px solid #3b2560;padding-top:8px}
+.bBook{margin:0}
+.bLink{display:block;margin-top:10px;padding:11px 12px;border-radius:12px;background:#1f1533;color:var(--ink);text-decoration:none;font-weight:700;text-align:center}
+.bLink b{color:#ffcf3a}
+body:not(.bOnly) #bPage{display:none}
+body.bOnly main>*:not(#bPage){display:none!important}
+.bpTop{display:flex;align-items:center;gap:12px;margin:4px 0 10px}
+.bpTop a{color:var(--dim);text-decoration:none;font-weight:700;white-space:nowrap}
+.bpTop h2{margin:0;font-size:20px}
+#bPage .bGrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+#bPage .bGrid span{padding:10px 4px;font-size:12px}
+#bPage .bGrid i{font-size:30px}
+#bPage .bGrid small{color:var(--dim);font-size:10px;line-height:1.3}
+#bPage .eggHead{margin-top:14px}
 .bHead{font-size:13px;color:var(--dim);margin-bottom:6px}
 .bHead b{color:#ffcf3a;font:800 18px var(--num)}
 .bGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
@@ -194,6 +206,10 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  <div data-ds-outbox hidden></div>
  <div id="msg" class="card" hidden></div>
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요. 기록장을 연결하면 팀 기록이 나와요.</div>
+ <section id="bPage" aria-label="배지">
+  <div class="bpTop"><a href="#" id="bBack">← 보드로</a><h2 id="bTitle"></h2></div>
+  <div class="card"><div class="bBook" id="bBook"></div></div>
+ </section>
  <div id="board" hidden>
   <div class="sect" id="sect" hidden><button data-s="train" aria-pressed="true">훈련 기록</button><button data-s="race" aria-pressed="false">대회 결과</button></div>
   <div class="tabs" id="tabs" role="tablist" aria-label="도구"></div>
@@ -210,7 +226,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
    <div class="chips" id="riders" aria-label="선수"></div>
    <a id="repLink" class="repLink" hidden></a>
    <button class="dayShot" id="dayShot" hidden></button>
-   <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><div class="bBook" id="bBook"></div></div>
+   <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><a class="bLink" id="bLink" href="#"></a></div>
    <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
   </div>
   <div class="card" style="margin-top:10px">
@@ -261,7 +277,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=29"></script>
+<script src="../daese.js?v=30"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -313,7 +329,8 @@ async function loadRaces() {
   if (races) return races;
   try {
     const res = await fetch('races.json', { cache: 'no-cache' });
-    const j = await res.json();
+    const j = await res.json(), gone = D.left ? D.left() : [];
+    j.rows = j.rows.filter(r => !gone.includes(r[1]));   // 팀을 나간 아이는 대회 결과에서도 빼요
     raceRaw = j;
     const headers = ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)], vi = j.headers.indexOf('경기장');
     races = VENUES.map(p => ({ name: '대회 ' + p, updated: j.updated, headers,
@@ -618,7 +635,7 @@ function keepPlace() {
   p.set('t', V.app);
   if (r && V.app !== RES) p.set('r', r);
   const plain = !isRace() && !r && V.app === '미터'; // 처음 여는 자리면 주소를 깔끔하게 둬요
-  try { history.replaceState(null, '', location.pathname + (plain ? '' : '?' + p)); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + (plain ? '' : '?' + p) + (/^#badges=/.test(location.hash) ? location.hash : '')); } catch (e) {}
 }
 // 탭·이니셜 버튼 줄: 목록이 같으면 버튼을 새로 만들지 않고 고른 표시만 바꿔요.
 // 버튼을 통째로 새로 만들면, 누르는 사이에 (예전 기록·명단이 늦게 도착해서) 화면이 다시 그려질 때 그 터치가 사라져요.
@@ -657,7 +674,7 @@ function onTap(box, sel, fn) {
     skip = null; fn(b);
   });
 }
-function drawAll() { drawAll_(); keepPlace(); }
+function drawAll() { drawAll_(); keepPlace(); badgePage(); }
 function drawAll_() {
   const hasRaces = !V.demo && races && races.length, inR = isRace();
   $('sect').hidden = !hasRaces;
@@ -1039,8 +1056,16 @@ function drawTable() {
   const adm = isAdmin() && !isRace();
   const head = '<tr>' + (adm ? '<th class="txt">지우기</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
   const rk = (META[A.name] || {}).ring;
+  // 관리자: 그 아이 평소 기록(가운데 값)보다 두 배 넘게 크거나 절반보다 작은 숫자에 ⚠️ (장난 입력 찾기)
+  const odd = new Set();
+  if (adm) for (const c of A.nums) for (const r of new Set(A.recs.map(o => o.rider))) {
+    const mine = A.recs.filter(o => o.rider === r && typeof o.v[c] === 'number' && o.v[c] > 0);
+    if (mine.length < 4) continue;
+    const vs = mine.map(o => o.v[c]).sort((a, b) => a - b), med = vs[vs.length >> 1];
+    mine.forEach(o => { if (o.v[c] > med * 2 || o.v[c] < med / 2) odd.add(o.id + '|' + c); });
+  }
   const body = recs.slice(0, V.shown).map(o => (rk && V.rider ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? `<td class="del"><button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
-    cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}</td>`).join('') + '</tr>').join('');
+    cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}${odd.has(o.id + '|' + c) ? ' <span class="odd" title="평소 기록과 많이 달라요">⚠️</span>' : ''}</td>`).join('') + '</tr>').join('');
   $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 3}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
   drawAdminBar();
   $('more').hidden = recs.length <= V.shown;
@@ -1065,9 +1090,9 @@ function drawAdminBar() {
   $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
-  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요.</b><button data-badges="1">🗝️ 배지 전체 목록</button>' +
-    (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">${esc(V.rider)} 기록 모두 지우기 (${n}개)</button>` : '') +
-    (orphans.length ? `<span class="orph">기록 없는 이니셜: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 명단에서 빼기">${esc(r)} ✕</button>`).join('')}</span>` : '');
+  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b><button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button>' +
+    (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
+    (orphans.length ? `<span class="orph">아직 기록 없는 아이: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 팀에서 내보내기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
 }
 function adminFail(e) {
@@ -1102,20 +1127,32 @@ $('adminBar').addEventListener('click', async e => {
     drawAll(); return;
   }
   if (e.target.closest('[data-badges]')) { badgeAllOpen(); return; }
+  if (e.target.closest('[data-addrider]') && isAdmin()) {   // 새 아이는 여기서만 넣어요
+    const v = (prompt('새 아이 이니셜을 써 주세요.\n성까지 영어 세 글자예요. 예: 홍길동 → HGD', '') || '').trim().toUpperCase();
+    if (!v) return;
+    if (!D.newRe.test(v)) { D.toast('이니셜은 성까지 영어 세 글자로 써 주세요. 예: 홍길동 → HGD', 'bad'); return; }
+    try { await D.addRider(v); races = null; raceRaw = null; await afterDelete(`${v}을(를) 명단에 넣었어요. 이제 ${v}로 기록할 수 있어요`); }
+    catch (err) { adminFail(err); }
+    return;
+  }
   const rb = e.target.closest('button[data-rename]');
   if (rb && isAdmin()) { renameRider(rb.dataset.rename, rb); return; }
   const b = e.target.closest('button[data-delrider]'); if (!b || !isAdmin()) return;
   const r = b.dataset.delrider;
   const n = V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === r).length, 0);
-  const q = n ? `${r}의 기록 ${n}개를 모든 도구에서 지우고 명단에서도 뺄까요?\n지우면 되돌릴 수 없어요.` : `${r}을(를) 선수 명단에서 뺄까요?`;
-  if (!confirm(q)) return;
+  // 실수로 지우지 않게 세 번 물어요: 정말 나갔는지, 정말 지울지, 마지막엔 이니셜을 직접 써야 해요
+  if (!confirm(`${r}이(가) 정말 팀을 나갔나요?`)) return;
+  if (!confirm(`${r}을(를) 팀에서 내보내면 훈련 기록 ${n}개, 숨은 비밀, 생일을 모두 지우고 명단과 대회 결과에서도 빼요.\n지우면 되돌릴 수 없어요. 정말 지울까요?`)) return;
+  const typed = (prompt(`마지막 확인이에요. 지우려면 ${r}을(를) 그대로 써 주세요.`, '') || '').trim().toUpperCase();
+  if (typed !== r) { if (typed) D.toast('이니셜이 달라서 지우지 않았어요', 'bad'); return; }
   b.disabled = true;
   try {
-    const j = await D.delRider(r);
+    const j = await D.delRider(r, true);
+    races = null; raceRaw = null;
     forgetHist(r);
     if (V.rider === r) V.rider = '';
     if (D.rider() === r) { D.setRider(''); meLabel(); }
-    await afterDelete(n ? `${r} 기록 ${j.deleted}개를 지우고 명단에서 뺐어요` : `${r}을(를) 명단에서 뺐어요`);
+    await afterDelete(`${r}을(를) 팀에서 내보냈어요${j.deleted ? ` (기록 ${j.deleted}개 지움)` : ''}`);
   } catch (err) { b.disabled = false; adminFail(err); }
 });
 
@@ -1150,7 +1187,7 @@ function rankDance() {
   $('riders').querySelectorAll('button[data-r]').forEach((b, i) => b.animate([{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-14px) rotate(-12deg)' }, { transform: 'translateY(0) rotate(10deg)' }, { transform: 'translateY(-8px) rotate(-6deg)' }, { transform: 'none' }], { duration: 900, delay: i * 70, iterations: 2 }));
   if (!(D.egg && D.egg('dance'))) D.toast('💃 순위 춤! 🕺', 'ok');
 }
-onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); badgeToast(b.dataset.r); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
+onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); });
 onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; drawChart(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
@@ -1554,20 +1591,21 @@ function badgeMap() {
   return m;
 }
 const badgeLabel = r => { const b = badgeMap().get(r), cake = !V.demo && D.isBday && D.isBday(r) ? '🎂' : ''; return b && b.length ? `${r}${cake} ${b.slice(0, 3).map(x => x.e).join('')}${b.length > 3 ? '+' : ''}` : r + cake; };
-const badgeSeen = new Set();
-function badgeToast(r) {
-  if (!r || isRace() || badgeSeen.has(r)) return;
-  const b = badgeMap().get(r); if (!b || !b.length) return;
-  badgeSeen.add(r); D.toast(`${r}: ${b.map(x => x.e + ' ' + x.n).join(' · ')}`, 'ok');
-}
 
 // 배지 도감: 받은 배지는 보이고, 아직 못 받은 배지는 ❓로 숨겨요. 처음 보는 새 배지면 축하해 줘요
+// 보드에는 "배지 N개 보기" 한 줄만 두고, 누르면 배지 화면(#badges=이니셜)으로 넘어가요
 function drawBadgeBook(r) {
   const mine = badgeMap().get(r) || [], left = BADGES.length - mine.length;
   // 받은 배지만 보이고, 나머지는 몇 개 남았는지만 알려 줘요 (전체 목록과 기준은 관리자 모드에서만)
   $('bBook').innerHTML = `<div class="bHead">배지 도감 <b>${mine.length}</b>/${BADGES.length}</div><div class="bGrid">` +
-    mine.map(B => `<span class="on" title="${esc(B.why)}"><i>${B.e}</i>${esc(B.n)}</span>`).join('') +
+    mine.map(B => `<span class="on" title="${esc(B.why)}"><i>${B.e}</i>${esc(B.n)}<small>${esc(B.why)}</small></span>`).join('') +
     (left ? `<span class="hid"><i>❓</i>숨은 배지<br>${left}개</span>` : '') + '</div>' + eggBook(r);
+}
+function badgeLink(r) {
+  const mine = badgeMap().get(r) || [], eggs = D.eggsOf && !V.demo ? D.eggsOf(r).length : 0;
+  const a = $('bLink');
+  a.href = '#badges=' + encodeURIComponent(r);
+  a.innerHTML = `🏅 ${esc(r)} 배지 <b>${mine.length}</b>개${mine.length ? ' ' + mine.slice(0, 5).map(B => B.e).join('') : ''}${eggs ? ` · 숨은 비밀 <b>${eggs}</b>개` : ''} 보기 →`;
   if (V.demo) return;
   const key = 'daese_badges_' + r; let had = null;
   try { had = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
@@ -1650,8 +1688,26 @@ function drawGrapes() {
   $('grapeNote').innerHTML = full ? `<b>🎁 포도송이 완성! 참 잘했어요.</b> 엄마 아빠한테 선물 말해 보세요 😆`
     : `${left}알만 더 모으면 선물이에요.${gold ? ` 금포도 ${gold}알은 개인 최고 기록이 나온 날이에요.` : ''}`;
   $('grapeSub').textContent = `보라 포도: ${GRAPE_RULE} · 금포도: 그날 개인 최고${done ? ` · 지금까지 ${done}송이 완성` : ''}`;
+  badgeLink(r);
+}
+// 배지 화면: 주소 끝이 #badges=이니셜 이면 그 아이 배지만 크게 보여요. 뒤로 가기나 ← 보드로 를 누르면 보드로 돌아가요
+function badgePage() {
+  const m = location.hash.match(/^#badges=(.+)$/), r = m ? decodeURIComponent(m[1]) : '';
+  const on = !!r && !!V.apps && V.apps.length > 0;
+  document.body.classList.toggle('bOnly', on);
+  if (!on) return;
+  $('bTitle').textContent = `${r}의 배지`;
   drawBadgeBook(r);
 }
+let bInPage = false;   // 보드에서 링크를 눌러 들어왔으면 ← 보드로 는 뒤로 가기
+window.addEventListener('hashchange', () => {
+  const was = document.body.classList.contains('bOnly');
+  bInPage = /^#badges=/.test(location.hash);
+  badgePage();
+  if (document.body.classList.contains('bOnly')) window.scrollTo(0, 0);
+  else if (was && V.rider) drawAll();
+});
+$('bBack').addEventListener('click', e => { e.preventDefault(); if (bInPage) history.back(); else { history.replaceState(null, '', location.pathname + location.search); badgePage(); } });
 
 // 그 아이가 찾은 숨은 비밀(이스터에그). 기록장에 이니셜별로 저장돼서 어느 폰에서 봐도 같아요
 const EGG_BADGES = [[1, '🥚', '첫 비밀'], [5, '🔍', '비밀 탐험가'], [10, '🗝️', '비밀 수집가'], [1e9, '🕵️', '비밀 탐정']];
