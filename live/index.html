@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 단체 화면 · 실시간 페달</title>
-<meta name="claude:search" content="대세 단체 화면: 대전BMX유소년팀 평로라 단체 훈련용 실시간 화면이에요. 아이들이 각자 폰으로 대세 페달을 켜고 타면, 노트북·패드·TV 한 대에 아이마다 칸이 생겨 예상 파워, 케이던스, 체중당 파워, 속도, 평균·최대 파워, 탄 시간을 0.5초마다 바로 보여 줘요. 같은 팀 코드를 쓰는 폰만 나와요. 값은 팀 코드로 잠가서 무료 공개 중계 서버로 보내고 어디에도 남지 않아요. 케이던스 200 rpm이 넘으면 칸에 불꽃이 붙어요. ?demo 로 예시 보기.">
+<meta name="claude:search" content="대세 단체 화면: 대전BMX유소년팀 평로라 단체 훈련용 실시간 화면이에요. 아이들이 각자 폰으로 대세 페달을 켜고 타면, 노트북·패드·TV 한 대에 아이마다 칸이 생겨 예상 파워, 케이던스, 체중당 파워, 속도, 평균·최대 파워, 탄 시간을 0.5초마다 바로 보여 줘요. 칸 위 목표를 누르면 아이마다 목표 파워(W)를 정하고, 지금 파워가 목표의 몇 %인지 크게 보여 줘요(100%를 넘으면 초록). 목표는 그 화면 기기에만 저장돼요. 같은 팀 코드를 쓰는 폰만 나와요. 값은 팀 코드로 잠가서 무료 공개 중계 서버로 보내고 어디에도 남지 않아요. 케이던스 200 rpm이 넘으면 칸에 불꽃이 붙어요. ?demo 로 예시 보기.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,7 +40,11 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .who{font:800 clamp(16px,min(15cqh,13cqw),64px)/1 var(--num);letter-spacing:.04em;color:var(--acc)}
 .pace{padding:.2em .8em;border-radius:999px;background:#333;color:#fff;font:400 clamp(11px,min(7cqh,5cqw),26px)/1.3 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
 .pace.hot{background:var(--acc);color:#000}.pace.fire{background:var(--fire);color:#000}
-.time{margin-left:auto;font:800 clamp(13px,min(9cqh,7cqw),36px)/1 var(--num);font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+.goal{margin-left:auto;flex:none;display:flex;align-items:baseline;gap:.35em;padding:.25em .7em;border-radius:12px;border:1px dashed #555;background:#0d0d0d;color:var(--dim);font:700 clamp(11px,min(6.5cqh,4.2cqw),24px)/1.2 "Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
+.goal.set{border-style:solid;border-color:#5a1838;color:var(--ink)}
+.goal b{font:800 clamp(15px,min(12cqh,8cqw),52px)/1 var(--num);font-variant-numeric:tabular-nums;color:var(--acc)}
+.goal.hit{border-color:#00c46a}.goal.hit b{color:#00e07a}
+.time{margin-left:2cqw;font:800 clamp(13px,min(9cqh,7cqw),36px)/1 var(--num);font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
 .time.rec{color:var(--ink)}
 .big{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:2cqw;align-items:center}
 .big div{display:flex;align-items:baseline;justify-content:center;gap:.15em;white-space:nowrap}
@@ -50,6 +54,7 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .bar{flex:none;height:max(4px,2.2cqh);border-radius:99px;background:#262626;overflow:hidden}
 .bar span{display:block;height:100%;width:0;background:var(--cad);border-radius:99px;transition:width .4s linear,background .3s}
 .t.fire .bar span{background:var(--fire)}
+.bar.g span{background:var(--acc)}.bar.g.hit span{background:#00e07a}
 .sm{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.5cqw}
 .sm div{background:#0d0d0d;border-radius:10px;padding:.6cqh 2cqw;overflow:hidden}
 .sm span{display:block;font-size:clamp(10px,min(5.5cqh,3.6cqw),18px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -57,14 +62,15 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .lost{position:absolute;inset:auto 0 0 0;text-align:center;font:700 clamp(11px,min(6cqh,4cqw),20px) "Noto Sans KR",sans-serif;color:#000;background:#a6a6a6;padding:2px}
 /* 칸이 낮으면 아래 작은 숫자 줄 빼기 */
 @container (max-height:150px){.sm{display:none}}
-#codeBox{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px}
-#codeBox[hidden]{display:none}
-#codeBox form{width:min(420px,100%);background:#141414;border-radius:16px;padding:18px}
-#codeBox h2{margin:0 0 6px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
-#codeBox p{margin:6px 0;color:var(--dim);font-size:14px}
-#codeBox input{display:block;width:100%;margin-top:10px;min-height:46px;font:700 18px "Noto Sans KR",sans-serif;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 12px}
-#codeErr{color:#ff8a5c;min-height:1.2em}
+#codeBox,#goalBox{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px}
+#codeBox[hidden],#goalBox[hidden]{display:none}
+#codeBox form,#goalBox form{width:min(420px,100%);background:#141414;border-radius:16px;padding:18px}
+#codeBox h2,#goalBox h2{margin:0 0 6px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+#codeBox p,#goalBox p{margin:6px 0;color:var(--dim);font-size:14px}
+#codeBox input,#goalBox input{display:block;width:100%;margin-top:10px;min-height:46px;font:700 18px "Noto Sans KR",sans-serif;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 12px}
+#codeErr,#goalErr{color:#ff8a5c;min-height:1.2em}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.row .left{margin-right:auto}
 .row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;cursor:pointer}
 .row .go{background:var(--acc);color:#000;border-color:var(--acc)}
 @media (max-width:560px){h1{font-size:16px}.home span,#fsBtn{display:none}#net{font-size:12px}}
@@ -80,6 +86,15 @@ main{flex:1;display:grid;gap:8px;padding:8px}
   <input id="codeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드">
   <p id="codeErr"></p>
   <div class="row"><button type="button" id="codeCancel">닫기</button><button class="go" id="codeOk">확인</button></div>
+ </form>
+</div>
+<div id="goalBox" hidden>
+ <form id="goalForm">
+  <h2 id="goalT">목표 파워</h2>
+  <p>이 아이 칸에 지금 파워가 목표의 몇 %인지 크게 보여 줘요. 목표는 이 화면 기기에만 저장돼요.</p>
+  <input id="goalIn" type="number" inputmode="numeric" min="20" max="2000" step="5" placeholder="예: 250 (W)">
+  <p id="goalErr"></p>
+  <div class="row"><button type="button" class="left" id="goalDel">목표 지우기</button><button type="button" id="goalCancel">닫기</button><button class="go">확인</button></div>
  </form>
 </div>
 <script src="../daese.js?v=25"></script>
@@ -101,8 +116,8 @@ function onData(d) {
   let x = riders.get(key);
   if (x && x.d.dev === d.dev && d.ts <= x.d.ts) return; // 같은 값이 두 서버로 두 번 오면 하나만
   if (d.bye) { if (x) { x.at = Date.now() - LOST; x.bye = true; } return; }
-  if (!x) { x = { order: order++ }; riders.set(key, x); layout(); }
-  x.d = d; x.at = Date.now(); x.bye = false; x.key = key;
+  if (!x) { x = { order: order++, key }; riders.set(key, x); layout(); }
+  x.d = d; x.at = Date.now(); x.bye = false;
 }
 
 // ---------- 칸 크기: 화면에 다 들어가게 줄·칸 수를 골라요 ----------
@@ -111,7 +126,7 @@ function layout() {
   const g = $('grid'), n = riders.size;
   if (!n) {
     g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
-    g.innerHTML = `<div class="empty"><b>아이들을 기다리는 중</b>아이들이 자기 폰에서 <b style="display:inline;font:700 16px 'Noto Sans KR'">대세 페달</b>을 켜고 페달을 돌리면 여기에 한 명씩 칸이 생겨요. 이 화면과 같은 팀 코드를 쓰는 폰만 나와요.</div>`;
+    g.innerHTML = `<div class="empty"><b>아이들을 기다리는 중</b>아이들이 자기 폰에서 <b style="display:inline;font:700 16px 'Noto Sans KR'">대세 페달</b>을 켜고 페달을 돌리면 여기에 한 명씩 칸이 생겨요. 이 화면과 같은 팀 코드를 쓰는 폰만 나와요. 칸 위쪽 <b style="display:inline;font:700 16px 'Noto Sans KR'">목표</b>를 누르면 아이마다 목표 파워를 정해 지금 몇 %인지 볼 수 있어요.</div>`;
     lastN = 0; return;
   }
   const r = g.getBoundingClientRect(), W = r.width - 16, H = r.height - 16, gap = 8;
@@ -127,8 +142,8 @@ function layout() {
   lastN = n;
   [...riders.values()].sort((a, b) => a.order - b.order).forEach(x => {
     if (!x.el) {
-      x.el = document.createElement('div'); x.el.className = 't';
-      x.el.innerHTML = `<div class="top"><span class="who"></span><span class="pace"></span><span class="time"></span></div>
+      x.el = document.createElement('div'); x.el.className = 't'; x.el.dataset.k = x.key;
+      x.el.innerHTML = `<div class="top"><span class="who"></span><span class="pace"></span><button type="button" class="goal" title="목표 파워 정하기"></button><span class="time"></span></div>
 <div class="big"><div class="pw"><span class="v">--</span><i>W</i></div><div class="cd"><span class="v">--</span><i>rpm</i></div></div>
 <div class="bar"><span></span></div>
 <div class="sm"><div><span>체중당 파워</span><b class="wk">--</b></div><div><span>속도</span><b class="sp">--</b></div><div><span>평균 파워</span><b class="ap">--</b></div><div><span>최대 파워</span><b class="mp">--</b></div></div>`;
@@ -158,7 +173,12 @@ function draw() {
     const tm = q('.time'); tm.textContent = d.t > 0 ? clock(d.t) : ''; tm.className = 'time' + (d.rec ? ' rec' : '');
     q('.pw .v').textContent = lost ? '--' : num(d.p);
     q('.cd .v').textContent = lost || !d.live ? '--' : num(d.c);
-    q('.bar span').style.width = Math.min(100, c / FIRE * 100) + '%';
+    const goal = goals[x.key], gb = q('.goal'), bar = q('.bar');
+    const pct = goal && !lost && d.p != null ? Math.round(d.p / goal * 100) : null;
+    gb.className = 'goal' + (goal ? ' set' : '') + (pct >= 100 ? ' hit' : '');
+    gb.innerHTML = goal ? `목표 ${goal}W <b>${pct == null ? '--' : pct}%</b>` : '목표 정하기';
+    bar.className = 'bar' + (goal ? ' g' : '') + (pct >= 100 ? ' hit' : '');
+    q('.bar span').style.width = (goal ? Math.min(100, (pct || 0)) : Math.min(100, c / FIRE * 100)) + '%';
     q('.wk').textContent = lost ? '--' : num(d.w, 1);
     q('.sp').textContent = lost ? '--' : num(d.s, 1);
     q('.ap').textContent = num(d.ap);
@@ -172,6 +192,28 @@ function draw() {
   net.className = live || demo ? 'on' : '';
   net.textContent = demo ? '예시 화면' : live ? `실시간 연결됨 · ${[...riders.values()].filter(x => now - x.at <= LOST).length}명` : '중계 서버에 연결 중…';
 }
+
+// ---------- 아이마다 목표 파워 (이 화면 기기에만 저장) ----------
+const GK = 'daese_live_goals';
+let goals = (() => { try { const g = JSON.parse(localStorage.getItem(GK) || '{}'); return g && typeof g === 'object' ? g : {}; } catch (e) { return {}; } })();
+const saveGoals = () => { if (demo) return; try { localStorage.setItem(GK, JSON.stringify(goals)); } catch (e) {} };
+let goalKey = '';
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.goal'); if (!b) return;
+  goalKey = b.closest('.t').dataset.k;
+  $('goalT').textContent = goalKey + ' 목표 파워 (W)';
+  $('goalIn').value = goals[goalKey] || ''; $('goalErr').textContent = '';
+  $('goalDel').hidden = !goals[goalKey];
+  $('goalBox').hidden = false; $('goalIn').focus();
+});
+$('goalCancel').onclick = () => { $('goalBox').hidden = true; };
+$('goalDel').onclick = () => { delete goals[goalKey]; saveGoals(); $('goalBox').hidden = true; draw(); };
+$('goalForm').onsubmit = e => {
+  e.preventDefault();
+  const v = Math.round(+$('goalIn').value);
+  if (!(v >= 20 && v <= 2000)) { $('goalErr').textContent = '20에서 2000 사이 숫자(W)로 넣어 주세요.'; return; }
+  goals[goalKey] = v; saveGoals(); $('goalBox').hidden = true; draw();
+};
 
 // ---------- 팀 코드 ----------
 function askCode(msg) {
@@ -208,6 +250,7 @@ async function start() {
 // ---------- 예시 ----------
 function runDemo() {
   const kids = [['HGD', 34, 92], ['KCS', 41, 118], ['LYH', 29, 76], ['PMS', 38, 160], ['JSH', 45, 205]];
+  goals = { HGD: 230, KCS: 380, PMS: 600 };
   const st = kids.map(() => ({ t: 0, ap: 0, mp: 0, n: 0 }));
   setInterval(() => {
     const tt = Date.now() / 1000;
@@ -231,7 +274,7 @@ $('fsBtn').onclick = () => {
   if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
 };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('codeBox').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('codeBox').hidden = true; $('goalBox').hidden = true; } });
 
 layout();
 keepAwake();
