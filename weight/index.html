@@ -69,7 +69,7 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 <div id="kids"></div>
 <main id="list"></main>
 <div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
-<script src="../daese.js?v=26"></script>
+<script src="../daese.js?v=27"></script>
 <script>
 'use strict';
 const APP = '웨이트';
@@ -174,6 +174,19 @@ function toggleMinute(i, btn) {
   tick(); refresh();
 }
 
+// 신기록이면 폭죽: 종목마다 보고, 팀 신기록이 하나라도 있으면 팀 연출로 한 번만 터뜨려요
+async function cheer(rider, id, values) {
+  const hits = [];
+  for (const it of ITEMS) {
+    if (values[it.k] == null) continue;
+    try { const k = await DS.best(APP, it.k, rider, id, values[it.k], { higher: true, show: false }); if (k) hits.push({ k, it, v: values[it.k] }); } catch (e) {}
+  }
+  if (!hits.length) return;
+  const team = hits.filter(h => h.k === 'team'), top = team.length ? team : hits;
+  const txt = top.slice(0, 2).map(h => `${h.it.n} ${h.v}${h.it.u}`).join(' · ') + (top.length > 2 ? ` 외 ${top.length - 2}개` : '');
+  DS.celebrate(team.length ? 'team' : 'me', `${rider} ${txt}`);
+}
+
 // 저장
 let busy = false;
 async function save() {
@@ -184,9 +197,10 @@ async function save() {
   if (!DS.configured) { DS.toast('기록장이 아직 연결되지 않았어요.', 'bad'); return; }
   if (!DS.code() || !DS.rider()) { await DS.pick({ title: '누구 기록이에요?' }); drawLast(); if (!DS.code() || !DS.rider()) return; }
   busy = true; refresh();
-  const rider = DS.rider();
+  const rider = DS.rider(), rid = DS.newId();
   try {
-    const res = await DS.save(APP, values, DS.newId());
+    const res = await DS.save(APP, values, rid);
+    cheer(rider, rid, values);
     const L = lastAll[rider] = lastAll[rider] || {}, now = Date.now();
     for (const k in values) L[k] = [values[k], now];
     keepLast();

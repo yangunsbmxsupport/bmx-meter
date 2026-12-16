@@ -240,7 +240,7 @@
     set(K_BEST, JSON.stringify(C));
     const kind = tb != null && better(v, tb) ? 'team' : pb != null && better(v, pb) ? 'me' : '';
     if (!kind) return '';
-    const sk = app + '|' + id;
+    const sk = kT + '|' + id;   // 웨이트처럼 한 기록에 종목이 여러 개면 종목마다 따로 봐요
     if (shown[sk] && shown[sk].kind === 'team' && kind === 'me') return '';
     if (shown[sk] && !better(v, shown[sk].v)) return '';
     shown[sk] = { v, kind };
