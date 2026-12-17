@@ -250,7 +250,7 @@ function parseCSC(dv) {
 function parseCP(dv) {
   if (dv.byteLength < 4) return null;
   const f = dv.getUint16(0, true); let i = 4; const out = { power: dv.getInt16(2, true) };
-  if (f & 1) { const b = dv.getUint8(4) / 2; if (b > 0 && b < 100) out.left = f & 2 ? b : 100 - b; i += 1; }   // 왼발·오른발 비율 (0.5% 단위, 기준 발 표시가 있으면 왼발 기준, 없으면 오른발 기준으로 봐요)
+  if (f & 1) { out.both = true; const b = dv.getUint8(4) / 2; if (b > 0 && b < 100) out.left = f & 2 ? b : 100 - b; i += 1; }   // 왼발·오른발 비율 (0.5% 단위, 기준 발 표시가 있으면 왼발 기준, 없으면 오른발 기준으로 봐요)
   if (f & 4) i += 2;          // 누적 토크
   if (f & 16) i += 6;         // 바퀴 회전
   if (f & 32) { if (dv.byteLength < i + 4) return out; out.crank = { revs: dv.getUint16(i, true), time: dv.getUint16(i + 2, true) }; }
@@ -430,7 +430,9 @@ function onCP(s, dv) {
   const d = parseCP(dv); if (!d) return; const t = now(), id = s.device.id;
   const kind = d.crank ? '파워미터 (파워·케이던스)' : '파워미터';
   if (kind !== s.kind) { s.kind = kind; render(); }
-  if (d.power >= 0 && d.power <= 2500) pms.set(id, { w: d.power, t, left: d.left != null ? d.left : null });
+  // 듀오는 페달 두 개가 따로 보여요. 좌우 비율을 보내는 쪽이 양발을 합친 파워를 보내요
+  if (d.both) s.both = true;
+  if (d.power >= 0 && d.power <= 2500) pms.set(id, { w: d.power, t, left: d.left != null ? d.left : null, both: !!s.both, duo: /assioma/i.test(s.device.name || ''), side: (s.device.name || '').trim().slice(-1).toUpperCase() });
   s.raw = { w: d.power, n: (s.raw ? s.raw.n : 0) + 1 };   // 센서 목록에 이 기기가 보낸 파워 그대로 보여 줘요 (확인용)   // 2500W 넘거나 0보다 작은 값은 튐이라 버려요 (기록장도 2500W까지만 받아요)
   if (d.crank) { const c = calc(crankCSC, id, true); c.pm = true; c.feed(d.crank, t); }
 }
@@ -483,7 +485,18 @@ function tick() {
 
   // 파워: 파워미터 신호가 3초 안에 왔으면 실제 값, 아니면 예상
   let pm = null;
-  if (!cfg.demo) for (const v of pms.values()) if (t - v.t < 3 && (!pm || v.t > pm.t)) pm = v;
+  // 듀오는 페달 두 개가 따로 보여요. 좌우 비율을 보내는 페달이 있으면 그게 양발 합친 파워라 그걸 써요.
+  // 둘 다 자기 쪽 힘만 보내면 왼쪽 + 오른쪽을 더해요
+  if (!cfg.demo) {
+    const live = [...pms.values()].filter(v => t - v.t < 3);
+    for (const v of live) if (!pm || v.both > pm.both || (v.both === pm.both && v.t > pm.t)) pm = v;
+    const two = live.filter(v => v.duo && !v.both);
+    if (pm && !pm.both && two.length === 2) {
+      const w = two[0].w + two[1].w, L = two.find(v => v.side === 'L');
+      pm = { w, t: Math.max(two[0].t, two[1].t), left: L && w > 0 ? Math.round(L.w / w * 100) : null };
+    }
+    S.oneSide = !!(pm && pm.duo && !pm.both && pm.w > 0);
+  } else S.oneSide = false;
   S.real = !!pm;
   if (pm) { powerSamples.push({ t, w: pm.w }); S.inst = pm.w; vHist = []; accel = 0; if (pm.left != null && pm.w > 0) balSamples.push({ t, l: pm.left }); }
   else if (+cfg.wgt > 0 && S.speed != null) {
@@ -561,7 +574,8 @@ function show() {
   ];
   $('stats').innerHTML = items.map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('');
   const linked = [...sensors.values()].some(s => s.state === 'connected');
-  $('hint').textContent = !(m > 0) && !S.real ? '오른쪽 위 센서·설정에서 몸무게를 넣거나 파워미터를 연결하면 파워가 나와요'
+  $('hint').textContent = S.oneSide ? '아시오마 한쪽 페달 힘만 오고 있어요. 듀오라면 센서·설정에서 반대쪽 페달(이름 끝 L·R 다른 쪽)도 잡아요'
+    : !(m > 0) && !S.real ? '오른쪽 위 센서·설정에서 몸무게를 넣거나 파워미터를 연결하면 파워가 나와요'
     : cfg.demo || linked ? '' : '오른쪽 위 센서·설정에서 센서를 연결하거나 체험 모드를 켜요';
   if (!$('sheet').hidden) for (const s of sensors.values()) if (s.hasCP && s.raw) { const el = document.querySelector(`[data-raw="${CSS.escape(s.device.id)}"]`); if (el) el.textContent = `이 기기가 보낸 파워 ${s.raw.w} W · 받은 신호 ${s.raw.n}번`; }
   drawGraph();
