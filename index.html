@@ -104,7 +104,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <p>Unauthorized copying, reproduction or distribution of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=32"></script>
+<script src="daese.js?v=33"></script>
 <script>
 // 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
@@ -210,59 +210,259 @@ hold(document.getElementById('bTrain'), 700, () => {
   try { navigator.vibrate && navigator.vibrate([20, 30, 20, 30, 20]); } catch (e) {}
   if (!Daese.egg('swarm')) Daese.toast('자전거 떼 출동! 🚲🚲🚲', 'ok');
 });
-// 숨은 재미: 자전거 그림을 꾹 누르면 (인터넷이 끊겼을 땐 한 번만 눌러도) BMX 점프 게임이 열려요
+// 숨은 재미: 자전거 그림을 꾹 누르면 (인터넷이 끊겼을 땐 한 번만 눌러도) BMX 펌핑 게임이 열려요
+// 아래로 쓸면 펌핑 (내리막에서 하면 빨라져요), 위로 쓸면 점프 (점프대 끝에서 하면 구덩이를 넘어요)
 function jumpGame() {
   if (document.getElementById('jg')) return;
   const box = document.createElement('div'); box.id = 'jg';
-  box.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0b0b0b;touch-action:manipulation;user-select:none';
+  box.style.cssText = 'position:fixed;inset:0;z-index:57;background:#0b0b0b;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none';
   box.innerHTML = `<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>
     <button aria-label="게임 닫기" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#222;color:#fff;font-size:20px">✕</button>`;
   document.body.appendChild(box);
-  const cv = box.firstElementChild, g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), bike = new Image();
-  bike.src = document.querySelector('h1 img').src;
-  let W, H, ground, raf = 0, st;
-  const fit = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; ground = H * 0.72; };
+  const cv = box.firstElementChild, g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  let W, H, Z, base, raf = 0, st, last = 0;
+  const fit = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; Z = dpr * Math.max(1, Math.min(1.8, innerWidth / 420, innerHeight / 560)); base = H * 0.66; };
   fit(); addEventListener('resize', fit);
-  const best = () => +(localStorage.getItem('daese_jump_best') || 0);
-  const reset = () => { st = { y: 0, vy: 0, obs: [], t: 0, score: 0, speed: 6, next: 60, over: false, started: false }; };
-  reset();
-  const jump = () => {
-    if (st.over) { reset(); return; }
-    st.started = true;
-    if (st.y === 0) st.vy = 15.5;
-  };
-  box.addEventListener('pointerdown', e => { if (e.target.tagName !== 'BUTTON') jump(); });
-  const close = () => { cancelAnimationFrame(raf); removeEventListener('resize', fit); box.remove(); };
-  box.querySelector('button').addEventListener('click', close);
-  const S = 64 * dpr;
-  function frame() {
-    const u = dpr;
-    if (st.started && !st.over) {
-      st.t++; st.speed = 6 + st.score * 0.12;
-      st.vy -= 0.8; st.y = Math.max(0, st.y + st.vy); if (st.y === 0) st.vy = 0;
-      if (--st.next <= 0) { const big = Math.random() < 0.3; st.obs.push({ x: W, w: (big ? 34 : 22) * u, h: (big ? 46 : 30) * u, k: Math.random() < 0.5 ? '🔺' : '🪨', pass: false }); st.next = 45 + Math.random() * 60 - Math.min(25, st.score); }
-      for (const o of st.obs) {
-        o.x -= st.speed * u;
-        if (!o.pass && o.x + o.w < W * 0.18) { o.pass = true; st.score++;
-          if (st.score === 30) Daese.egg('game30'); if (st.score === 100) Daese.egg('game100'); }
-        const bx = W * 0.18, by = ground - st.y * u;
-        if (o.x < bx + S * 0.7 && o.x + o.w > bx + S * 0.25 && by > ground - o.h + 6 * u) { st.over = true; if (st.score > best()) localStorage.setItem('daese_jump_best', st.score); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
-      }
-      st.obs = st.obs.filter(o => o.x > -60 * u);
+  const best = () => +(localStorage.getItem('daese_pump_best') || 0);
+  const GRAV = 0.9, POP = 7.5, VMAX = 9.5, VSTOP = 2.2, A = 40, PIT = -34;
+  // 코스: 평지 · 롤러(펌핑 구간) · 더블(점프대 + 구덩이 + 착지대)
+  function feat(type, len, o) { st.feats.push(Object.assign({ id: st.fid++, type, x0: st.end, len }, o || {})); st.end += len; }
+  function build() {
+    while (st.end < st.X + 2400) {
+      if (st.block++ === 0) { feat('flat', 300); continue; }
+      const n = 2 + ((Math.random() * 3) | 0), hard = Math.min(1, st.score / 120);
+      for (let i = 0; i < n; i++) feat('roll', 170, { amp: 20 + Math.random() * 6 });
+      feat('flat', 50);
+      const gap = 70 + hard * 70 + Math.random() * 25;
+      feat('dbl', 110 + gap + 150, { gap });
+      feat('flat', 70 + Math.random() * 60);
     }
+    while (st.feats.length && st.feats[0].x0 + st.feats[0].len < st.X - 1200) st.feats.shift();
+  }
+  function at(X) {
+    for (const f of st.feats) {
+      if (X < f.x0 || X >= f.x0 + f.len) continue;
+      const x = X - f.x0;
+      if (f.type === 'roll') return { h: f.amp * (1 - Math.cos(2 * Math.PI * x / f.len)) / 2, f };
+      if (f.type === 'dbl') {
+        if (x < 110) return { h: A * (x / 110) * (x / 110), f };
+        if (x < 110 + f.gap) return { h: PIT, f, pit: true };
+        const k = 1 - (x - 110 - f.gap) / 150; return { h: A * k * k, f, land: true };
+      }
+      return { h: 0, f };
+    }
+    return { h: 0, f: null };
+  }
+  const slope = X => (at(X).h - at(X - 4).h) / 4;
+  const reset = () => {
+    st = { X: 0, y: 0, v: 6, vy: 0, vyPrev: 0, ground: true, air: 0, popped: false, launch: null, feats: [], fid: 0, end: -400, block: 0,
+      score: 0, started: false, over: false, overAt: 0, why: '', crouch: 0, cd: 0, pumped: new Set(), fx: [], wheel: 0, hint: 0, pause: 0, msgs: [], party: 0, fire: false, crown: false, sparks: [] };
+    build();
+  };
+  reset();
+  const fx = (txt, col) => { st.fx = st.fx.filter(f => f.life > 0.35).slice(-2); st.fx.push({ txt, col: col || '#fff', life: 1, dy: 0, row: st.fx.length }); };
+  const add = (n, txt, col) => {
+    const was = st.score; st.score += n; if (txt) fx(txt, col);
+    if (was < 30 && st.score >= 30) { st.fire = true; Daese.egg('game30'); try { Daese.celebrate('me', '불꽃 바퀴 장착! 🔥', '30점 돌파!'); } catch (e) {} }
+    if (Math.floor(was / 100) < Math.floor(st.score / 100)) party();
+  };
+  // 100점마다: 게임을 잠깐 멈추고 화면 가득 축하
+  const CHEERS = ['와~ 게임을 이렇게 잘하다니?!', '경기장에서도 게임처럼 해 주세요! 🏁', '펌핑 장인 인정 👍', '이 실력이면 결승도 문제없어요!', '양꼬치님도 깜짝 놀랐대요 😲', '펌핑 펌핑 펌핑~ 🚲💨', '진짜 BMX 선수 같아요!', '다음 대회 기대할게요 🥇'];
+  function party() {
+    st.party++; st.crown = true;
+    if (st.score >= 100) Daese.egg('game100');
+    try { Daese.celebrate('team', `${Math.floor(st.score / 100) * 100}점 돌파!`, '게임 천재!'); } catch (e) {}
+    const pool = CHEERS.slice().sort(() => Math.random() - 0.5), ys = [0.53, 0.61, 0.71, 0.8, 0.89];
+    st.msgs = ys.map((y, i) => ({ txt: i === 0 ? CHEERS[0] : i === 1 ? CHEERS[1] : pool.filter(t => t !== CHEERS[0] && t !== CHEERS[1])[i], y, x: Math.random(), t: -i * 380, col: ['#ffd23f', '#ff3d9a', '#40d9ff', '#ffffff', '#8cff6a'][i % 5], rot: (Math.random() - 0.5) * 0.18 }));
+    st.pause = 4600;
+    try { navigator.vibrate && navigator.vibrate([40, 60, 40, 60, 120]); } catch (e) {}
+  }
+  function crash(why) {
+    if (st.over) return;
+    st.over = true; st.overAt = performance.now(); st.why = why;
+    if (st.score > best()) localStorage.setItem('daese_pump_best', st.score);
+    try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+  }
+  function act(kind) {
+    if (st.over) return;
+    if (st.pause > 0) return;
+    st.started = true;
+    if (kind === 'pump') {
+      st.crouch = 1;
+      if (!st.ground || st.cd > 0) return;
+      st.cd = 10;
+      const here = at(st.X), s = slope(st.X);
+      if (s < -0.05) {
+        st.v = Math.min(VMAX, st.v + 0.9);
+        if (here.f && !st.pumped.has(here.f.id)) { st.pumped.add(here.f.id); add(1, '펌핑! +1', '#40d9ff'); } else fx('슝~', '#40d9ff');
+      } else if (s > 0.05) { st.v -= 0.5; fx('오르막에선 반대!', '#ff8a8a'); }
+      else st.v = Math.min(VMAX, st.v + 0.1);
+    } else {
+      st.crouch = -0.6;
+      if (st.ground) { st.ground = false; st.vy = st.vyPrev + POP; st.air = 0; st.popped = true; st.launch = at(st.X).f; }
+      else if (!st.popped && st.air < 8) { st.vy += POP * 0.9; st.popped = true; }
+    }
+  }
+  // 손가락: 아래로 쓸면 펌핑, 위로 쓸면 점프 (누르기만 하면 사용법을 알려 줘요)
+  let y0 = null, used = false;
+  box.addEventListener('pointerdown', e => {
+    if (e.target.tagName === 'BUTTON') return;
+    if (st.over) { if (performance.now() - st.overAt > 700) reset(); return; }
+    y0 = e.clientY; used = false;
+  });
+  box.addEventListener('pointermove', e => {
+    if (y0 == null || used) return;
+    const d = e.clientY - y0;
+    if (d > 20) { used = true; act('pump'); } else if (d < -20) { used = true; act('jump'); }
+  });
+  const up = () => { if (y0 != null && !used && st.started && !st.over) st.hint = 90; y0 = null; };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { y0 = null; });
+  const key = e => {
+    if (e.key === 'Escape') return close();
+    if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); if (st.over) reset(); else act('pump'); }
+    if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w') { e.preventDefault(); if (st.over) reset(); else act('jump'); }
+  };
+  addEventListener('keydown', key);
+  const close = () => { if (st.score > best()) localStorage.setItem('daese_pump_best', st.score); cancelAnimationFrame(raf); removeEventListener('resize', fit); removeEventListener('keydown', key); box.remove(); };
+  box.querySelector('button').addEventListener('click', close);
+
+  function step(dt) {
+    st.cd = Math.max(0, st.cd - dt);
+    if (st.ground) {
+      const h0 = at(st.X).h, X1 = st.X + st.v * dt, n = at(X1), vyG = (n.h - h0) / dt;
+      if (n.pit || vyG < st.vyPrev - GRAV * dt - 0.05) {
+        st.ground = false; st.vy = st.vyPrev; st.air = 0; st.popped = false; st.launch = at(st.X).f;
+      } else {
+        st.v += -0.12 * GRAV * ((n.h - h0) / Math.max(0.1, st.v * dt)) * dt;
+        st.X = X1; st.y = n.h; st.vyPrev = vyG;
+      }
+    }
+    if (!st.ground) {
+      st.vy -= GRAV * dt; st.y += st.vy * dt; st.X += st.v * dt; st.air += dt;
+      const n = at(st.X);
+      if (st.y <= n.h) {
+        if (n.pit) { st.y = n.h; return crash('pit'); }
+        const s = (at(st.X + 3).h - at(st.X - 3).h) / 6;
+        const cleared = st.launch && st.launch.type === 'dbl' && n.land && n.f === st.launch;
+        if (cleared) add(3, '더블 성공! +3', '#ffd23f');
+        if (s > 0.3) { st.v *= 0.75; fx('쿵! 케이스', '#ff8a8a'); }
+        else if (s < -0.1 && st.air > 12) { st.v = Math.min(VMAX, st.v + 0.6); add(1, '착지 굿! +1', '#8cff6a'); }
+        st.ground = true; st.y = n.h; st.vyPrev = s * st.v; st.launch = null; st.crouch = 0.7;
+      }
+    }
+    st.v -= 0.0026 * st.v * dt;
+    if (st.v < VSTOP) crash('slow');
+    st.wheel += st.v * dt / 10;
+    build();
+  }
+
+  const S = (X, y) => [W * 0.3 + (X - st.X) * Z, base - y * Z];
+  function drawRider(ang, c) {
+    const [sx, sy] = S(st.X, st.y);
+    g.save(); g.translate(sx, sy); g.rotate(-ang); g.scale(Z * 1.25, -Z * 1.25);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const L = (pts, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
+    for (const wx of [-17, 17]) {
+      g.strokeStyle = '#ddd'; g.lineWidth = 2.6; g.beginPath(); g.arc(wx, 10, 10, 0, 7); g.stroke();
+      g.strokeStyle = '#666'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { const a = -st.wheel + k * Math.PI / 3; g.beginPath(); g.moveTo(wx + Math.cos(a) * 9, 10 + Math.sin(a) * 9); g.lineTo(wx - Math.cos(a) * 9, 10 - Math.sin(a) * 9); g.stroke(); }
+    }
+    const P = '#ff3d9a';
+    L([-17, 10, -3, 9, -10, 22, -17, 10], P, 2.6);
+    L([-10, 22, 13, 24], P, 2.6); L([-3, 9, 12, 19], P, 2.6); L([17, 10, 13, 26, 11, 31], P, 2.4);
+    L([-14, 24, -7, 24], '#ddd', 2.4);
+    g.fillStyle = '#fff'; g.fillRect(13, 18, 7, 9); g.fillStyle = '#000'; g.font = 'bold 7px sans-serif'; g.save(); g.scale(1, -1); g.fillText('1', 14.6, -19.6); g.restore();
+    const fb = [-9, 9], ff = [3, 9], hip = [-7, 34 - 9 * c], sh = [5 - 2 * c, 50 - 12 * c], hd = [sh[0] + 5, sh[1] + 9], hand = [11, 31], el = [14, 41 - 6 * c];
+    L([-3, 9, fb[0], fb[1]], '#aaa', 1.6); L([-3, 9, ff[0], ff[1]], '#aaa', 1.6);
+    L([fb[0], fb[1], -1 + 2 * c, 21 - 3 * c, hip[0], hip[1]], '#9aa3ad', 4);
+    L([ff[0], ff[1], 6 + 2 * c, 22 - 3 * c, hip[0], hip[1]], '#c9d1da', 4);
+    L([hip[0], hip[1], sh[0], sh[1]], '#40d9ff', 6);
+    L([sh[0], sh[1], el[0], el[1], hand[0], hand[1]], '#40d9ff', 3.4);
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(hd[0], hd[1], 6.5, 0, 7); g.fill();
+    g.fillStyle = '#111'; g.fillRect(hd[0] + 1.5, hd[1] - 2.5, 5.5, 3.5);
+    if (st.crown) { g.save(); g.translate(hd[0], hd[1] + 6); g.scale(1, -1); g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('👑', 0, 2); g.restore(); }
+    g.restore();
+  }
+  function wrapFont(txt, size, font, maxW) { let s = size; g.font = `${font} ${s}px ${'"Black Han Sans","Noto Sans KR",sans-serif'}`; while (g.measureText(txt).width > maxW && s > 10) { s -= 1; g.font = `${font} ${s}px "Black Han Sans","Noto Sans KR",sans-serif`; } return s; }
+  function draw(now) {
+    const u = dpr;
     g.clearRect(0, 0, W, H);
-    g.fillStyle = '#ff3d9a'; g.fillRect(0, ground, W, 3 * u);
-    g.fillStyle = '#333'; for (let x = -((st.t * st.speed * u) % (40 * u)); x < W; x += 40 * u) g.fillRect(x, ground + 14 * u, 18 * u, 3 * u);
-    const tilt = st.y > 0 ? -0.35 : 0, bx = W * 0.18, by = ground - st.y * u - S;
-    g.save(); g.translate(bx + S / 2, by + S / 2); g.rotate(tilt); g.drawImage(bike, -S / 2, -S / 2, S, S); g.restore();
-    g.font = `${30 * u}px sans-serif`; g.textBaseline = 'bottom';
-    for (const o of st.obs) g.fillText(o.k, o.x, ground + 4 * u);
+    // 코스
+    const x0 = st.X - W * 0.3 / Z - 10, x1 = st.X + W * 0.7 / Z + 10;
+    g.beginPath(); g.moveTo(...S(x0, -400));
+    for (let X = x0; X <= x1; X += 4) g.lineTo(...S(X, at(X).h));
+    g.lineTo(...S(x1, -400)); g.closePath(); g.fillStyle = '#171717'; g.fill();
+    g.strokeStyle = '#ff3d9a'; g.lineWidth = 3 * u; g.beginPath();
+    let pen = false;
+    for (let X = x0; X <= x1; X += 4) { const a = at(X); if (a.pit) { pen = false; continue; } const [px, py] = S(X, a.h); if (pen) g.lineTo(px, py); else { g.moveTo(px, py); pen = true; } }
+    g.stroke();
+    // 처음 10점까지는 어디서 쓸지 화살표로 알려 줘요
+    if (st.score < 10) {
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${18 * u}px sans-serif`;
+      for (const f of st.feats) {
+        if (f.x0 > x1 || f.x0 + f.len < x0) continue;
+        if (f.type === 'roll') { const [px, py] = S(f.x0 + f.len * 0.72, f.amp * 0.6 + 26); g.fillStyle = '#40d9ff'; g.fillText('⬇', px, py); }
+        if (f.type === 'dbl') { const [px, py] = S(f.x0 + 104, A + 30); g.fillStyle = '#ffd23f'; g.fillText('⬆', px, py); }
+      }
+    }
+    const ang = st.ground ? Math.atan(slope(st.X)) : Math.max(-0.5, Math.min(0.5, st.vy / st.v * 0.6));
+    st.crouch += (0 - st.crouch) * 0.12;
+    // 30점부터는 바퀴 뒤로 불꽃 꼬리
+    if (st.fire) {
+      const [wx, wy] = S(st.X - 17, st.y + 6);
+      if (st.started && !st.over && st.pause <= 0) for (let i = 0; i < 3; i++) st.sparks.push({ x: wx, y: wy + (Math.random() - 0.5) * 10 * Z, vx: -(1 + Math.random() * 3) * Z, vy: (Math.random() - 0.7) * 1.4 * Z, life: 1 });
+      g.globalCompositeOperation = 'lighter';
+      for (const p of st.sparks) { p.x += p.vx - st.v * Z * 0.5; p.y += p.vy; p.life -= 0.045; g.globalAlpha = Math.max(0, p.life); g.fillStyle = p.life > 0.6 ? '#ffd23f' : p.life > 0.3 ? '#ff7a2e' : '#ff3d9a'; g.beginPath(); g.arc(p.x, p.y, (2 + 3 * p.life) * Z / 1.2, 0, 7); g.fill(); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      st.sparks = st.sparks.filter(p => p.life > 0);
+    }
+    drawRider(ang, st.over && st.why === 'pit' ? 1 : st.crouch);
+    // 점수 · 속도
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `800 ${34 * u}px "Barlow Condensed",sans-serif`; g.fillText(String(st.score), W / 2, H * 0.14);
-    g.font = `${15 * u}px "Noto Sans KR",sans-serif`; g.fillStyle = '#a6a6a6'; g.fillText(`최고 ${best()}`, W / 2, H * 0.14 + 30 * u);
-    if (!st.started) { g.fillStyle = '#fff'; g.font = `400 ${28 * u}px "Black Han Sans",sans-serif`; g.fillText('BMX 점프!', W / 2, H * 0.4); g.font = `${16 * u}px "Noto Sans KR",sans-serif`; g.fillText('화면을 누르면 점프해요', W / 2, H * 0.4 + 36 * u); }
-    if (st.over) { g.fillStyle = '#ff3d9a'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText('꽈당! 💥', W / 2, H * 0.4); g.fillStyle = '#fff'; g.font = `${16 * u}px "Noto Sans KR",sans-serif`; g.fillText('누르면 다시 해요', W / 2, H * 0.4 + 36 * u); }
+    g.font = `800 ${34 * u}px "Barlow Condensed",sans-serif`; g.fillText(String(st.score), W / 2, H * 0.12);
+    g.font = `${14 * u}px "Noto Sans KR",sans-serif`; g.fillStyle = '#a6a6a6'; g.fillText(`최고 ${Math.max(best(), st.score)}`, W / 2, H * 0.12 + 28 * u);
+    const bw = Math.min(W * 0.5, 220 * u), bx = (W - bw) / 2, by = H * 0.12 + 46 * u, k = Math.max(0, Math.min(1, (st.v - VSTOP) / (VMAX - VSTOP)));
+    g.fillStyle = '#262626'; g.fillRect(bx, by, bw, 6 * u);
+    g.fillStyle = k < 0.25 ? '#ff5a5a' : k < 0.6 ? '#ffd23f' : '#8cff6a'; g.fillRect(bx, by, bw * k, 6 * u);
+    g.fillStyle = '#777'; g.font = `${11 * u}px "Noto Sans KR",sans-serif`; g.fillText('속도', bx - 18 * u, by + 3 * u);
+    // 떠오르는 글씨
+    const [rx, ry] = S(st.X, st.y);
+    for (const f of st.fx) { f.life -= 0.02; f.dy += 1.2 * u; g.globalAlpha = Math.max(0, f.life); g.fillStyle = f.col; g.font = `700 ${17 * u}px "Noto Sans KR",sans-serif`; g.fillText(f.txt, rx + 10 * u, ry - 110 * Z - f.dy - f.row * 24 * u); }
+    g.globalAlpha = 1; st.fx = st.fx.filter(f => f.life > 0);
+    if (st.hint > 0) { st.hint--; g.fillStyle = '#ffd23f'; g.font = `700 ${16 * u}px "Noto Sans KR",sans-serif`; g.fillText('누르지 말고 쓸어요 ⬇ 펌핑 · ⬆ 점프', W / 2, H * 0.9); }
+    // 100점 축하 글씨가 화면 곳곳에 펑펑
+    if (st.msgs.length) {
+      for (const m of st.msgs) {
+        if (m.t < 0) continue;
+        const p = Math.min(1, m.t / 260), sc = p < 1 ? 0.3 + 0.9 * p : 1 + 0.03 * Math.sin(m.t / 120), fade = Math.min(1, (4400 - m.t) / 500);
+        if (fade <= 0) continue;
+        const size = wrapFont(m.txt, 26 * u, '400', W - 30 * u), tw = g.measureText(m.txt).width;
+        const cx = Math.max(tw / 2 + 12 * u, Math.min(W - tw / 2 - 12 * u, m.x * W));
+        g.save(); g.globalAlpha = fade; g.translate(cx, H * m.y); g.rotate(m.rot); g.scale(sc, sc);
+        g.font = `400 ${size}px "Black Han Sans","Noto Sans KR",sans-serif`; g.lineWidth = 5 * u; g.strokeStyle = '#000'; g.strokeText(m.txt, 0, 0); g.fillStyle = m.col; g.fillText(m.txt, 0, 0);
+        g.restore();
+      }
+    }
+    if (!st.started) {
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, H * 0.28, W, H * 0.3);
+      g.fillStyle = '#fff'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText('BMX 펌핑!', W / 2, H * 0.34);
+      g.font = `${16 * u}px "Noto Sans KR",sans-serif`;
+      g.fillStyle = '#40d9ff'; g.fillText('⬇ 아래로 쓸면 펌핑 (내리막에서!)', W / 2, H * 0.34 + 38 * u);
+      g.fillStyle = '#ffd23f'; g.fillText('⬆ 위로 쓸면 점프 (점프대 끝에서!)', W / 2, H * 0.34 + 64 * u);
+      g.fillStyle = '#a6a6a6'; g.font = `${13 * u}px "Noto Sans KR",sans-serif`; g.fillText('구덩이에 빠지거나 멈추면 끝나요', W / 2, H * 0.34 + 90 * u);
+    }
+    if (st.over) {
+      g.fillStyle = '#ff3d9a'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText(st.why === 'pit' ? '꽈당! 💥' : '멈췄어요 🐢', W / 2, H * 0.36);
+      g.fillStyle = '#fff'; g.font = `${15 * u}px "Noto Sans KR",sans-serif`;
+      g.fillText(st.why === 'pit' ? '점프대 끝에서 위로 쓸어 봐요' : '내리막에서 아래로 쓸면 빨라져요', W / 2, H * 0.36 + 34 * u);
+      g.fillStyle = '#a6a6a6'; g.fillText('누르면 다시 해요', W / 2, H * 0.36 + 60 * u);
+    }
     g.textAlign = 'left';
+  }
+  function frame(now) {
+    const dt = last ? Math.min(2.5, (now - last) / 16.7) : 1; last = now;
+    if (st.pause > 0) { st.pause -= dt * 16.7; for (const m of st.msgs) m.t += dt * 16.7; if (st.pause <= 0) { st.msgs = []; fx('계속 달려요! 🚲', '#ffd23f'); } }
+    else if (st.started && !st.over) { const n = dt > 1.2 ? 2 : 1; for (let i = 0; i < n && !st.over; i++) step(dt / n); }
+    draw(now);
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
