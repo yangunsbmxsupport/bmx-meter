@@ -3,7 +3,7 @@
 // 화면에는 예보 이름이나 개수를 보여 주지 않아요. 무료 Open-Meteo(키 없음, 비상업 무료, CC BY 4.0)에서 받아요.
 // 인터넷이 없거나 못 받으면 날씨 칸을 조용히 숨겨요. 받은 날씨는 1시간 동안 그 기기에 넣어 두고 다시 써요.
 // 숨은 비밀 두 개: 요일 칸을 빠르게 5번 누르면 날씨 요정, 경기장 4곳 날씨를 다 보면 트랙 투어.
-// 숨은 게임: 세종·강화·양양 이름을 꾹 누르면 라인 그리기 게임 (line/).
+// 숨은 게임: 세종·강화·양양 이름을 3초 꾹 누르면 라인 그리기 게임 (line/).
 (() => {
   const box = document.getElementById('wx');
   if (!box || !window.fetch || !window.Promise) return;
@@ -320,20 +320,34 @@
     if (window.Daese && Daese.egg) setTimeout(() => Daese.egg('fairy'), 1500);
   }
 
-  // 숨은 게임: 세종·강화·양양 이름을 꾹(0.9초) 누르면 그 경기장 라인 그리기 게임이 열려요. 짧게 누르면 지금처럼 날씨만 바뀌어요
+  // 숨은 게임: 세종·강화·양양 이름을 3초 꾹 누르면 그 경기장 라인 그리기 게임이 열려요. 짧게 누르면 지금처럼 날씨만 바뀌어요
+  // 1초가 지나면 이름 칸이 분홍으로 조금씩 차올라서, 계속 누르면 뭔가 열린다는 걸 살짝 알려 줘요
   const chips = box.querySelector('.wx-chips');
-  let holdT = 0, held = false;
-  const holdEnd = () => { clearTimeout(holdT); holdT = 0; };
+  const HOLD = 3000, HINT = 1000;
+  let holdT = 0, held = false, raf = 0, hb = null, hx = 0, hy = 0;
+  const holdEnd = () => {
+    clearTimeout(holdT); holdT = 0; cancelAnimationFrame(raf); raf = 0;
+    if (hb) { hb.style.backgroundImage = ''; hb = null; }
+  };
   chips.addEventListener('pointerdown', e => {
     const b = e.target.closest('button[data-v]'); held = false; holdEnd();
     if (!b || b.dataset.v === 'dj') return;
+    hb = b; hx = e.clientX; hy = e.clientY;
+    const t0 = performance.now();
+    const fill = now => {
+      const p = (now - t0 - HINT) / (HOLD - HINT);
+      if (hb && p > 0) hb.style.backgroundImage = `linear-gradient(90deg,${hb.getAttribute('aria-pressed') === 'true' ? 'rgba(255,255,255,.5)' : 'rgba(255,61,154,.6)'} ${Math.min(100, p * 100)}%,transparent 0)`;
+      raf = requestAnimationFrame(fill);
+    };
+    raf = requestAnimationFrame(fill);
     holdT = setTimeout(() => {
-      held = true; holdT = 0; try { navigator.vibrate && navigator.vibrate(30); } catch (er) {}
+      held = true; holdEnd(); try { navigator.vibrate && navigator.vibrate(30); } catch (er) {}
       // 이미 찾은 아이는 대세 게임방(퀴즈 맞히기)으로 들어가요. 게임방이 아직 없으면 바로 열어요
       const found = window.Daese && Daese.eggs && Daese.eggs().includes('line'), room = window.DaeseGames;
       if (found && room && typeof room.open === 'function') room.open('line'); else location.href = 'line/?t=' + b.dataset.v;
-    }, 900);
+    }, HOLD);
   });
+  chips.addEventListener('pointermove', e => { if (hb && Math.hypot(e.clientX - hx, e.clientY - hy) > 14) holdEnd(); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => chips.addEventListener(t, holdEnd));
   chips.addEventListener('contextmenu', e => { if (e.target.closest('button[data-v]')) e.preventDefault(); });
   chips.addEventListener('click', e => {
