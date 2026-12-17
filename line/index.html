@@ -69,6 +69,7 @@ footer{color:#6f6f6f;font-size:11.5px;text-align:center;padding:6px 10px 14px}
  <div id="wrap"><canvas id="cv" aria-label="위에서 본 경기장. 손가락으로 주행 라인을 그려요"></canvas></div>
  <div class="row">
   <button type="button" id="clear">다시 그리기</button>
+  <button type="button" id="zoomBtn" hidden>전체 보기</button>
   <button type="button" id="optBtn" disabled>추천 라인 보기</button>
   <button type="button" id="replay" disabled>다시 달리기</button>
  </div>
@@ -87,7 +88,7 @@ const K_T = 'daese_line_track', K_BEST = 'daese_line_best', K_OPT = 'daese_line_
 const cv = $('cv'), g = cv.getContext('2d'), hint = $('hint'), resEl = $('res');
 const want = (location.search.match(/[?&]t=(\w+)/) || [])[1];
 let def = L.TRACKS.find(t => t.id === want) || L.TRACKS.find(t => t.id === ls.get(K_T)) || L.TRACKS[0];
-let T, V, base, dpr = 1, raw = [], drawing = false, done = false, result = null, opt = null, sv = null, solveTimer = 0, showOpt = false, anim = 0;
+let T, V, FV, base, fullBase, dpr = 1, ZK = 1, zoomOn = true, zc = null, zAnim = 0, lastI = 0, raw = [], drawing = false, done = false, result = null, opt = null, sv = null, solveTimer = 0, showOpt = false, anim = 0;
 
 // ---------- 경기장 고르기 ----------
 $('chips').innerHTML = L.TRACKS.map(t => `<button type="button" data-t="${t.id}" aria-pressed="${t === def}">${t.name}<small>${t.note}</small></button>`).join('');
@@ -127,24 +128,88 @@ function layout() {
   const avail = Math.max(300, Math.min(innerHeight - 64, innerHeight - top - 70));
   V = L.fit(T, w, avail, 8);
   const h = Math.ceil(Math.min(avail, V.need));
-  V = L.fit(T, w, h, 8);
+  FV = V = L.fit(T, w, h, 8);
   dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
-  base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height;
-  const bg = base.getContext('2d'); bg.scale(dpr, dpr); L.drawTrack(bg, T, V);
-  paint();
+  fullBase = render(FV);
+  ZK = Math.max(1, Math.min(3, 12 / FV.s));   // 폰처럼 작은 화면만 크게 봐요
+  $('zoomBtn').hidden = ZK < 1.3;
+  setView(); paint();
+}
+function render(v) {
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+  const bg = c.getContext('2d'); bg.scale(dpr, dpr); L.drawTrack(bg, T, v); return c;
+}
+
+// ---------- 확대하며 그리기: 크게 본 화면에서 그리고, 손을 떼면 선 끝이 가운데로 와요 ----------
+const zooming = () => zoomOn && ZK >= 1.3 && !done;
+function zoomView(cx, cy) {
+  const c = FV.toS(cx, cy), k = ZK, w2 = FV.w / 2, h2 = FV.h / 2;
+  return { s: FV.s * k, rot: FV.rot, w: FV.w, h: FV.h, c, k,
+    toS: (x, y) => { const p = FV.toS(x, y); return [w2 + (p[0] - c[0]) * k, h2 + (p[1] - c[1]) * k]; },
+    toT: (px, py) => FV.toT(c[0] + (px - w2) / k, c[1] + (py - h2) / k) };
+}
+function ahead(x, y) {   // 선 끝보다 조금 앞(가는 쪽)을 가운데로
+  const loc = L.project(T, x, y, lastI - 30, lastI + 80); lastI = loc.i;
+  const h = T.H[loc.i], d = Math.min(FV.w, FV.h) * 0.22 / (FV.s * ZK);
+  return { x: x + Math.cos(h) * d, y: y + Math.sin(h) * d };
+}
+function setView() {
+  cancelAnimationFrame(zAnim); zAnim = 0;
+  $('zoomBtn').textContent = zoomOn ? '전체 보기' : '크게 보기';
+  $('zoomBtn').disabled = done;
+  if (!zooming()) { V = FV; base = fullBase; return; }
+  if (!zc) { const q = raw[raw.length - 1]; zc = q ? ahead(q.x, q.y) : ahead(T.X[0], T.Y[0]); }
+  V = zoomView(zc.x, zc.y); base = render(V);
+}
+function glide(to) {   // 부드럽게 옮기고, 다 오면 선명하게 다시 그려요
+  cancelAnimationFrame(zAnim);
+  const from = zc || to, t0 = performance.now();
+  const step = now => {
+    const f = Math.min(1, (now - t0) / 220), e = f * (2 - f);
+    zc = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+    if (f >= 1) { zAnim = 0; setView(); paint(); return; }
+    V = zoomView(zc.x, zc.y); base = null; paint(); zAnim = requestAnimationFrame(step);
+  };
+  zAnim = requestAnimationFrame(step);
+}
+function settle() { if (zAnim) { cancelAnimationFrame(zAnim); zAnim = 0; setView(); } }
+$('zoomBtn').addEventListener('click', () => {
+  zoomOn = !zoomOn; zc = null; settle(); setView(); paint();
+  if (!done) say(zoomOn ? '크게 봤어요. 화면 끝까지 그리고 손을 떼면 <b>선 끝</b>이 가운데로 와요' : '전체를 봐요. 다시 크게 보려면 <b>크게 보기</b>');
+});
+function mini() {   // 크게 볼 때 구석에 작은 전체 지도
+  const m = 0.3, mw = FV.w * m, mh = FV.h * m, q = raw[raw.length - 1];
+  const e = q ? V.toS(q.x, q.y) : [0, FV.h];
+  const ox = e[0] > FV.w * 0.55 && e[1] < FV.h * 0.45 ? 6 : FV.w - mw - 6, oy = 6;
+  const MV = { s: FV.s * m, toS: (x, y) => { const p = FV.toS(x, y); return [ox + p[0] * m, oy + p[1] * m]; } };
+  g.save();
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(ox - 3, oy - 3, mw + 6, mh + 6);
+  g.globalAlpha = 0.85; g.drawImage(fullBase, ox, oy, mw, mh); g.globalAlpha = 1;
+  if (raw.length > 1) L.drawLine(g, MV, raw, { col: '#40d9ff', lw: 2 });
+  const c = V.c, k = V.k;
+  g.strokeStyle = '#ff3d9a'; g.lineWidth = 2; g.setLineDash([]);
+  g.strokeRect(ox + (c[0] - FV.w / 2 / k) * m, oy + (c[1] - FV.h / 2 / k) * m, FV.w / k * m, FV.h / k * m);
+  g.restore();
 }
 function load() {
   cancelAnimationFrame(anim); anim = 0;
-  T = L.build(def); raw = []; drawing = false; done = false; result = null; showOpt = false;
+  T = L.build(def); raw = []; drawing = false; done = false; result = null; showOpt = false; zc = null; lastI = 0;
   resEl.hidden = true; $('legend').hidden = true; $('optBtn').disabled = true; $('replay').disabled = true; $('optBtn').textContent = '추천 라인 보기';
-  say(`<b>${def.name}</b> 경기장이에요. 핑크 <b>출발</b> 줄에서 손가락으로 <b>결승</b>까지 내 라인을 그려요. 손을 떼면 선 끝에서 이어 그려요`);
   layout(); solve();
+  say(`<b>${def.name}</b> 경기장이에요. 핑크 <b>출발</b> 줄에서 손가락으로 <b>결승</b>까지 내 라인을 그려요. ` + (zooming() ? '화면 끝까지 그리고 손을 떼면 <b>선 끝</b>이 가운데로 와요' : '손을 떼면 선 끝에서 이어 그려요'));
 }
 
 // ---------- 그리기 ----------
 function paint(dots) {
-  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (base) g.drawImage(base, 0, 0);
+  else {   // 옮기는 중: 전체 그림을 늘려서 잠깐 보여 줘요
+    g.fillStyle = '#0c170e'; g.fillRect(0, 0, cv.width, cv.height);
+    g.setTransform(dpr * V.k, 0, 0, dpr * V.k, dpr * (FV.w / 2 - V.c[0] * V.k), dpr * (FV.h / 2 - V.c[1] * V.k));
+    g.drawImage(fullBase, 0, 0, FV.w, FV.h);
+  }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (showOpt && opt) L.drawLine(g, V, opt.P, { col: '#ffd23f', dash: [8, 6], lw: Math.max(2.5, V.s * 0.5) });
   if (result && !result.skip) L.drawLine(g, V, result.P, { v: result.v });
   else if (raw.length > 1) L.drawLine(g, V, raw, { col: '#40d9ff' });
@@ -158,11 +223,13 @@ function paint(dots) {
     g.fillStyle = d.col; g.beginPath(); g.arc(p[0], p[1], Math.max(6, V.s * 1.3), 0, 7); g.fill();
     g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
   });
+  if (V !== FV && !done) mini();
 }
 const at = e => { const r = cv.getBoundingClientRect(); return V.toT(e.clientX - r.left, e.clientY - r.top); };
 let pid = null;
 cv.addEventListener('pointerdown', e => {
   if (done) return;
+  settle();
   const p = at(e);
   if (!raw.length) {
     const loc = L.project(T, p.x, p.y, 0, Math.round(10 / L.DS));
@@ -181,7 +248,12 @@ cv.addEventListener('pointermove', e => {
   const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const ev of (list.length ? list : [e])) { add(at(ev)); if (done) break; }
 });
-const up = e => { if (e.pointerId !== pid) return; drawing = false; pid = null; if (!done && raw.length) say('파란 <b>선 끝</b>에서 이어서 결승까지 그려요'); };
+const up = e => {
+  if (e.pointerId !== pid) return; drawing = false; pid = null;
+  if (done || !raw.length) return;
+  say('파란 <b>선 끝</b>에서 이어서 결승까지 그려요');
+  if (zooming()) { const q = raw[raw.length - 1]; glide(ahead(q.x, q.y)); }
+};
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 let frameReq = 0;
 function add(p) {
@@ -194,7 +266,7 @@ function add(p) {
   if (!frameReq) frameReq = requestAnimationFrame(() => { frameReq = 0; paint(); });
 }
 function finish() {
-  done = true; drawing = false; pid = null;
+  done = true; drawing = false; pid = null; zc = null; setView();
   if (!opt) { say('라인을 계산하는 중이에요…'); paint(); return; }
   score();
 }
@@ -262,7 +334,7 @@ $('optBtn').addEventListener('click', () => {
   run();
 });
 let rt = 0;
-addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const keep = result; layout(); if (keep) paint(); }, 150); });
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (T) layout(); }, 150); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (T) layout(); });
 load();
 })();
