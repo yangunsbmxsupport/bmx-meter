@@ -188,6 +188,7 @@ details table{margin-top:6px}
 
   <div class="box" id="riderBox" hidden>
    <h2>누구 영상이에요? <span id="riderNote"></span></h2>
+   <div id="who"></div>
    <div class="chips" id="riders"><p>불러오는 중…</p></div>
   </div>
 
@@ -242,7 +243,7 @@ details table{margin-top:6px}
  </div>
 </main>
 
-<script src="../daese.js?v=36"></script>
+<script src="../daese.js?v=37"></script>
 <script src="analysis.js?v=f4"></script>
 <script>
 'use strict';
@@ -358,13 +359,14 @@ function updateInfo() {
   if (V.res && id !== 'quality') rerun();
 }));
 $('meterRpm').addEventListener('change', () => { if (V.res) rerun(); });
-// 크랭크 길이·키는 이니셜마다 이 기기에 기억해요
-const K_BODY = 'daese_form_body';
-function bodyLoad() { const b = load(K_BODY, {})[cur] || {}; $('crankMm').value = b.c || ''; $('heightCm').value = b.h || ''; }
+// 크랭크 길이·키는 아이 정보(이니셜마다, 폰 + 기록장)에서 불러오고 고치면 거기에 저장해요
+function bodyLoad() { const b = cur && cur !== '-' ? DS.prof(cur) : {}; $('crankMm').value = b.crank || ''; $('heightCm').value = b.h || ''; }
 function bodySave() {
   if (!cur || cur === '-') return;
-  const all = load(K_BODY, {}); all[cur] = { c: +$('crankMm').value || 0, h: +$('heightCm').value || 0 }; store(K_BODY, all);
+  DS.setProf(cur, { crank: +$('crankMm').value || 0, h: +$('heightCm').value || 0 });
 }
+window.addEventListener('daese-prof', e => { if (e.detail && e.detail.rider === cur && document.activeElement !== $('crankMm') && document.activeElement !== $('heightCm')) bodyLoad(); });
+DS.profFetch();
 ['crankMm', 'heightCm'].forEach(id => $(id).addEventListener('change', () => { bodySave(); if (V.res) { rerun(); } }));
 
 // ---------- 돌려 보기 ----------
@@ -758,6 +760,7 @@ function drawClock(r) {
 let riderList = [], cur = DS.rider() || '';
 function drawRiders() {
   const box = $('riders');
+  DS.whoTag($('who'), cur);
   if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; return; }
   if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
   const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
@@ -772,6 +775,8 @@ $('riders').addEventListener('click', e => {
   drawRiders(); bodyLoad();
   if (V.res) rerun(); // 선수가 바뀌면 크랭크·키도 바뀌어요
 });
+// '옮겼어요' 알림에서 다른 아이로 바꾸면 여기도 따라 바꿔요
+window.addEventListener('daese-rider', () => { const r = DS.rider(); if (r && r !== cur) { cur = r; drawRiders(); bodyLoad(); } });
 async function loadRiders() {
   if (!DS.configured || !DS.code()) { drawRiders(); return; }
   try { riderList = await DS.riders(); }

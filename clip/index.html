@@ -156,6 +156,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
     <li id="st2"><i>2</i>누구 영상인지 고르기</li>
     <li id="st3"><i>3</i>분석하기 누르기</li>
    </ol>
+   <div id="who"></div>
    <div class="chips" id="riders"><p>불러오는 중…</p></div>
    <p class="note" id="riderNote"></p>
    <button class="go" id="goBtn">분석하기</button>
@@ -206,7 +207,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </main>
 
-<script src="../daese.js?v=36"></script>
+<script src="../daese.js?v=37"></script>
 <script src="motion.js?v=20"></script>
 <script src="auto.js?v=20"></script>
 <script src="mp4audio.js?v=20"></script>
@@ -789,6 +790,7 @@ function drawSave(msg, cls) {
 let riderList = [], cur = DS.rider() || '';
 function drawRiders() {
   const box = $('riders');
+  DS.whoTag($('who'), cur);
   if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; drawSteps(); return; }
   if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; drawSteps(); return; }
   const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
@@ -804,6 +806,8 @@ $('riders').addEventListener('click', e => {
   V.saved = false; drawRiders(); drawSave();
   if (resultOk()) autoSave();
 });
+// '옮겼어요' 알림에서 다른 아이로 바꾸면 여기도 따라 바꿔요
+window.addEventListener('daese-rider', () => { const r = DS.rider(); if (r && r !== cur) { cur = r; drawRiders(); } });
 async function loadRiders() {
   if (!DS.configured || !DS.code()) { drawRiders(); return; }
   try { riderList = await DS.riders(); }
