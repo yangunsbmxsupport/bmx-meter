@@ -168,16 +168,27 @@
    * BMX 라인 모양을 숫자 몇 개로 만들어요 (인에서 아웃): 코너마다 [들어갈 때 안쪽 정도, 나올 때 바깥 정도, 바깥으로 벌리기 시작하는 곳, 벌리는 길이]
    * 직선에서는 앞 코너에서 나온 쪽을 지키다가 다음 코너 안쪽으로 부드럽게 옮겨요 (점프는 곧게 넘어요)
    */
+  /** 같은 쪽으로 도는 코너 사이 직선이 짧으면 (양양 2·3번처럼) 하나의 큰 코너로 타요 */
+  function groups(T) {
+    const g = [];
+    for (const t of T.turns) {
+      const last = g[g.length - 1];
+      if (last && last.sgn === t.sgn && (t.i0 - last.i1) * DS < 20) last.i1 = t.i1;
+      else g.push({ i0: t.i0, i1: t.i1, sgn: t.sgn });
+    }
+    return g;
+  }
   function bmxLine(T, prm) {
-    const m = Math.ceil(T.L / CTRL) + 2, c = new Float64Array(m), lim = 4.6, nt = T.turns.length;
+    const TG = T.groups || (T.groups = groups(T));
+    const m = Math.ceil(T.L / CTRL) + 2, c = new Float64Array(m), lim = 4.6, nt = TG.length;
     const ss = x => x * x * (3 - 2 * x), cl = x => Math.max(0, Math.min(1, x));
     for (let q = 0; q < m; q++) {
       const i = Math.min(T.n - 1, q * CTRL / DS);
-      let tk = 0; while (tk < nt && i > T.turns[tk].i1) tk++;
-      if (tk >= nt) { const t = T.turns[nt - 1]; c[q] = -t.sgn * lim * prm[nt - 1][1]; continue; }   // 마지막 직선: 나온 쪽 그대로 결승까지
-      const t = T.turns[tk], [inn, out, at, len] = prm[tk], entry = t.sgn * lim * inn;
+      let tk = 0; while (tk < nt && i > TG[tk].i1) tk++;
+      if (tk >= nt) { const t = TG[nt - 1]; c[q] = -t.sgn * lim * prm[nt - 1][1]; continue; }   // 마지막 직선: 나온 쪽 그대로 결승까지
+      const t = TG[tk], [inn, out, at, len] = prm[tk], entry = t.sgn * lim * inn;
       if (i < t.i0) {
-        const prev = T.turns[tk - 1], from = prev ? -prev.sgn * lim * prm[tk - 1][1] : entry;
+        const prev = TG[tk - 1], from = prev ? -prev.sgn * lim * prm[tk - 1][1] : entry;
         const a = prev ? prev.i1 : T.hillEnd, f = cl((i - a) / Math.max(1, t.i0 - a));
         c[q] = from + (entry - from) * ss(f);
       } else {
@@ -189,12 +200,12 @@
   }
   /** 가장 빠른 BMX 라인을 조금씩 찾아요. 한 번 부를 때마다 조금 하고, 다 찾으면 done = true */
   function solver(T) {
-    const nt = T.turns.length, LO = [0.3, 0.3, 0, 0.15], HI = [1, 1, 0.85, 1];
-    const prm = T.turns.map(() => [0.8, 0.6, 0.3, 0.6]);
+    const TG = T.groups || (T.groups = groups(T)), nt = TG.length, LO = [0.3, 0.3, 0, 0.15], HI = [1, 1, 0.85, 1];
+    const prm = TG.map(() => [0.8, 0.6, 0.3, 0.6]);
     let c = bmxLine(T, prm), best = ride(T, lineFrom(T, c)).t;
     // 먼저 여러 모양을 모든 코너에 똑같이 써 보고 가장 빠른 것에서 시작해요
     for (const hi of [0.4, 0.7, 1]) for (const lo of [0.4, 0.7, 1]) for (const at of [0, 0.3, 0.6]) for (const len of [0.3, 0.6, 1]) {
-      const p = T.turns.map(() => [hi, lo, at, len]), cc = bmxLine(T, p), t = ride(T, lineFrom(T, cc)).t;
+      const p = TG.map(() => [hi, lo, at, len]), cc = bmxLine(T, p), t = ride(T, lineFrom(T, cc)).t;
       if (t < best) { best = t; c = cc; p.forEach((x, k) => { prm[k] = x.slice(); }); }
     }
     const steps = [0.2, 0.1, 0.05, 0.025];
