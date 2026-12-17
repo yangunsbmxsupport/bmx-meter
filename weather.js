@@ -1,5 +1,5 @@
 // 대세 날씨: 고른 경기장의 이번 주 훈련 시간(10시~17시) 날씨를 요일마다 그림 하나와 쉬운 말로 보여 줘요.
-// 여러 나라 예보(유럽·미국·독일·일본·영국·캐나다)를 따로 받아서, 뒤에서 서로 비교해 하나로 정해요.
+// 여러 나라 예보(유럽·유럽 AI·미국·독일·일본·영국·캐나다·중국·프랑스)를 따로 받아서, 뒤에서 서로 비교해 하나로 정해요.
 // 화면에는 예보 이름이나 개수를 보여 주지 않아요. 무료 Open-Meteo(키 없음, 비상업 무료, CC BY 4.0)에서 받아요.
 // 인터넷이 없거나 못 받으면 날씨 칸을 조용히 숨겨요. 받은 날씨는 1시간 동안 그 기기에 넣어 두고 다시 써요.
 (() => {
@@ -8,7 +8,7 @@
 
   // 경기장 위치 (날씨 예보 칸이 몇 km 단위라 대략이면 충분해요)
   const VENUES = [
-    { id: 'dj', name: '대전', lat: 36.3504, lon: 127.3845 }, // 대전 시내
+    { id: 'dj', name: '대전', lat: 36.2930, lon: 127.3440 }, // 갑천누리길 펌프트랙 (서구 괴곡동)
     { id: 'sj', name: '세종', lat: 36.5229, lon: 127.2677 }, // 원수산 MTB·BMX 공원
     { id: 'gh', name: '강화', lat: 37.7400, lon: 126.4850 }, // 강화읍 아시아드 BMX 경기장 근처
     { id: 'yy', name: '양양', lat: 38.0622, lon: 128.6558 }  // 양양 사이클 경기장
@@ -20,10 +20,13 @@
     ['dwd_icon_seamless', 'icon_seamless'],  // 독일 ICON
     ['jma_seamless'],                        // 일본 JMA
     ['ukmo_seamless'],                       // 영국 기상청
-    ['cmc_gem_seamless', 'gem_seamless']     // 캐나다 GEM
+    ['cmc_gem_seamless', 'gem_seamless'],    // 캐나다 GEM
+    ['ecmwf_aifs025_single', 'ecmwf_aifs025'], // 유럽 AI 예보 AIFS
+    ['cma_grapes_global'],                   // 중국 CMA
+    ['meteofrance_seamless']                 // 프랑스 (4일까지만 나와요)
   ];
   const H0 = 10, H1 = 17;           // 훈련 시간: 10시부터 17시까지
-  const K_V = 'daese_wx_venue', K_C = 'daese_wx_v1_';
+  const K_V = 'daese_wx_venue', K_C = 'daese_wx_v2_';
   const FRESH = 60 * 60e3, KEEP = 12 * 60 * 60e3;
   const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
