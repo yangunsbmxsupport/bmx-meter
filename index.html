@@ -378,10 +378,18 @@ function jumpGame() {
       st.crouch = 1;
       if (!st.ground || st.cd > 0) return;
       st.cd = 10;
-      const here = at(st.X), s = slope(st.X);
+      const here = at(st.X), s = slope(st.X), f = here.f;
       const b = lv().b;
-      // 100점부터는 내리막 한가운데(가장 가파른 곳)에서 눌러야 제대로 빨라져요
-      if (s < -0.05) {
+      // 롤러는 실제처럼 꼭대기를 살짝 넘어 내려가기 시작할 때 눌러야 펌핑이 돼요 (꼭대기에서 누르면 아직 일러요)
+      // 70점이 넘으면 점점 더 가파른 곳(내리막 한가운데)에서 눌러야 해요
+      const p = f && f.type === 'roll' ? (st.X - f.x0) / f.len : -1;
+      if (p > 0.5) {
+        const r = Math.sin(2 * Math.PI * (p - 0.5)), good = r > 0.4 + 0.3 * b;
+        if (good) {
+          st.v = Math.min(vmax(), st.v + 0.9 - 0.2 * b);
+          if (!st.pumped.has(f.id)) { st.pumped.add(f.id); add(1, '펌핑! +1', '#40d9ff'); } else fx('슝~', '#40d9ff');
+        } else { st.v = Math.min(vmax(), st.v + 0.2); fx(p < 0.75 ? '조금만 더 내려가서!' : '조금 늦었어요!', '#ffd23f'); }
+      } else if (s < -0.05) {
         const good = !b || s < -0.11;
         st.v = Math.min(vmax(), st.v + (good ? 0.9 - 0.2 * b : 0.35));
         if (here.f && !st.pumped.has(here.f.id)) { st.pumped.add(here.f.id); if (good) add(1, '펌핑! +1', '#40d9ff'); else fx('조금만 더 가운데서!', '#ffd23f'); } else fx('슝~', '#40d9ff');
@@ -449,28 +457,68 @@ function jumpGame() {
 
   const STARS = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * 0.9, r: 0.6 + Math.random() * 1.4, p: Math.random() * 6, d: 0.3 + Math.random() }));
   const S = (X, y) => [W * 0.3 + (X - st.X) * Z, base - y * Z];
+  // BMX 레이싱 자전거: 20인치 깍두기 타이어, 낮고 작은 프레임, 높은 라이저 바, 낮게 내린 안장, 싱글 기어, 번호판
   function drawRider(ang, c) {
     const [sx, sy] = S(st.X, st.y);
     g.save(); g.translate(sx, sy); g.rotate(-ang); g.scale(Z * 1.25, -Z * 1.25);
+
     g.lineCap = 'round'; g.lineJoin = 'round';
     const L = (pts, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
+    const P = '#ff3d9a', BB = [-3, 11];
+    // 20인치 바퀴: 굵은 깍두기 타이어 + 넓은 림 + 촘촘한 살
     for (const wx of [-17, 17]) {
-      g.strokeStyle = '#ddd'; g.lineWidth = 2.6; g.beginPath(); g.arc(wx, 10, 10, 0, 7); g.stroke();
-      g.strokeStyle = '#666'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { const a = -st.wheel + k * Math.PI / 3; g.beginPath(); g.moveTo(wx + Math.cos(a) * 9, 10 + Math.sin(a) * 9); g.lineTo(wx - Math.cos(a) * 9, 10 - Math.sin(a) * 9); g.stroke(); }
+      g.strokeStyle = '#2b2b2b'; g.lineWidth = 3.4; g.beginPath(); g.arc(wx, 10, 8.6, 0, 7); g.stroke();
+      g.strokeStyle = '#2b2b2b'; g.lineWidth = 1.1;
+      for (let k = 0; k < 20; k++) { const a = -st.wheel + k * Math.PI / 10; g.beginPath(); g.moveTo(wx + Math.cos(a) * 10, 10 + Math.sin(a) * 10); g.lineTo(wx + Math.cos(a) * 10.5, 10 + Math.sin(a) * 10.5); g.stroke(); }
+      g.strokeStyle = '#cfcfcf'; g.lineWidth = 1.5; g.beginPath(); g.arc(wx, 10, 6.6, 0, 7); g.stroke();
+      g.strokeStyle = '#8a8a8a'; g.lineWidth = 0.45;
+      for (let k = 0; k < 9; k++) { const a = -st.wheel + k * Math.PI / 9; g.beginPath(); g.moveTo(wx + Math.cos(a) * 6, 10 + Math.sin(a) * 6); g.lineTo(wx - Math.cos(a) * 6, 10 - Math.sin(a) * 6); g.stroke(); }
+      g.fillStyle = '#ddd'; g.beginPath(); g.arc(wx, 10, 1.3, 0, 7); g.fill();
     }
-    const P = '#ff3d9a';
-    L([-17, 10, -3, 9, -10, 22, -17, 10], P, 2.6);
-    L([-10, 22, 13, 24], P, 2.6); L([-3, 9, 12, 19], P, 2.6); L([17, 10, 13, 26, 11, 31], P, 2.4);
-    L([-14, 24, -7, 24], '#ddd', 2.4);
-    g.fillStyle = '#fff'; g.fillRect(13, 18, 7, 9); g.fillStyle = '#000'; g.font = 'bold 7px sans-serif'; g.save(); g.scale(1, -1); g.fillText('1', 14.6, -19.6); g.restore();
-    const fb = [-9, 9], ff = [3, 9], hip = [-7, 34 - 9 * c], sh = [5 - 2 * c, 50 - 12 * c], hd = [sh[0] + 5, sh[1] + 9], hand = [11, 31], el = [14, 41 - 6 * c];
-    L([-3, 9, fb[0], fb[1]], '#aaa', 1.6); L([-3, 9, ff[0], ff[1]], '#aaa', 1.6);
-    L([fb[0], fb[1], -1 + 2 * c, 21 - 3 * c, hip[0], hip[1]], '#9aa3ad', 4);
-    L([ff[0], ff[1], 6 + 2 * c, 22 - 3 * c, hip[0], hip[1]], '#c9d1da', 4);
-    L([hip[0], hip[1], sh[0], sh[1]], '#40d9ff', 6);
+    // 싱글 기어: 큰 체인링 + 작은 코그, 체인
+    g.strokeStyle = '#9a9a9a'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(BB[0], BB[1] + 3.6); g.lineTo(-17, 11.4); g.moveTo(BB[0], BB[1] - 3.6); g.lineTo(-17, 8.6); g.stroke();
+    g.fillStyle = '#9a9a9a'; g.beginPath(); g.arc(-17, 10, 1.6, 0, 7); g.fill();
+    g.strokeStyle = '#d8d8d8'; g.lineWidth = 1.4; g.beginPath(); g.arc(BB[0], BB[1], 3.4, 0, 7); g.stroke();
+    // 낮고 작은 프레임 (굵은 알루미늄 튜브)
+    const ST = [-7.5, 21.5], HT = [13.4, 23], HB = [15.2, 17];
+    L([-17, 10, BB[0], BB[1]], P, 2.4);           // 체인 스테이
+    L([-17, 10, ST[0], ST[1]], P, 2.2);           // 시트 스테이
+    L([BB[0], BB[1], ST[0], ST[1]], P, 3);        // 시트 튜브 (짧게)
+    L([ST[0], ST[1], HT[0], HT[1]], P, 3.2);      // 탑 튜브
+    L([BB[0], BB[1], HB[0], HB[1]], P, 3.6);      // 다운 튜브
+    L([HB[0], HB[1], HT[0] - 0.4, HT[1] + 1.2], P, 3.6); // 헤드 튜브
+    L([17, 10, HB[0] + 0.3, HB[1] - 0.8], '#9a9a9a', 2.4); // 포크
+    // 낮게 내린 안장
+    L([ST[0], ST[1], -8.2, 23.6], '#bbb', 1.6);
+    L([-12.5, 24.6, -4.8, 23.8], '#111', 3); L([-12.5, 24.6, -4.8, 23.8], '#444', 1);
+    // 높은 라이저 핸들바 (가로대 있는 H 모양) + 번호판
+    const CL = [14.2, 25.4], GR = [11.4, 35.4], FAR = 2.6;
+    L([HT[0] - 0.4, HT[1] + 1, CL[0] + 1, CL[1]], '#555', 2.6);                 // 스템
+    L([CL[0] + FAR, CL[1], GR[0] + FAR, GR[1]], '#6a6a6a', 1.8);               // 바 (먼 쪽)
+    L([GR[0] + FAR - 0.6, GR[1], GR[0] + FAR + 2, GR[1] + 0.2], '#222', 2.4);   // 그립 (먼 쪽)
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(17.4, 23.4, 6.4, 8, 1.6) : g.rect(17.4, 23.4, 6.4, 8); g.fill();
+    g.fillStyle = '#000'; g.font = 'bold 7px sans-serif'; g.save(); g.scale(1, -1); g.fillText('1', 18.8, -24.9); g.restore();
+    const nearBar = () => {
+      L([CL[0], CL[1], GR[0], GR[1]], '#e8e8e8', 2);                            // 바 (가까운 쪽)
+      L([CL[0] - 0.8, 30.2, CL[0] + FAR - 0.6, 30.2], '#e8e8e8', 1.5);           // 가로대
+      L([GR[0] - 0.6, GR[1], GR[0] + 2, GR[1] + 0.2], '#111', 2.8);              // 그립
+    };
+    // 선수: 페달 위에 서서 타요 (BMX는 안장에 앉지 않아요)
+    const fb = [-9.5, 11], ff = [3.5, 11], hip = [-6, 34 - 9 * c], sh = [6 - 2 * c, 49 - 12 * c], hd = [sh[0] + 5, sh[1] + 9.5], hand = [GR[0] + 0.8, GR[1] + 0.2], el = [7.5 + c, 43 - 6 * c];
+    L([BB[0], BB[1], fb[0], fb[1]], '#888', 1.6); L([BB[0], BB[1], ff[0], ff[1]], '#bbb', 1.6);
+    L([fb[0] - 1.4, fb[1], fb[0] + 1.4, fb[1]], '#666', 1.6); L([ff[0] - 1.4, ff[1], ff[0] + 1.4, ff[1]], '#ccc', 1.6);
+    L([fb[0] + 0.5, fb[1] + 1, -1 + 2 * c, 23 - 3 * c, hip[0], hip[1]], '#7f8994', 4.2);
+    L([ff[0] + 0.5, ff[1] + 1, 7.5 + 2 * c, 23 - 3 * c, hip[0], hip[1]], '#b9c2cc', 4.2);
+    g.fillStyle = '#111'; g.fillRect(fb[0] - 1.2, fb[1] + 0.6, 4, 2); g.fillRect(ff[0] - 1.2, ff[1] + 0.6, 4, 2);
+    L([hip[0], hip[1], sh[0], sh[1]], '#40d9ff', 6.4);
+    nearBar();
     L([sh[0], sh[1], el[0], el[1], hand[0], hand[1]], '#40d9ff', 3.4);
+    // 풀페이스 헬멧 (턱 보호대 + 챙)
     g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(hd[0], hd[1], 6.5, 0, 7); g.fill();
-    g.fillStyle = '#111'; g.fillRect(hd[0] + 1.5, hd[1] - 2.5, 5.5, 3.5);
+    g.beginPath(); g.moveTo(hd[0] + 1, hd[1] - 5); g.lineTo(hd[0] + 7.6, hd[1] - 4.6); g.lineTo(hd[0] + 6.4, hd[1] - 1); g.closePath(); g.fill();
+    g.fillStyle = '#111'; g.fillRect(hd[0] + 1.8, hd[1] - 2.2, 5.4, 3.2);
+    L([hd[0] - 2, hd[1] + 6.2, hd[0] + 7.5, hd[1] + 4.6], '#ff3d9a', 1.8);
     if (st.crown) { g.save(); g.translate(hd[0], hd[1] + 6); g.scale(1, -1); g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('👑', 0, 2); g.restore(); }
     g.restore();
   }
