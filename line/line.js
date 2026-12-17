@@ -6,13 +6,13 @@
 (function (root) {
   'use strict';
   const DS = 0.5;                 // 계산 간격 (m)
-  const G = 9.81, MU = 0.5;       // 흙 트랙 마찰
-  const BANK_IN = 2, BANK_OUT = 40;   // 버름 기울기 (도): 안쪽 낮은 곳 → 바깥 높은 곳 (그릇처럼 바깥으로 갈수록 확 가팔라져요)
+  const G = 9.81, MU = 0.55;       // 흙 트랙 마찰
+  const BANK_IN = 24, BANK_OUT = 28;   // 버름 기울기 (도): 안쪽 → 바깥. 실제 버름처럼 안쪽도 꽤 기울어 있어요
   const RAMP = 6;                 // 코너 앞뒤로 버름이 시작·끝나는 길이 (m)
   const POW = 16, AMAX = 4, DRAG = 0.006, ROLL = 0.12, BRAKE = 5, HILL_A = 3.2;
-  const GRASS_V = 3.5;
-  const BERM_H = 1.6;             // 버름 맨 위 높이 (m). 높이 들어가면 속도를 높이로 바꿔 뒀다가, 내려오면서 다시 빨라져요 (하이-로우)
-  const JUMP_LOSS = 1.6;          // 점프를 비스듬히 넘으면 느려져요 (곧게 넘어야 빨라요)            // 풀밭에서 낼 수 있는 속도 (m/s)
+  const GRASS_V = 3.5;            // 풀밭에서 낼 수 있는 속도 (m/s)
+  const BERM_H = 0.6;             // 버름 바깥 높이 (m). 너무 높이 올라가면 길만 길어져요
+  const JUMP_LOSS = 1.6;          // 점프를 비스듬히 넘으면 느려져요 (곧게 넘어야 빨라요)
 
   // ---------- 경기장 ----------
   // hill: 출발 언덕, S: 직선(점프 위치들), T: 코너(각도, 반지름). hw = 트랙 반폭(m)
@@ -200,17 +200,17 @@
   }
   /** 가장 빠른 BMX 라인을 조금씩 찾아요. 한 번 부를 때마다 조금 하고, 다 찾으면 done = true */
   function solver(T) {
-    const TG = T.groups || (T.groups = groups(T)), nt = TG.length, LO = [0.2, 0.2, 0, 0.15], HI = [0.6, 0.6, 0.85, 1];
-    const prm = TG.map(() => [0.5, 0.5, 0.3, 0.6]);
+    const TG = T.groups || (T.groups = groups(T)), nt = TG.length, LO = [0.4, 0.2, 0.25, 0.3], HI = [0.6, 0.5, 0.7, 1];
+    const prm = TG.map(() => [0.45, 0.45, 0.45, 0.7]);
     let c = bmxLine(T, prm), best = ride(T, lineFrom(T, c)).t;
     // 먼저 여러 모양을 모든 코너에 똑같이 써 보고 가장 빠른 것에서 시작해요
-    for (const hi of [0.3, 0.45, 0.6]) for (const lo of [0.3, 0.45, 0.6]) for (const at of [0, 0.3, 0.6]) for (const len of [0.3, 0.6, 1]) {
+    for (const hi of [0.4, 0.5, 0.6]) for (const lo of [0.3, 0.4, 0.5]) for (const at of [0.3, 0.45, 0.6]) for (const len of [0.4, 0.7, 1]) {
       const p = TG.map(() => [hi, lo, at, len]), cc = bmxLine(T, p), t = ride(T, lineFrom(T, cc)).t;
       if (t < best) { best = t; c = cc; p.forEach((x, k) => { prm[k] = x.slice(); }); }
     }
     const steps = [0.2, 0.1, 0.05, 0.025];
     let si = 0, k = 0, improved = false, done = false;
-    const out = { get best() { return best; }, get done() { return done; }, c,
+    const out = { get best() { return best; }, get done() { return done; }, prm, c,
       run(ms) {
         const end = Date.now() + ms;
         while (!done && Date.now() < end) {
