@@ -2,6 +2,7 @@
 // 여러 나라 예보(유럽·유럽 AI·미국·독일·일본·영국·캐나다·중국·프랑스)를 따로 받아서, 뒤에서 서로 비교해 하나로 정해요.
 // 화면에는 예보 이름이나 개수를 보여 주지 않아요. 무료 Open-Meteo(키 없음, 비상업 무료, CC BY 4.0)에서 받아요.
 // 인터넷이 없거나 못 받으면 날씨 칸을 조용히 숨겨요. 받은 날씨는 1시간 동안 그 기기에 넣어 두고 다시 써요.
+// 숨은 비밀 두 개: 요일 칸을 빠르게 5번 누르면 날씨 요정, 경기장 4곳 날씨를 다 보면 트랙 투어.
 (() => {
   const box = document.getElementById('wx');
   if (!box || !window.fetch || !window.Promise) return;
@@ -109,7 +110,7 @@
       const wd = DAYS[new Date(d.day + 'T12:00:00Z').getUTCDay()];
       const label = d.day === today ? '오늘' : d.day === tmr ? '내일' : wd;
       const temp = d.lo === d.hi ? `${d.hi}°` : `${d.lo}~${d.hi}°`;
-      return `<div class="wx-d${d.day === today ? ' now' : ''}" aria-label="${label} ${word}${d.wind ? ', 바람 셈' : ''}, ${temp}">
+      return `<div class="wx-d${d.day === today ? ' now' : ''}" data-k="${d.k}" data-w="${d.wind ? 1 : ''}" data-l="${label}" data-t="${temp}" aria-label="${label} ${word}${d.wind ? ', 바람 셈' : ''}, ${temp}">
         <b>${label}</b><i aria-hidden="true">${ic}</i><span>${word}</span><em>${temp}</em>${d.wind ? '<small>💨 바람 셈</small>' : ''}</div>`;
     }).join('');
     box.hidden = false;
@@ -139,11 +140,102 @@
     } else if (!shown) box.hidden = true; // 못 받았어요. 조용히 숨겨요
   }
 
+
+  // ---------- 숨은 비밀 ----------
+  // 트랙 투어: 경기장 4곳 날씨를 모두 보면 열려요
+  function tour(id) {
+    let seen = [];
+    try { seen = JSON.parse(ls.get('daese_wx_tour') || '[]'); } catch (e) {}
+    if (!Array.isArray(seen)) seen = [];
+    if (!seen.includes(id)) { seen.push(id); ls.set('daese_wx_tour', JSON.stringify(seen)); }
+    if (VENUES.every(v => seen.includes(v.id)) && window.Daese && Daese.egg) {
+      setTimeout(() => Daese.egg('tour'), 600);
+    }
+  }
+  tour(venue.id);
+
+  // 날씨 요정: 요일 칸을 빠르게 5번 누르면 그날 날씨가 화면 가득 펼쳐져요
+  const TIP = {
+    sun: '햇살 가득! 신나게 달려요 😎', part: '구름 조금, 달리기 딱 좋은 날! 🚲', cloud: '흐려도 트랙은 우리 거예요 💪',
+    rainmaybe: '우비 하나 챙겨요 ☔', rain: '비 오면 평로라 데이! 대세 페달로 달려요 🚴',
+    snowmaybe: '장갑 꼭 챙겨요 🧤', snow: '눈사람 만들고 웨이트 해요 ⛄'
+  };
+  let tapEl = null, tapN = 0, tapAt = 0, fairyOn = false;
+  daysEl.addEventListener('click', e => {
+    const t = e.target.closest('.wx-d[data-k]');
+    if (!t) return;
+    const now = Date.now();
+    tapN = (t === tapEl && now - tapAt < 1200) ? tapN + 1 : 1;
+    tapEl = t; tapAt = now;
+    if (tapN >= 5) { tapN = 0; fairy(t.dataset); }
+  });
+  function fairy(d) {
+    if (fairyOn) return;
+    fairyOn = true;
+    const k = LOOK[d.k] ? d.k : 'cloud', wind = !!d.w;
+    const [ic, word] = LOOK[k];
+    const W = innerWidth, H = innerHeight, R = Math.min(devicePixelRatio || 1, 2);
+    const cv = document.createElement('canvas');
+    cv.className = 'wx-fx'; cv.width = W * R; cv.height = H * R;
+    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:56;pointer-events:none;transition:opacity .8s';
+    const card = document.createElement('div');
+    card.className = 'wx-fairy'; card.setAttribute('role', 'status');
+    card.innerHTML = `<i>🧚</i><b>날씨 요정</b><p>${d.l} ${venue.name} · ${ic} ${word} · ${d.t}${wind ? ' · 💨 바람 셈' : ''}</p><p>${TIP[k]}${wind ? '<br>바람이 세요, 꽉 잡고 달려요!' : ''}</p>`;
+    document.body.append(cv, card);
+    const g = cv.getContext('2d'); g.scale(R, R);
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const rain = k === 'rain' ? 220 : k === 'rainmaybe' ? 90 : 0;
+    const snow = k === 'snow' ? 160 : k === 'snowmaybe' ? 70 : 0;
+    const clouds = k === 'cloud' ? 9 : (k === 'part' || k.endsWith('maybe')) ? 5 : k === 'sun' ? 0 : 6;
+    const sun = k === 'sun' || k === 'part' || k === 'rainmaybe';
+    const drop = Array.from({ length: rain }, () => ({ x: rnd(0, W), y: rnd(-H, H), v: rnd(9, 15) }));
+    const flake = Array.from({ length: snow }, () => ({ x: rnd(0, W), y: rnd(-H, H), v: rnd(0.8, 2.2), r: rnd(1.5, 4), p: rnd(0, 7) }));
+    const cl = Array.from({ length: clouds }, (_, i) => ({ x: rnd(-W * 0.3, W), y: rnd(H * 0.04, H * 0.45), s: rnd(50, 110), v: rnd(0.3, 0.9) * (wind ? 3 : 1) }));
+    const spark = sun ? Array.from({ length: 40 }, () => ({ x: rnd(0, W), y: rnd(0, H), p: rnd(0, 7) })) : [];
+    const leaf = wind ? Array.from({ length: 18 }, () => ({ x: rnd(-W, 0), y: rnd(0, H), v: rnd(6, 11), p: rnd(0, 7) })) : [];
+    const splash = [];
+    const sky = { sun: 'rgba(255,190,60,.22)', part: 'rgba(255,200,120,.16)', cloud: 'rgba(120,130,150,.32)', rainmaybe: 'rgba(90,120,170,.25)', rain: 'rgba(40,70,120,.42)', snowmaybe: 'rgba(170,200,240,.22)', snow: 'rgba(200,225,255,.3)' }[k];
+    const slant = wind ? 6 : 1.5;
+    const t0 = performance.now(), LIFE = 6000;
+    let raf = 0;
+    const end = () => { cancelAnimationFrame(raf); cv.style.opacity = 0; card.classList.add('out'); setTimeout(() => { cv.remove(); card.remove(); fairyOn = false; }, 800); };
+    function frame(now) {
+      const t = now - t0;
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      if (sun) {
+        const sx = W * 0.82, sy = H * 0.14, sr = Math.min(W, H) * 0.09;
+        g.save(); g.translate(sx, sy); g.rotate(t / 4000);
+        g.strokeStyle = 'rgba(255,214,80,.55)'; g.lineWidth = 4;
+        for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(sr * 1.3, 0); g.lineTo(sr * (1.8 + 0.2 * Math.sin(t / 300 + i)), 0); g.stroke(); }
+        g.restore();
+        const gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr * 1.2); gr.addColorStop(0, '#fff6b0'); gr.addColorStop(0.6, '#ffcc33'); gr.addColorStop(1, 'rgba(255,170,0,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, sr * 1.2, 0, 7); g.fill();
+        spark.forEach(s => { const a = 0.5 + 0.5 * Math.sin(t / 250 + s.p); g.fillStyle = `rgba(255,240,150,${a * 0.8})`; g.beginPath(); g.arc(s.x, s.y - (t / 40 % H), 2, 0, 7); g.fill(); if (s.y - (t / 40 % H) < 0) s.y += H; });
+      }
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      cl.forEach(c => { c.x += c.v; if (c.x - c.s > W) c.x = -c.s; g.font = `${c.s}px sans-serif`; g.globalAlpha = 0.9; g.fillText('☁️', c.x, c.y); g.globalAlpha = 1; });
+      g.strokeStyle = 'rgba(170,210,255,.75)'; g.lineWidth = 1.6;
+      drop.forEach(p => { p.y += p.v; p.x += slant; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - slant * 2, p.y - p.v * 1.4); g.stroke(); if (p.y > H) { if (splash.length < 60) splash.push({ x: p.x, l: 1 }); p.y = rnd(-80, 0); p.x = rnd(-W * 0.2, W); } });
+      splash.forEach(s => { s.l -= 0.08; g.strokeStyle = `rgba(170,210,255,${s.l})`; g.beginPath(); g.ellipse(s.x, H - 4, (1 - s.l) * 10, (1 - s.l) * 3, 0, 0, 7); g.stroke(); });
+      for (let i = splash.length - 1; i >= 0; i--) if (splash[i].l <= 0) splash.splice(i, 1);
+      g.fillStyle = '#fff';
+      flake.forEach(f => { f.y += f.v; f.x += Math.sin(t / 700 + f.p) * 0.6 + (wind ? 2.5 : 0); if (f.y > H) { f.y = -5; f.x = rnd(0, W); } if (f.x > W) f.x = 0; g.globalAlpha = 0.9; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); g.globalAlpha = 1; });
+      leaf.forEach(l => { l.x += l.v; l.y += Math.sin(t / 200 + l.p) * 2; if (l.x > W + 30) { l.x = -30; l.y = rnd(0, H); } g.font = '26px sans-serif'; g.save(); g.translate(l.x, l.y); g.rotate(t / 150 + l.p); g.fillText('🍃', 0, 0); g.restore(); });
+      if (t > LIFE) return end();
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    card.addEventListener('click', end);
+    if (window.Daese && Daese.egg) setTimeout(() => Daese.egg('fairy'), 1500);
+  }
+
   box.querySelector('.wx-chips').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
     if (!b || b.dataset.v === venue.id) return;
     venue = VENUES.find(v => v.id === b.dataset.v) || venue;
     ls.set(K_V, venue.id);
+    tour(venue.id);
     box.querySelectorAll('.wx-chips button').forEach(x => x.setAttribute('aria-pressed', x === b));
     load();
   });
