@@ -205,7 +205,7 @@
     accEl.innerHTML = `<b>🎯 ${v.name} 최근 ${L1.n}일 적중률</b>
       <div class="wx-acc-row">${LEADS.filter(L => r[L] && r[L].n).map(L => `<div><small>${L}일 전 예보</small><em>${r[L].hit}%</em><span>기온 ±${r[L].err}°</span></div>`).join('')}</div>
       <p>비 오나 안 오나 맞힌 비율이에요. 이 기간 비·눈 온 날 ${L1.wetDays}일.${r.one != null && r[3] && r[3].hit != null ? ` 3일 전 예보를 한 모델만 봤다면 평균 ${r.one}%, 여러 모델 비교는 ${r[3].hit}%.` : ''}</p>
-      <p class="wx-note">실제 날씨는 관측소 대신 그날 바로 낸 예보로 셌어요.</p>`;
+`;
   }
   async function loadAcc() {
     const v = venue;
@@ -245,8 +245,8 @@
   // 날씨 요정: 요일 칸을 빠르게 5번 누르면 그날 날씨가 화면 가득 펼쳐져요
   const TIP = {
     sun: '햇살 가득! 신나게 달려요 😎', part: '구름 조금, 달리기 딱 좋은 날! 🚲', cloud: '흐려도 트랙은 우리 거예요 💪',
-    rainmaybe: '우비 하나 챙겨요 ☔', rain: '비 오면 평로라 데이! 대세 페달로 달려요 🚴',
-    snowmaybe: '장갑 꼭 챙겨요 🧤', snow: '눈사람 만들고 웨이트 해요 ⛄'
+    rainmaybe: '우비 하나 챙겨요 ☔', rain: '오늘은 트랙 쉬고 집에서 대세 페달 돌려요 🚴',
+    snowmaybe: '장갑 꼭 챙겨요 🧤', snow: '오늘은 트랙 쉬고 집에서 웨이트 해요 ⛄'
   };
   let tapEl = null, tapN = 0, tapAt = 0, fairyOn = false;
   daysEl.addEventListener('click', e => {
@@ -268,7 +268,8 @@
     cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:56;pointer-events:none;transition:opacity .8s';
     const card = document.createElement('div');
     card.className = 'wx-fairy'; card.setAttribute('role', 'status');
-    card.innerHTML = `<i>🧚</i><b>날씨 요정</b><p>${d.l} ${venue.name} · ${ic} ${word} · ${d.t}${wind ? ' · 💨 바람 셈' : ''}</p><p>${TIP[k]}${wind ? '<br>바람이 세요, 꽉 잡고 달려요!' : ''}</p>`;
+    const home = k === 'rain' || k === 'snow'; // 비·눈 오는 날은 못 타니까 집콕 요정
+    card.innerHTML = `<i>${home ? '🏠' : '🧚'}</i><b>${home ? '집콕 요정' : '날씨 요정'}</b><p>${d.l} ${venue.name} · ${ic} ${word} · ${d.t}${wind ? ' · 💨 바람 셈' : ''}</p><p>${TIP[k]}${wind && !home ? '<br>바람이 세요, 꽉 잡고 달려요!' : ''}</p>`;
     document.body.append(cv, card);
     const g = cv.getContext('2d'); g.scale(R, R);
     const rnd = (a, b) => a + Math.random() * (b - a);
