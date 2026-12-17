@@ -127,7 +127,8 @@ function solve() {
 function layout() {
   const w = $('wrap').clientWidth || 360;
   const top = $('wrap').getBoundingClientRect().top + scrollY;
-  const avail = Math.max(300, Math.min(innerHeight - 64, innerHeight - top - 70));
+  const rowH = (document.querySelector('main .row') || {}).offsetHeight || 44;   // 버튼이 2줄이면 그만큼 그림을 줄여요
+  const avail = Math.max(300, Math.min(innerHeight - 64, innerHeight - top - rowH - 26));
   V = L.fit(T, w, avail, 8);
   const h = Math.ceil(Math.min(avail, V.need));
   FV = V = L.fit(T, w, h, 8);
