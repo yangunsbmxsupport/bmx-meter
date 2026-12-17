@@ -78,13 +78,13 @@ footer{color:#6f6f6f;font-size:11.5px;text-align:center;padding:6px 10px 14px}
 </main>
 <footer>경기장 모양은 위에서 본 모습을 대략 그린 그림이에요. 시간은 우리 팀 대회 기록 크기에 맞춘 예상 시간이에요.</footer>
 <script src="../daese.js?v=40"></script>
-<script src="line.js?v=1"></script>
+<script src="line.js?v=2"></script>
 <script>
 'use strict';
 (() => {
 const L = window.DaeseLine, $ = id => document.getElementById(id);
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-const K_T = 'daese_line_track', K_BEST = 'daese_line_best', K_OPT = 'daese_line_opt_v1_';
+const K_T = 'daese_line_track', K_BEST = 'daese_line_best', K_OPT = 'daese_line_opt_v2_';
 const cv = $('cv'), g = cv.getContext('2d'), hint = $('hint'), resEl = $('res');
 const want = (location.search.match(/[?&]t=(\w+)/) || [])[1];
 let def = L.TRACKS.find(t => t.id === want) || L.TRACKS.find(t => t.id === ls.get(K_T)) || L.TRACKS[0];
@@ -330,7 +330,7 @@ $('replay').addEventListener('click', run);
 $('optBtn').addEventListener('click', () => {
   showOpt = !showOpt;
   $('optBtn').textContent = showOpt ? '추천 라인 숨기기' : '추천 라인 보기';
-  if (showOpt) say('<b style="color:var(--best)">노란 점선</b>이 추천 라인이에요. 버름 바깥(높은 곳)으로 들어가서 부드럽게 빠져나와요. 노란 점이랑 경주해 봐요!');
+  if (showOpt) say('<b style="color:var(--best)">노란 점선</b>이 추천 라인이에요. 코너는 안쪽에 붙어 들어가서 바깥(높은 쪽)으로 빠져나가요. 직선은 나온 쪽 그대로 곧게 달려요. 노란 점이랑 경주해 봐요!');
   run();
 });
 let rt = 0;
