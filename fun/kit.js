@@ -69,8 +69,11 @@
   // 연속 5판 하면 30분 쉬기 (이 기기에서). 판을 시작할 때마다 F.turn(창) — 쉬는 중이면 안내를 띄우고 false
   F.ls = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const TK = 'daese_fun_turn', REST = 30 * 60e3;
-  F.resting = () => { const s = F.ls.get(TK, {}); return s.until && Date.now() < s.until ? s.until : 0; };
+  // 관리자 코드가 들어간 폰(양꼬치님 시험용)은 쉬기 없이 계속 돼요
+  F.admin = () => { try { return !!(window.Daese && Daese.admin && Daese.admin()); } catch (e) { return false; } };
+  F.resting = () => { if (F.admin()) return 0; const s = F.ls.get(TK, {}); return s.until && Date.now() < s.until ? s.until : 0; };
   F.turn = function (W) {
+    if (F.admin()) return true;
     const s = F.ls.get(TK, {}), now = Date.now();
     if (s.until && now < s.until) { F.rest(W, s.until); return false; }
     if (!s.last || now - s.last > REST) s.n = 0;
@@ -87,10 +90,15 @@
   /** 쉬는 시간 안내 */
   F.rest = function (W, until, head, text) {
     const m = Math.max(1, Math.ceil((until - Date.now()) / 60e3));
-    W.body.innerHTML = `<div class="fcard"><h3></h3><p class="big">${m}<small style="font-size:20px">분</small></p><p></p><div class="row"><button class="fbtn ghost" type="button">닫기</button></div></div>`;
+    W.body.innerHTML = `<div class="fcard"><h3></h3><p class="big">${m}<small style="font-size:20px">분</small></p><p></p><div class="row"><button class="fbtn ghost" type="button">닫기</button></div><button class="lk" type="button" style="background:none;border:0;color:#666;font:12px 'Noto Sans KR',sans-serif;text-decoration:underline;margin-top:10px;cursor:pointer">양꼬치님 풀기</button></div>`;
     W.body.querySelector('h3').textContent = head || '게임 5판 했어요';
     W.body.querySelectorAll('p')[1].textContent = text || '눈이랑 손가락 좀 쉬고, 조금 있다 다시 와요';
     W.body.querySelector('button').onclick = W.close;
+    // 관리자 코드를 넣으면 이 폰은 쉬기가 풀리고, 앞으로도 쉬기 없이 돼요
+    W.body.querySelector('.lk').onclick = async () => {
+      if (!window.Daese || !Daese.adminLogin) return;
+      if (F.admin() || await Daese.adminLogin()) { F.ls.set(TK, {}); F.ls.set('daese_fun_quiz', {}); W.close(); Daese.toast('풀었어요. 이 폰은 쉬기 없이 돼요', 'ok'); }
+    };
     W.note('');
   };
   F.vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };

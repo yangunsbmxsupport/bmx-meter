@@ -97,7 +97,7 @@
     const rest = F.resting();
     if (rest) return F.rest(W, rest);
     const qs = F.ls.get(KQ, {});
-    if (qs.until && Date.now() < qs.until) return F.rest(W, qs.until, '퀴즈를 3번 연속 틀렸어요', '조금 쉬었다가 다시 와요. 새 문제가 기다리고 있어요');
+    if (!F.admin() && qs.until && Date.now() < qs.until) return F.rest(W, qs.until, '퀴즈를 3번 연속 틀렸어요', '조금 쉬었다가 다시 와요. 새 문제가 기다리고 있어요');
     let alive = true; W.onClose(() => { alive = false; });
     if (!F.grade()) askGrade(ask); else ask();
 
@@ -142,7 +142,7 @@
         } else {
           b.classList.add('no'); F.beep(180, 0.25); F.vib([40, 60, 40]);
           s.wrong = (s.wrong || 0) + 1;
-          if (s.wrong >= 3) { s.wrong = 0; s.until = Date.now() + 10 * 60e3; }
+          if (s.wrong >= 3 && !F.admin()) { s.wrong = 0; s.until = Date.now() + 10 * 60e3; }
           F.ls.set(KQ, s);
           W.body.querySelector('[data-m]').textContent = `정답은 "${Q.a}"예요. ${s.until && s.until > Date.now() ? '' : '다른 문제 나가요!'}`;
           setTimeout(() => {
