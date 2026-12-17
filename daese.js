@@ -243,6 +243,9 @@
         if (o.rider === rider && better(o.v, pb)) pb = o.v;
       }
       have = true;
+      // 받아 온 팀·개인 최고를 이 폰에도 적어 둬요 (신호가 없을 때 팀 신기록을 잘못 축하하지 않게)
+      if (tb != null && better(tb, C[kT] && C[kT].v)) C[kT] = { v: tb, id: 'srv' };
+      if (pb != null && better(pb, C[kP] && C[kP].v)) C[kP] = { v: pb, id: 'srv' };
     } catch (e) {}
     if (!have) {   // 신호 없음: 이 폰에 넣어 둔 값
       const p = C[kP], q = C[kT];
