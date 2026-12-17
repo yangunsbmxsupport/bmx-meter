@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 연구소 · 대전BMX유소년팀 훈련 연구소</title>
-<meta name="claude:search" content="대세 연구소: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 맨 위 제목 대세 연구소 오른쪽에 번호판(1번)을 단 분홍 BMX 레이싱 자전거 그림이 있어요. 큰 훈련 도구 박스 하나 안에 재는 도구 6개(평로라 파워·케이던스 대세 페달, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 한 바퀴 시간 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼, 실내 체력 측정 대세 웨이트)와, 그 기록이 내 이니셜로 저절로 모이는 대세 보드 훈련 기록, 그 아래 아이별 월간·연간 통계를 보는 월간·연간 리포트(report/) 줄이 있어요. 그 아래 여러 아이 대세 페달 숫자와 목표 파워 %를 한 화면에 실시간으로 보는 단체 화면(live/) 줄이 있어요. 그 아래 한 줄에 작은 박스 두 개: 경기 실적(대세 보드 대회 결과, board/?s=race)과 랜덤게이트(randomgate/). 위쪽에 움직이는 사용법(guide/) 버튼과 내 이니셜 고르기 버튼이 있고, 맨 아래에 Copyright 문구가 있어요.">
+<meta name="claude:search" content="대세 연구소: 대전BMX유소년팀 훈련 연구소 첫 화면이에요. 맨 위 제목 대세 연구소 오른쪽에 번호판(1번)을 단 분홍 BMX 레이싱 자전거 그림이 있어요. 큰 훈련 도구 박스 하나 안에 재는 도구 6개(평로라 파워·케이던스 대세 페달, 스타트 언덕 시간 대세 힐타임, 출발 반응 시간 대세 게이트, 한 바퀴 시간 대세 랩타임, 페달 360도 힘을 영상으로 보는 대세 폼, 실내 체력 측정 대세 웨이트)와, 그 기록이 내 이니셜로 저절로 모이는 대세 보드 훈련 기록, 그 아래 아이별 월간·연간 통계를 보는 월간·연간 리포트(report/) 줄이 있어요. 그 아래 여러 아이 대세 페달 숫자와 목표 파워 %를 한 화면에 실시간으로 보는 단체 화면(live/) 줄이 있어요. 그 아래 한 줄에 작은 박스 두 개: 경기 실적(대세 보드 대회 결과, board/?s=race)과 랜덤게이트(randomgate/). 제목 아래 이번 주 날씨 칸이 있어요: 경기장 칩 4개(대전·세종·강화·양양) 중 고른 곳의 오늘부터 7일 동안 훈련 시간(10~17시) 날씨를 요일마다 날씨 그림 하나, 쉬운 말(맑음, 구름 조금, 흐림, 비 올 수도, 비 올 듯, 눈 올 수도, 눈 올 듯), 기온(최저~최고)으로 보여 주고 바람이 세면 바람 셈 표시가 붙어요. 여러 나라 예보를 뒤에서 비교해 정하고 인터넷이 없으면 숨어요. 그 아래 움직이는 사용법(guide/) 버튼과 내 이니셜 고르기 버튼이 있고, 맨 아래에 Copyright 문구가 있어요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,6 +63,28 @@ a.mini:hover,a.mini:focus-visible{border-color:var(--acc);outline:none}
 @media (max-width:360px){.mini .ic{width:28px;height:28px}.mini .ic img{width:20px;height:20px}.mini b{font-size:15px}}
 .foot{margin-top:34px;padding-top:14px;border-top:1px solid #222;text-align:center;color:#6f6f6f;font-size:12px;line-height:1.5}
 .foot p{margin:0 0 4px}
+.wx{margin-top:16px;padding:12px 10px 8px;border-radius:18px;background:var(--tile);border:1px solid #2a2a2a}
+.wx[hidden]{display:none}
+.wx-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 4px 10px}
+.wx-h{margin:0;font:400 19px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
+.wx-h span{color:var(--dim);font:700 13px "Noto Sans KR",sans-serif;margin-left:4px}
+.wx-chips{display:flex;gap:6px;margin-left:auto}
+.wx-chips button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 11px;border-radius:10px;border:1px solid #444;background:#222;color:var(--ink);cursor:pointer}
+.wx-chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#000}
+.wx-days{display:grid;grid-template-columns:repeat(7,minmax(50px,1fr));gap:5px;overflow-x:auto;scrollbar-width:none}
+.wx-days::-webkit-scrollbar{display:none}
+.wx-d{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 2px;border-radius:12px;background:#0d0d0d}
+.wx-d.now{outline:2px solid var(--acc)}
+.wx-d b{font:700 13px "Noto Sans KR",sans-serif}
+.wx-d.now b{color:var(--acc)}
+.wx-d i{font-style:normal;font-size:24px;line-height:1.2}
+.wx-d span{font-size:12px;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
+.wx-d em{font:800 15px "Barlow Condensed","Noto Sans KR",sans-serif;font-style:normal;color:var(--dim)}
+.wx-d small{font-size:10px;color:#ffd23f;line-height:1.2}
+.wx-wait{grid-column:1/-1;margin:6px 0;color:var(--dim);font-size:13px;text-align:center}
+.wx-src{margin:8px 4px 0;text-align:right;color:#6f6f6f;font-size:11px}
+.wx-src a{color:inherit}
+@media (max-width:420px){.wx-chips{margin-left:0;width:100%}.wx-chips button{flex:1}}
 a.guide{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:16px;border:2px solid var(--acc);background:#1f0a14;color:var(--ink);text-decoration:none}
 a.guide:hover,a.guide:focus-visible{background:#2e0d1d;outline:none}
 a.guide .play{flex:none;width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
@@ -79,6 +101,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
  </div>
  <div id="kids"></div>
  <div data-ds-outbox hidden></div>
+ <section class="wx" id="wx" aria-label="이번 주 날씨" hidden></section>
  <a class="guide" href="guide/"><span class="play"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="#000"/></svg></span><div><b>처음이에요? 사용법 보기</b><span>화면을 따라 움직이는 그림으로 도구마다 누르는 순서를 보여 줘요</span></div><span class="go" aria-hidden="true">›</span></a>
  <section class="box" aria-labelledby="bTrain">
   <h2 class="bh" id="bTrain">훈련 도구</h2>
@@ -105,6 +128,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
  </footer>
 </main>
 <script src="daese.js?v=33"></script>
+<script src="weather.js?v=1" defer></script>
 <script>
 // 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
