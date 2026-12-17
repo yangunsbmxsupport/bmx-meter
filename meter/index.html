@@ -424,7 +424,8 @@ function onCP(s, dv) {
   const d = parseCP(dv); if (!d) return; const t = now(), id = s.device.id;
   const kind = d.crank ? '파워미터 (파워·케이던스)' : '파워미터';
   if (kind !== s.kind) { s.kind = kind; render(); }
-  if (d.power >= 0 && d.power <= 2500) pms.set(id, { w: d.power, t, left: d.left != null ? d.left : null });   // 2500W 넘거나 0보다 작은 값은 튐이라 버려요 (기록장도 2500W까지만 받아요)
+  if (d.power >= 0 && d.power <= 2500) pms.set(id, { w: d.power, t, left: d.left != null ? d.left : null });
+  s.raw = { w: d.power, n: (s.raw ? s.raw.n : 0) + 1 };   // 센서 목록에 이 기기가 보낸 파워 그대로 보여 줘요 (확인용)   // 2500W 넘거나 0보다 작은 값은 튐이라 버려요 (기록장도 2500W까지만 받아요)
   if (d.crank) { const c = calc(crankCSC, id, true); c.pm = true; c.feed(d.crank, t); }
 }
 
@@ -551,6 +552,7 @@ function show() {
   const linked = [...sensors.values()].some(s => s.state === 'connected');
   $('hint').textContent = !(m > 0) && !S.real ? '오른쪽 위 센서·설정에서 몸무게를 넣거나 파워미터를 연결하면 파워가 나와요'
     : cfg.demo || linked ? '' : '오른쪽 위 센서·설정에서 센서를 연결하거나 체험 모드를 켜요';
+  if (!$('sheet').hidden) for (const s of sensors.values()) if (s.hasCP && s.raw) { const el = document.querySelector(`[data-raw="${CSS.escape(s.device.id)}"]`); if (el) el.textContent = `이 기기가 보낸 파워 ${s.raw.w} W · 받은 신호 ${s.raw.n}번`; }
   drawGraph();
 }
 
@@ -563,7 +565,7 @@ function render() {
     const btn = s.state === 'connected' ? '<button data-id="ID">끊기</button>'
       : s.state === 'connecting' ? '<button data-id="ID">연결 중… (취소)</button>'
       : '<button class="go" data-id="ID">연결</button>';
-    return `<div class="sensor"><div><strong>${esc(s.name)}</strong><small>${parts.join(' · ')}</small></div>${btn.replace('ID', esc(s.device.id))}</div>`;
+    return `<div class="sensor"><div><strong>${esc(s.name)}</strong><small>${parts.join(' · ')}</small>${s.hasCP ? `<small data-raw="${esc(s.device.id)}" style="display:block"></small>` : ''}</div>${btn.replace('ID', esc(s.device.id))}</div>`;
   }).join('');
 }
 $('sensors').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggle(b.dataset.id); });
