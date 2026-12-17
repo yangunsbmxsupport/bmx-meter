@@ -4,7 +4,7 @@
 // 게임 코드는 열 때만 받아서 첫 화면 무게는 그대로예요. 대세 도구 쓰는 데는 아무 영향이 없어요.
 // 새 게임 넣기: GAMES에 한 줄 (모양, 이름, 그림, 숨은 비밀 키 = 파일 이름) + fun/<키>.js 에 Fun.<키> = function () {…}
 (function () {
-  const V = 9;
+  const V = 10;
   const GAMES = window.DaeseFunGames = {
     puzzle: { shape: 'O', name: '대세 퍼즐', icon: '🧩' },
     gonogo: { shape: 'V', name: '출발 신호 참기', icon: '🚦' },

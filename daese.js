@@ -10,6 +10,19 @@
   const KIDS_MAX = 6;
   const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  // 관리자 코드: 이 창(탭)에만, 앱·웹을 닫으면 사라져요. 닫지 않아도 30분 동안 안 쓰면 꺼져요 (아이가 폰을 만져도 안전하게)
+  const ADMIN_IDLE = 30 * 60000;
+  const adminGet = () => {
+    try {
+      const o = JSON.parse(sessionStorage.getItem(K_ADMIN) || 'null');
+      if (!o || !o.c) return '';
+      if (!(Date.now() - o.t < ADMIN_IDLE)) { sessionStorage.removeItem(K_ADMIN); return ''; }
+      o.t = Date.now(); sessionStorage.setItem(K_ADMIN, JSON.stringify(o));
+      return o.c;
+    } catch (e) { return ''; }
+  };
+  const adminSet = c => { try { c ? sessionStorage.setItem(K_ADMIN, JSON.stringify({ c, t: Date.now() })) : sessionStorage.removeItem(K_ADMIN); } catch (e) {} };
+  set(K_ADMIN, '');   // 예전처럼 폰에 계속 남겨 둔 관리자 코드는 지워요
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const RIDER_RE = /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/;
   const NEW_RE = /^[A-Z]{3,4}$/;   // 새로 쓰는 이니셜은 성까지 영어 세 글자 (예: 홍길동 → HGD)
@@ -87,7 +100,7 @@
     return m && m.from === rider ? m.to : rider;
   }
   const lastItems = {};   // 이 폰에서 방금 저장한 기록 (옮길 때 다시 보내려고 기억해요)
-  const QUIET_APPS = () => [EGG_APP, BDAY_APP, PROF_APP];
+  const QUIET_APPS = () => [EGG_APP, BDAY_APP, PROF_APP, QUIZ_APP];
 
   /** 기록 저장. opts.rider: 이 아이로 (안 주면 지금 고른 아이), opts.quiet: 저장 뒤 '다른 아이로' 줄을 안 띄워요 */
   async function save(app, values, id, opts) {
@@ -351,7 +364,7 @@
       }
     } finally { flushing = false; }
     if (done.length) setOut(outbox().filter(x => !done.some(d => sameItem(d, x))));
-    const shown = sent.filter(x => x.app !== EGG_APP && x.app !== BDAY_APP && x.app !== PROF_APP);   // 숨은 비밀은 조용히 보내요
+    const shown = sent.filter(x => !QUIET_APPS().includes(x.app));   // 숨은 비밀은 조용히 보내요
     if (shown.length) {
       try { window.dispatchEvent(new CustomEvent('daese-sent', { detail: { items: shown.map(x => ({ app: x.app, id: x.id, rider: x.rider })) } })); } catch (e) {}
       toast(`이 폰에 보관해 둔 기록 ${shown.length}개를 보드에 보냈어요 ✓`, 'ok');
@@ -363,7 +376,7 @@
     const els = document.querySelectorAll('[data-ds-outbox]');
     if (!els.length) return;
     style();
-    const n = outbox().filter(x => x.app !== EGG_APP && x.app !== PROF_APP).length;
+    const n = outbox().filter(x => !QUIET_APPS().includes(x.app)).length;
     els.forEach(el => {
       el.hidden = !n;
       el.className = 'ds-out';
@@ -666,11 +679,62 @@
   /** 관리자: 그 아이가 찾은 숨은 비밀을 모두 지워요 (기록장과 이 폰) */
   async function eggClear(r) {
     const have = eggList(readMap(K_EGG)[r]), sent = eggList(readMap(K_EGG_SENT)[r]);
-    for (const k of new Set(have.concat(sent))) await call({ action: 'delete', app: EGG_APP, id: eggId(r, k), admin: get(K_ADMIN) }, true);
+    for (const k of new Set(have.concat(sent))) await call({ action: 'delete', app: EGG_APP, id: eggId(r, k), admin: adminGet() }, true);
     eggPut(K_EGG, r, []); eggPut(K_EGG_SENT, r, []);
     if (get(K_RIDER) === r) set(K_EGG_WAIT, '');
     setOut(outbox().filter(x => !(x.app === EGG_APP && x.rider === r)));
   }
+  // ---------- 퀴즈 성적: 게임방 퀴즈는 공부라서 배지가 돼요 (게임 기록은 숨은 비밀에만) ----------
+  // 기록장 '퀴즈' 탭에 아이마다 하루 한 줄, 그날까지 모두 센 값을 고쳐 써요. 관리자 폰(어른 시험용)은 안 세요
+  const QUIZ_APP = '퀴즈', K_QUIZ = 'daese_quiz_by', K_QUIZ_TAB = 'daese_quiz_tab';
+  const QUIZ_COLS = { n: '푼 문제', ok: '맞힌 문제', best: '최고 연속', run: '지금 연속' };
+  const idPart = r => /^[A-Z]+$/.test(r) ? r : [...r].map(c => c.codePointAt(0).toString(36)).join('');
+  const ymd = d => '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  /** 그 아이 퀴즈 성적 { n 푼 문제, ok 맞힌 문제, best 최고 연속, run 지금 연속 } */
+  function quizOf(r) { const o = readMap(K_QUIZ)[r] || {}; return { n: +o.n || 0, ok: +o.ok || 0, best: +o.best || 0, run: +o.run || 0 }; }
+  function quizPut(r, o) { const m = readMap(K_QUIZ); m[r] = o; set(K_QUIZ, JSON.stringify(m)); }
+  // 기록장 값이 이 폰 것보다 많이 풀었으면 (다른 폰에서 푼 것) 그걸로 이어 가요
+  function quizTake(r, o) { if (r && o && o.n > quizOf(r).n) quizPut(r, { n: o.n, ok: Math.min(o.n, o.ok), best: o.best, run: o.run }); }
+  const quizWait = {};
+  function quizAnswer(right) {
+    const r = get(K_RIDER);
+    if (!r || adminGet()) return null;
+    const o = quizOf(r);
+    o.n++; if (right) { o.ok++; o.run++; o.best = Math.max(o.best, o.run); } else o.run = 0;
+    quizPut(r, o);
+    clearTimeout(quizWait[r]);
+    quizWait[r] = setTimeout(() => { delete quizWait[r]; quizSend(r); }, 1200);   // 빨리 여러 문제를 풀면 마지막 값만 보내요
+    return o;
+  }
+  function quizSend(r) {
+    if (!API || !get(K_CODE)) return;
+    const o = quizOf(r), values = {};
+    Object.keys(QUIZ_COLS).forEach(k => { values[QUIZ_COLS[k]] = o[k]; });
+    save(QUIZ_APP, values, 'quiz-' + idPart(r) + '-' + ymd(new Date()), { rider: r, quiet: true }).catch(() => {});
+  }
+  const rowQuiz = (headers, get2) => { const o = {}; Object.keys(QUIZ_COLS).forEach(k => { const i = headers.indexOf(QUIZ_COLS[k]); o[k] = i >= 0 ? +get2(i) || 0 : 0; }); return o; };
+  // 다른 폰에서 푼 것 받아 오기 (게임방을 열 때, 한 번만)
+  function quizFetch() {
+    const r = get(K_RIDER);
+    if (!API || !get(K_CODE) || !r || !navigator.onLine) return;
+    try { if (sessionStorage.getItem('daese_quiz_got') === r) return; sessionStorage.setItem('daese_quiz_got', r); } catch (e) {}
+    call({ action: 'history', rider: r, since: '', apps: QUIZ_APP }).then(j => {
+      const t = (j.apps || []).find(a => a && a.name === QUIZ_APP); if (!t || !t.rows) return;
+      let b = null; t.rows.forEach(x => { const o = rowQuiz(t.headers, i => x[i + 2]); if (!b || o.n > b.n) b = o; });
+      quizTake(r, b);
+    }).catch(() => {});
+  }
+  // 보드처럼 기록장 전체를 받을 때: 모든 아이 퀴즈 줄을 이 폰에 넣어 둬요 (배지 계산용)
+  function quizRows(apps) {
+    const t = (apps || []).find(a => a && a.name === QUIZ_APP);
+    if (!t) { set(K_QUIZ_TAB, ''); return; }
+    const rows = (t.rows || []).map(x => Object.assign({ at: x[0], rider: String(x[1] || '') }, rowQuiz(t.headers, i => x[i]))).filter(o => o.rider);
+    set(K_QUIZ_TAB, JSON.stringify(rows));
+    const last = {}; rows.forEach(o => { if (!last[o.rider] || o.n > last[o.rider].n) last[o.rider] = o; });
+    Object.keys(last).forEach(r => quizTake(r, last[r]));
+  }
+  /** 기록장 퀴즈 탭 줄들 [{ at, rider, n, ok, best, run }] (하루 한 줄, 그날까지 센 값) */
+  function quizTab() { try { const a = JSON.parse(get(K_QUIZ_TAB) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   // ---------- 생일: 관리자가 보드에서 넣은 월·일 (기록장 '생일' 탭, 이니셜별. 태어난 해는 안 받아요) ----------
   // 공개 사이트 코드에는 생일을 넣지 않아요. 팀 코드가 있어야 받을 수 있어요
   const BDAY_APP = '생일', K_BDAY = 'daese_bdays';
@@ -989,11 +1053,11 @@
     fileId,
     riders: () => call({ action: 'riders' }).then(j => { tidyKids(j.riders); return j.riders; }),
     /** 기록 탭들 ('숨은비밀' 탭은 빼고, 아이들 찾은 비밀로 따로 챙겨요) */
-    list: () => call({ action: 'list' }).then(j => { eggRows(j.apps); bdayRows(j.apps); profRows(j.apps); return (j.apps || []).filter(a => a.name !== EGG_APP && a.name !== BDAY_APP && a.name !== PROF_APP); }),
+    list: () => call({ action: 'list' }).then(j => { eggRows(j.apps); bdayRows(j.apps); profRows(j.apps); quizRows(j.apps); return (j.apps || []).filter(a => !QUIET_APPS().includes(a.name)); }),
     /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
     history: (rider, since, apps) => call({ action: 'history', rider, since: since || '', apps: (apps || []).join(',') }).then(j => j.apps),
     /** 관리자: 새 아이 이니셜 넣기 */
-    addRider: r => call({ action: 'addRider', rider: r, admin: get(K_ADMIN) }, true).then(j => j.riders),
+    addRider: r => call({ action: 'addRider', rider: r, admin: adminGet() }, true).then(j => j.riders),
     /** 팀을 나간 아이 이니셜 */
     left: () => readList(K_LEFT),
     /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. 신호가 없으면 이 폰에 보관하고 { queued: true }를 돌려줘요 */
@@ -1009,7 +1073,7 @@
     profEdit,
     TIRES,
     /** 보관해 둔 기록 수, 지금 보내기 */
-    pending: () => outbox().filter(x => x.app !== EGG_APP && x.app !== PROF_APP).length,
+    pending: () => outbox().filter(x => !QUIET_APPS().includes(x.app)).length,
     flush,
     /** 개인·팀 신기록인지 보고 축하해요. 돌려주는 값: 'team' | 'me' | '' */
     best,
@@ -1021,6 +1085,8 @@
     /** 그 날짜가 무슨 날인지 (주소의 ?fest= 는 안 봐요). 보드 기념일 배지용 */
     festOn: d => festOf(d, true),
     once,
+    /** 게임방 퀴즈: quizAnswer(맞았나) 성적 더하기, quizOf(이니셜), quizFetch() 다른 폰 것 받기, quizTab() 모든 아이 줄 */
+    quizAnswer, quizOf, quizFetch, quizTab,
     /** 숨은 비밀 찾음 (처음이면 알려 주고 true). eggs: 지금 아이가 찾은 비밀들, eggsOf(이니셜), EGGS: 모든 비밀 이름 */
     egg,
     eggs,
@@ -1040,14 +1106,14 @@
       try { return navigator.sendBeacon(API, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e) { return false; }
     },
     /** 관리자 (지우기). 관리자 코드는 이 기기에만 저장돼요. */
-    admin: () => get(K_ADMIN),
-    setAdmin: c => set(K_ADMIN, c),
+    admin: () => adminGet(),
+    setAdmin: c => adminSet(c),
     checkAdmin: c => call({ action: 'admin', admin: c }, true),
-    del: (app, id) => call({ action: 'delete', app, id, admin: get(K_ADMIN) }, true),
+    del: (app, id) => call({ action: 'delete', app, id, admin: adminGet() }, true),
     /** 관리자: 그 아이 기록을 모두 지우고 명단에서 빼요. left면 팀을 나간 아이로 기억해요 */
-    delRider: (r, left) => call({ action: 'deleteRider', rider: r, admin: get(K_ADMIN), left: left ? 1 : '' }, true).then(j => { if (left) { bdayKeep(r, 0); set(K_EGG, JSON.stringify((m => (delete m[r], m))(readMap(K_EGG)))); } return j; }),
+    delRider: (r, left) => call({ action: 'deleteRider', rider: r, admin: adminGet(), left: left ? 1 : '' }, true).then(j => { if (left) { bdayKeep(r, 0); set(K_EGG, JSON.stringify((m => (delete m[r], m))(readMap(K_EGG)))); } return j; }),
     /** 한 선수의 이니셜을 모든 기록에서 바꿔요 (관리자) */
-    renameRider: (from, to) => call({ action: 'renameRider', from, to, admin: get(K_ADMIN) }, true),
+    renameRider: (from, to) => call({ action: 'renameRider', from, to, admin: adminGet() }, true),
     newRe: NEW_RE,
     adminLogin,
     pick,
@@ -1238,7 +1304,7 @@
         const c = input.value.trim();
         if (!c) { err.textContent = '관리자 코드를 넣어 주세요.'; input.focus(); return; }
         ok.disabled = true; err.textContent = '확인하는 중…';
-        try { await D.checkAdmin(c); set(K_ADMIN, c); close(true); }
+        try { await D.checkAdmin(c); adminSet(c); close(true); }
         catch (e) { err.textContent = e.message; ok.disabled = false; input.select(); }
       };
       input.focus();
@@ -1360,7 +1426,7 @@
         if (!RIDER_RE.test(r)) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
         if (typed && API && !(roster && roster.includes(typed))) {
           // 명단에 없는 새 이니셜은 관리자 폰에서만 넣어요 (아이들이 아무 이니셜이나 만들지 못하게)
-          if (!get(K_ADMIN)) { err.textContent = roster ? '명단에 없는 이니셜이에요. 위에서 고르거나, 새 아이는 양꼬치님께 넣어 달라고 해 주세요.' : '명단을 받지 못했어요. 인터넷을 확인하고 다시 해 주세요.'; newIn.focus(); return; }
+          if (!adminGet()) { err.textContent = roster ? '명단에 없는 이니셜이에요. 위에서 고르거나, 새 아이는 양꼬치님께 넣어 달라고 해 주세요.' : '명단을 받지 못했어요. 인터넷을 확인하고 다시 해 주세요.'; newIn.focus(); return; }
           $('dsOk').disabled = true;
           try { await D.addRider(r); }
           catch (e) { err.textContent = e.message; $('dsOk').disabled = false; return; }

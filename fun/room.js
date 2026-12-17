@@ -99,6 +99,7 @@
     const qs = F.ls.get(KQ, {});
     if (!F.admin() && qs.until && Date.now() < qs.until) return F.rest(W, qs.until, '퀴즈를 3번 연속 틀렸어요', '조금 쉬었다가 다시 와요. 새 문제가 기다리고 있어요');
     let alive = true; W.onClose(() => { alive = false; });
+    if (window.Daese && Daese.quizFetch) Daese.quizFetch();
     if (!F.grade()) askGrade(ask); else ask();
 
     function askGrade(next) {
@@ -132,6 +133,7 @@
       function answer(b, right) {
         box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.o === Q.a) x.classList.add('ok'); });
         const s = F.ls.get(KQ, {});
+        if (window.Daese && Daese.quizAnswer) Daese.quizAnswer(right);   // 퀴즈 성적은 배지가 돼요 (게임 기록은 아니에요)
         if (right) {
           F.beep(1320, 0.12); F.vib(20);
           s.wrong = 0; F.ls.set(KQ, s);
