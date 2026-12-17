@@ -4,6 +4,7 @@
   if (F.open) return;
   const css = `
 #dsFun{position:fixed;inset:0;z-index:55;background:#000;color:#f4f4f4;display:flex;flex-direction:column;font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;word-break:keep-all}
+.ds-back{z-index:56}
 #dsFun .fh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #222}
 #dsFun .fh h2{margin:0;font:400 22px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#ff3d9a;flex:1;min-width:0}
 #dsFun .fh small{color:#a6a6a6;font:700 13px "Noto Sans KR",sans-serif}
