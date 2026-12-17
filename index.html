@@ -253,7 +253,7 @@ hold(document.getElementById('bTrain'), 700, () => {
   if (!Daese.egg('swarm')) Daese.toast('자전거 떼 출동! 🚲🚲🚲', 'ok');
 });
 // 숨은 재미: 자전거 그림을 꾹 누르면 (인터넷이 끊겼을 땐 한 번만 눌러도) BMX 펌핑 게임이 열려요
-// 아래로 쓸면 펌핑 (내리막에서 하면 빨라져요), 위로 쓸면 점프 (점프대 끝에서 하면 구덩이를 넘어요)
+// 모글 꼭대기에서 아래로 쓸고 누르고 있으면 펌핑 (살짝도 되고, 바닥까지 꾹 누르면 더 빨라요), 위로 쓸면 점프 (점프대 끝에서 하면 구덩이를 넘어요)
 function jumpGame() {
   if (document.getElementById('jg')) return;
   const box = document.createElement('div'); box.id = 'jg';
@@ -284,7 +284,7 @@ function jumpGame() {
     while (st.end < st.X + 2400) {
       if (st.block++ === 0) { feat('flat', 300); continue; }
       const { a: h1, b: h2 } = lv(), sc = st.score;
-      const opts = [['rollers', 3], ['double', 3]];
+      const opts = [['rollers', 3], ['double', 3], ['moguls', sc >= 30 ? 2 : 1]];
       if (sc >= 30) opts.push(['table', 2], ['whoops', 2]);
       if (sc >= 50) opts.push(['jumpjump', 2]);
       if (sc >= 70) opts.push(['rhythm', 2], ['big', 2]);
@@ -296,6 +296,10 @@ function jumpGame() {
       if (pick === 'rollers') {
         const n = 1 + ((Math.random() * (3 + 2 * h1 + 2 * h2)) | 0), L = h2 ? R(115, 170) : R(150, 200);
         for (let i = 0; i < n; i++) feat('roll', L, { amp: R(16, 24 + 4 * h2) });
+      } else if (pick === 'moguls') {
+        // 높은 모글: 꼭대기에서 붕~ 뜨기도 해요. 바닥까지 길게 꾹 눌러야 해요
+        const n = 2 + ((Math.random() * 2) | 0), L = R(180, 220);
+        for (let i = 0; i < n; i++) feat('roll', L, { amp: R(36, 46 + 4 * h2) });
       } else if (pick === 'whoops') {
         const n = 4 + ((Math.random() * 4) | 0), L = R(90, 115);
         for (let i = 0; i < n; i++) feat('roll', L, { amp: R(9, 14) });
@@ -336,7 +340,7 @@ function jumpGame() {
   const slope = X => (at(X).h - at(X - 4).h) / 4;
   const reset = () => {
     st = { X: 0, y: 0, v: 6, vy: 0, vyPrev: 0, ground: true, air: 0, popped: false, launch: null, feats: [], fid: 0, end: -400, block: 0,
-      score: 0, started: false, over: false, overAt: 0, why: '', crouch: 0, cd: 0, pumped: new Set(), fx: [], wheel: 0, hint: 0, pause: 0, msgs: [], party: 0, lastPick: '', stageAt: 0, fire: false, crown: false, sparks: [] };
+      score: 0, started: false, over: false, overAt: 0, why: '', crouch: 0, cd: 0, hold: false, ph: null, pumped: new Set(), fx: [], wheel: 0, hint: 0, pause: 0, msgs: [], party: 0, lastPick: '', stageAt: 0, fire: false, crown: false, sparks: [] };
     build();
   };
   reset();
@@ -375,26 +379,14 @@ function jumpGame() {
     if (st.pause > 0) return;
     st.started = true;
     if (kind === 'pump') {
+      // 펌핑은 누르고 있는 동안 해요: 모글 꼭대기에서 아래로 쓸고, 바닥까지 손가락을 떼지 말아요
+      // 큰 모글은 길게 꾹, 작은 모글은 짧게 살짝. 오르막에서 누르고 있으면 오히려 느려져요
       st.crouch = 1;
-      if (!st.ground || st.cd > 0) return;
-      st.cd = 10;
-      const here = at(st.X), s = slope(st.X), f = here.f;
-      const b = lv().b;
-      // 롤러는 실제처럼 꼭대기를 살짝 넘어 내려가기 시작할 때 눌러야 펌핑이 돼요 (꼭대기에서 누르면 아직 일러요)
-      // 70점이 넘으면 점점 더 가파른 곳(내리막 한가운데)에서 눌러야 해요
-      const p = f && f.type === 'roll' ? (st.X - f.x0) / f.len : -1;
-      if (p > 0.5) {
-        const r = Math.sin(2 * Math.PI * (p - 0.5)), good = r > 0.4 + 0.3 * b;
-        if (good) {
-          st.v = Math.min(vmax(), st.v + 0.9 - 0.2 * b);
-          if (!st.pumped.has(f.id)) { st.pumped.add(f.id); add(1, '펌핑! +1', '#40d9ff'); } else fx('슝~', '#40d9ff');
-        } else { st.v = Math.min(vmax(), st.v + 0.2); fx(p < 0.75 ? '조금만 더 내려가서!' : '조금 늦었어요!', '#ffd23f'); }
-      } else if (s < -0.05) {
-        const good = !b || s < -0.11;
-        st.v = Math.min(vmax(), st.v + (good ? 0.9 - 0.2 * b : 0.35));
-        if (here.f && !st.pumped.has(here.f.id)) { st.pumped.add(here.f.id); if (good) add(1, '펌핑! +1', '#40d9ff'); else fx('조금만 더 가운데서!', '#ffd23f'); } else fx('슝~', '#40d9ff');
-      } else if (s > 0.05) { st.v -= 0.5 + 0.3 * b; fx('오르막에선 반대!', '#ff8a8a'); }
-      else st.v = Math.min(vmax(), st.v + 0.1);
+      if (st.hold) return;
+      st.hold = true;
+      const f = at(st.X).f, p = f && f.type === 'roll' ? (st.X - f.x0) / f.len : -1, b = lv().b;
+      st.ph = { f: st.ground ? f : null, air: !st.ground, p, ok: p >= 0.46 && p <= 0.6 - 0.04 * b, drop: 0, warned: false, done: false };
+      if (st.ground && st.ph.ok) st.v = Math.min(vmax(), st.v + 0.55 - 0.15 * b);   // 꼭대기에서 제때 누르면 살짝만 눌러도 바로 빨라져요
     } else {
       st.crouch = -0.6;
       if (st.ground) { st.ground = false; st.vy = st.vyPrev + POP; st.air = 0; st.popped = true; st.launch = at(st.X).f; }
@@ -413,18 +405,52 @@ function jumpGame() {
     const d = e.clientY - y0;
     if (d > 20) { used = true; act('pump'); } else if (d < -20) { used = true; act('jump'); }
   });
-  const up = () => { if (y0 != null && !used && st.started && !st.over) st.hint = 90; y0 = null; };
-  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { y0 = null; });
+  const up = () => { if (y0 != null && !used && st.started && !st.over) st.hint = 90; y0 = null; release(); };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { y0 = null; release(); });
   const key = e => {
     if (e.key === 'Escape') return close();
-    if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); if (st.over) reset(); else act('pump'); }
+    if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); if (e.repeat) return; if (st.over) reset(); else act('pump'); }
     if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w') { e.preventDefault(); if (st.over) reset(); else act('jump'); }
   };
-  addEventListener('keydown', key);
-  const close = () => { if (st.score > best()) localStorage.setItem('daese_pump_best', st.score); cancelAnimationFrame(raf); removeEventListener('resize', fit); removeEventListener('keydown', key); box.remove(); };
+  const keyUp = e => { if (e.key === 'ArrowDown' || e.key === 's') release(); };
+  addEventListener('keydown', key); addEventListener('keyup', keyUp);
+  const close = () => { if (st.score > best()) localStorage.setItem('daese_pump_best', st.score); cancelAnimationFrame(raf); removeEventListener('resize', fit); removeEventListener('keydown', key); removeEventListener('keyup', keyUp); box.remove(); };
   box.querySelector('button').addEventListener('click', close);
 
+  function release() {
+    if (!st.hold) return;
+    st.hold = false; judge();
+  }
+  // 한 번 누른 펌핑의 결과: 꼭대기에서 시작해 바닥 가까이까지 눌렀으면 점수
+  function judge() {
+    const ph = st.ph; if (!ph || ph.done) return; ph.done = true;
+    const f = ph.f;
+    if (!f || ph.air) return;
+    if (f.type === 'roll') {
+      if (ph.p >= 0 && ph.p < 0.46) return fx('꼭대기부터 눌러요!', '#ffd23f');
+      if (!ph.ok) return fx(ph.drop > 2 ? '조금 늦었어요! 꼭대기부터' : '꼭대기부터 눌러요!', '#ffd23f');
+      if (st.pumped.has(f.id)) return fx('슝~', '#40d9ff');
+      st.pumped.add(f.id);
+      // 살짝만 눌러도 +1, 바닥 가까이까지 꾹 누르면 더 빨라지고 +2
+      if (ph.drop >= f.amp * 0.65) add(2, f.amp >= 30 ? '큰 모글 꾹 펌핑! +2' : '꾹 펌핑! +2', '#40d9ff'); else add(1, '펌핑! +1', '#40d9ff');
+    } else if (f.type === 'jump' && ph.drop > 8 && !st.pumped.has(f.id)) { st.pumped.add(f.id); add(1, '펌핑! +1', '#40d9ff'); }
+  }
+  function pumpStep(dt) {
+    if (!st.hold || !st.ground) return;
+    st.crouch = Math.max(st.crouch, 0.85);
+    const ph = st.ph, s = (at(st.X + 2).h - at(st.X - 2).h) / 4;
+    if (s < -0.02) {
+      const m = !ph || ph.air || ph.ok ? 1 : 0.4;
+      st.v = Math.min(vmax(), st.v + 0.55 * m * (-s) * dt);
+      if (ph) { if (!ph.f) ph.f = at(st.X).f; ph.drop += -s * st.v * dt; }
+    } else if (s > 0.04) {
+      st.v -= (0.05 + 0.03 * lv().b) * s * st.v * dt;
+      if (ph && !ph.done && ph.drop > 2) judge();
+      if (ph && !ph.warned) { ph.warned = true; fx('오르막에선 손 떼요!', '#ff8a8a'); }
+    }
+  }
   function step(dt) {
+    pumpStep(dt);
     st.cd = Math.max(0, st.cd - dt);
     if (st.ground) {
       const h0 = at(st.X).h, X1 = st.X + st.v * dt, n = at(X1), vyG = (n.h - h0) / dt;
@@ -445,7 +471,15 @@ function jumpGame() {
         if (cleared) { const f = n.f; if (f.kind === 'table') add(2, '테이블 넘기! +2', '#ffd23f'); else if (f.a >= 46) add(5, '빅 점프! +5', '#ffd23f'); else add(3, '더블 성공! +3', '#ffd23f'); }
         if (n.top && st.air > 8) { st.v *= 0.93; fx('테이블 위 착지', '#a6a6a6'); }
         if (s > 0.3) { st.v *= 0.75; fx('쿵! 케이스', '#ff8a8a'); }
-        else if (s < -0.1 && st.air > 12) { st.v = Math.min(vmax(), st.v + 0.6); add(1, '착지 굿! +1', '#8cff6a'); }
+        else if (s < -0.1 && st.air > 8) {
+          // 내리막에 착지: 누르고 있으면(착지 펌핑) 더 빨라지고, 모글을 넘어 다음 모글 내리막에 내리면 보너스
+          const overRoll = st.launch && st.launch.type === 'roll' && n.f && n.f.type === 'roll' && n.f !== st.launch;
+          st.v = Math.min(vmax(), st.v + (st.hold ? 1.1 : 0.6) + (overRoll ? 0.4 : 0));
+          if (overRoll) add(st.hold ? 3 : 2, st.hold ? '모글 넘기 + 착지 펌핑! +3' : '모글 넘기! +2', '#ffd23f');
+          else if (st.hold) add(2, '착지 펌핑! +2', '#40d9ff');
+          else if (st.air > 12) add(1, '착지 굿! +1', '#8cff6a');
+          if (st.hold && st.ph) { st.ph.air = true; st.ph.done = true; }
+        }
         st.ground = true; st.y = n.h; st.vyPrev = s * st.v; st.launch = null; st.crouch = 0.7;
       }
     }
@@ -518,7 +552,6 @@ function jumpGame() {
     g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(hd[0], hd[1], 6.5, 0, 7); g.fill();
     g.beginPath(); g.moveTo(hd[0] + 1, hd[1] - 5); g.lineTo(hd[0] + 7.6, hd[1] - 4.6); g.lineTo(hd[0] + 6.4, hd[1] - 1); g.closePath(); g.fill();
     g.fillStyle = '#111'; g.fillRect(hd[0] + 1.8, hd[1] - 2.2, 5.4, 3.2);
-    L([hd[0] - 2, hd[1] + 6.2, hd[0] + 7.5, hd[1] + 4.6], '#ff3d9a', 1.8);
     if (st.crown) { g.save(); g.translate(hd[0], hd[1] + 6); g.scale(1, -1); g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('👑', 0, 2); g.restore(); }
     g.restore();
   }
@@ -561,12 +594,12 @@ function jumpGame() {
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${18 * u}px sans-serif`;
       for (const f of st.feats) {
         if (f.x0 > x1 || f.x0 + f.len < x0) continue;
-        if (f.type === 'roll') { const [px, py] = S(f.x0 + f.len * 0.72, f.amp * 0.6 + 26); g.fillStyle = '#40d9ff'; g.fillText('⬇', px, py); }
+        if (f.type === 'roll') { const [px, py] = S(f.x0 + f.len * 0.5, f.amp + 24); g.fillStyle = '#40d9ff'; g.fillText('⬇', px, py); }
         if (f.type === 'jump') { const [px, py] = S(f.x0 + f.up - 6, f.a + 30); g.fillStyle = '#ffd23f'; g.fillText('⬆', px, py); }
       }
     }
     const ang = st.ground ? Math.atan(slope(st.X)) : Math.max(-0.5, Math.min(0.5, st.vy / st.v * 0.6));
-    st.crouch += (0 - st.crouch) * 0.12;
+    st.crouch += ((st.hold ? 1 : 0) - st.crouch) * 0.12;
     // 30점부터는 바퀴 뒤로 불꽃 꼬리
     if (st.fire) {
       const [wx, wy] = S(st.X - 17, st.y + 6);
@@ -618,14 +651,14 @@ function jumpGame() {
       g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, H * 0.28, W, H * 0.3);
       g.fillStyle = '#fff'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText('BMX 펌핑!', W / 2, H * 0.34);
       g.font = `${16 * u}px "Noto Sans KR",sans-serif`;
-      g.fillStyle = '#40d9ff'; g.fillText('⬇ 아래로 쓸면 펌핑 (내리막에서!)', W / 2, H * 0.34 + 38 * u);
+      g.fillStyle = '#40d9ff'; g.fillText('⬇ 꼭대기에서 아래로 쓸고 바닥까지 꾹!', W / 2, H * 0.34 + 38 * u);
       g.fillStyle = '#ffd23f'; g.fillText('⬆ 위로 쓸면 점프 (점프대 끝에서!)', W / 2, H * 0.34 + 64 * u);
       g.fillStyle = '#a6a6a6'; g.font = `${13 * u}px "Noto Sans KR",sans-serif`; g.fillText('구덩이에 빠지거나 멈추면 끝나요', W / 2, H * 0.34 + 90 * u);
     }
     if (st.over) {
       g.fillStyle = '#ff3d9a'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText(st.why === 'pit' ? '꽈당! 💥' : '멈췄어요 🐢', W / 2, H * 0.36);
       g.fillStyle = '#fff'; g.font = `${15 * u}px "Noto Sans KR",sans-serif`;
-      g.fillText(st.why === 'pit' ? '점프대 끝에서 위로 쓸어 봐요' : '내리막에서 아래로 쓸면 빨라져요', W / 2, H * 0.36 + 34 * u);
+      g.fillText(st.why === 'pit' ? '점프대 끝에서 위로 쓸어 봐요' : '모글 꼭대기에서 쓸고 바닥까지 꾹 눌러요', W / 2, H * 0.36 + 34 * u);
       g.fillStyle = '#a6a6a6'; g.fillText('누르면 다시 해요', W / 2, H * 0.36 + 60 * u);
     }
     g.textAlign = 'left';
