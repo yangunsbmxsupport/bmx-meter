@@ -158,6 +158,21 @@
   }
 
   // ---------- 게임 ----------
+  // 그림 주머니: 13장을 섞어 한 장씩 꺼내요. 다 보기 전에는 같은 그림이 다시 안 나오고, 새로 섞을 때도 방금 그림은 맨 처음에 안 나와요
+  const KB = 'daese_puzzle_bag';
+  function nextPic() {
+    let st = null; try { st = JSON.parse(localStorage.getItem(KB) || 'null'); } catch (e) {}
+    let bag = st && Array.isArray(st.bag) ? st.bag.filter(i => i >= 0 && i < PICS.length) : [];
+    const last = st ? st.last : -1;
+    if (!bag.length) {
+      bag = PICS.map((_, i) => i);
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      if (bag.length > 1 && bag[bag.length - 1] === last) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+    }
+    const k = bag.pop();
+    try { localStorage.setItem(KB, JSON.stringify({ bag, last: k })); } catch (e) {}
+    return k;
+  }
   F.puzzle = function () {
     const W = F.open('대세 퍼즐'); F.egg('puzzle');
     let stop = () => {};
@@ -168,7 +183,7 @@
       const best = k => { const v = F.get(k); return v != null ? `내 최고 ${F.sec(v, 1)}초` : '아직 기록 없음'; };
       const today = F.today();
       W.body.innerHTML = `<div class="fcard"><h3>🧩 대세 퍼즐</h3><p>대세 화면 그림이 조각나서 섞여 있어요.<br><b>끌어서</b> 자리를 바꿔요. 제자리에 들어가면 딱 붙어요.<br>5×5부터는 조각이 돌아가 있어서 <b>톡</b> 누르면 돌려요.</p></div>
-        <button class="fbtn" data-d>📅 오늘의 퍼즐 (4×4)</button><p class="dim">오늘 모두 똑같은 문제 · ${best('pzd' + today)}</p>
+        <button class="fbtn" data-d>📅 오늘의 퍼즐 (4×4)</button><p class="dim">오늘은 모두 똑같은 그림 · 아래 크기를 누르면 매번 다른 그림 · ${best('pzd' + today)}</p>
         <div class="row">${[3, 4, 5, 6].map(n => `<button class="fbtn ghost" data-n="${n}" ${unlocked(n) ? '' : 'disabled'}>${unlocked(n) ? '' : '🔒 '}${n}×${n}</button>`).join('')}</div>
         <p class="dim">${[3, 4, 5, 6].map(n => `${n}×${n}: ${unlocked(n) ? best('pz' + n) : `${n - 1}×${n - 1} 완성하면 열려요`}`).join('<br>')}</p>`;
       W.body.querySelector('[data-d]').onclick = () => play(4, today);
@@ -178,7 +193,7 @@
       if (!F.turn(W)) return;
       stop();
       const rnd = F.rng(day ? F.seed('daese-puzzle-' + day) : (Math.random() * 4294967296) >>> 0);
-      const pic = PICS[Math.floor(rnd() * PICS.length)], cut = CUTS[Math.floor(rnd() * (CUTS.length - 0.6))];
+      const pic = day ? PICS[Math.floor(rnd() * PICS.length)] : PICS[nextPic()], cut = CUTS[Math.floor(rnd() * (CUTS.length - 0.6))];
       const M = cutMap(n, cut, rnd);
       try { await Promise.race([Promise.all([`400 50px ${HAN}`, `800 50px ${NUM}`].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
       W.body.innerHTML = `<canvas style="touch-action:none;max-width:100%;border-radius:12px"></canvas>
