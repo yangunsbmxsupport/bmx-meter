@@ -277,7 +277,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=30"></script>
+<script src="../daese.js?v=31"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -1075,6 +1075,7 @@ function drawTable() {
 // ---------- 관리자 모드 (관리자 코드를 넣은 기기에서만 지우기) ----------
 const isAdmin = () => !V.demo && !!D.admin();
 let orphans = []; // 명단에는 있는데 기록이 하나도 없는 이니셜
+let bdayAll = null; // 관리: 생일 넣기 목록 (명단 전체, 아직 기록 없는 아이도)
 async function loadOrphans() {
   orphans = [];
   if (!isAdmin()) return;
@@ -1090,7 +1091,8 @@ function drawAdminBar() {
   $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
-  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b><button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button>' +
+  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b><button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button>' +
+    (bdayAll ? `<span class="orph">생일: ${bdayAll.map(r => { const b = D.bdayOf && D.bdayOf(r); return `<button data-bday="${esc(r)}">${esc(r)} ${b ? `${Math.floor(b / 100)}/${b % 100}` : '넣기'}</button>`; }).join('')}</span>` : '') +
     (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">아직 기록 없는 아이: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 팀에서 내보내기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
@@ -1101,7 +1103,7 @@ function adminFail(e) {
 }
 async function afterDelete(msg) { D.toast(msg, 'ok'); await load(); loadOrphans(); }
 $('adminBtn').addEventListener('click', async () => {
-  if (isAdmin()) { D.setAdmin(''); orphans = []; drawTable(); D.toast('관리자 모드를 껐어요'); return; }
+  if (isAdmin()) { D.setAdmin(''); orphans = []; bdayAll = null; drawTable(); D.toast('관리자 모드를 껐어요'); return; }
   if (await D.adminLogin()) { drawTable(); loadOrphans(); D.toast('관리자 모드예요. 표에 지우기 버튼이 생겼어요', 'ok'); }
 });
 $('table').addEventListener('click', async e => {
@@ -1125,6 +1127,12 @@ $('adminBar').addEventListener('click', async e => {
     try { await D.setBday(r, v); D.toast(v ? `${r} 생일을 ${m[1]}월 ${m[2]}일로 넣었어요 🎂` : `${r} 생일을 지웠어요`, 'ok'); }
     catch (err) { adminFail(err); }
     drawAll(); return;
+  }
+  if (e.target.closest('[data-bdaylist]') && isAdmin()) {   // 아직 기록이 없어 이니셜 칩이 안 보이는 아이도 여기서 넣어요
+    if (bdayAll) { bdayAll = null; drawAdminBar(); return; }
+    try { bdayAll = (await D.riders()).map(r => typeof r === 'string' ? r : r.rider || r.name || '').filter(Boolean).sort(); } catch (err) { adminFail(err); return; }
+    if (D.bdayFetch) try { await D.bdayFetch(); } catch (err) {}
+    drawAdminBar(); return;
   }
   if (e.target.closest('[data-badges]')) { badgeAllOpen(); return; }
   if (e.target.closest('[data-addrider]') && isAdmin()) {   // 새 아이는 여기서만 넣어요

@@ -36,6 +36,8 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .tabs button .ti{width:34px;height:34px;border-radius:10px;background:#333;display:grid;place-items:center;font:800 17px var(--num);color:var(--dim)}
 .tabs button .ti img{width:24px;height:24px;display:block}
 .tabs button[aria-selected=true]{border-color:var(--acc)}
+.tabs button.seen .ti::after{content:"✓";position:absolute;right:-5px;top:-5px;width:17px;height:17px;border-radius:50%;background:#3ddc84;color:#000;font:800 11px/17px var(--num);text-align:center}
+.tabs button .ti{position:relative}
 .tabs button[aria-selected=true] .ti{background:var(--acc);color:#000}
 /* 무대 */
 .stage{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
@@ -202,6 +204,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
  </div>
  <p class="more">더 자세한 설명은 <a href="https://github.com/yangunsbmxsupport/daese#readme">대세 설명서(깃허브)</a>에 있어요.</p>
 </main>
+<script src="../daese.js?v=31"></script>
 <script src="videos.js"></script>
 <script>
 {
@@ -516,6 +519,7 @@ function show(i) {
   const g = G[P.key];
   clearT(); finger.classList.remove('tap');
   P.i = i = Math.max(0, Math.min(i, g.steps.length - 1));
+  markSeen(P.key, i);
   const st = g.steps[i];
   scr.innerHTML = st.s;
   $('cap').innerHTML = `<span class="n">${i + 1}/${g.steps.length}</span>${st.say}`;
@@ -544,6 +548,20 @@ function show(i) {
    st.fx && st.fx(c);
   }
   if (P.play) c.later(() => { if (i < g.steps.length - 1) show(i + 1); else { P.play = false; drawPlay(true); } }, wait);
+}
+// 사용법을 모두(모든 탭의 모든 단계) 보면 숨은 비밀 '사용법 박사'를 줘요. 본 단계는 이 폰에 기억해요
+const K_SEEN = 'daese_guide_seen';
+const seen = (() => { try { const o = JSON.parse(localStorage.getItem(K_SEEN) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+const tabSeen = k => G[k] && Array.isArray(seen[k]) && G[k].steps.every((_, j) => seen[k].includes(j));
+function drawSeen() { $('tabs').querySelectorAll('button[data-k]').forEach(b => b.classList.toggle('seen', tabSeen(b.dataset.k))); }
+function markSeen(k, i) {
+  const a = Array.isArray(seen[k]) ? seen[k] : (seen[k] = []);
+  if (a.includes(i)) return;
+  a.push(i); try { localStorage.setItem(K_SEEN, JSON.stringify(seen)); } catch (e) {}
+  if (!tabSeen(k)) return;
+  drawSeen();
+  const D = window.Daese;
+  if (D && ORDER.every(tabSeen)) setTimeout(() => { if (D.egg('guide') && D.eggs().length < Object.keys(D.EGGS).length) D.celebrate('me', '사용법을 모두 봤어요', '🎓 사용법 박사!'); }, 1500);
 }
 function drawPlay(ended) { $('playB').textContent = P.play ? '멈춤' : ended ? '다시 보기' : '재생'; }
 
@@ -586,6 +604,7 @@ function setMode(m) {
 
 // ---------- 연결 ----------
 $('tabs').innerHTML = ORDER.map(k => { const g = G[k]; return `<button role="tab" data-k="${k}" aria-selected="false"><span class="ti">${g.ic ? `<img src="../icons/${g.ic}.svg" alt="">` : g.ti}</span>${g.tab}</button>`; }).join('');
+drawSeen();
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(b.dataset.k); });
 // 폰에서 옆으로 더 있으면 오른쪽 끝을 흐리게 해서 밀어 볼 수 있다고 알려요
 const tabsEl = $('tabs'), tabsMore = () => tabsEl.classList.toggle('more', tabsEl.scrollWidth - tabsEl.clientWidth - tabsEl.scrollLeft > 8);
