@@ -788,7 +788,7 @@ function livePack(bye) {
     live: S.cadLive ? 1 : 0, rec: S.rec ? 1 : 0, c: Math.round(S.cadence), p: S.power,
     w: S.power != null && m > 0 ? Math.round(S.power / m * 10) / 10 : null,
     s: S.speed != null ? Math.round(S.speed * 10) / 10 : null,
-    ap: S.pTime > 0 ? Math.round(S.avgP) : null, mp: S.maxP || null, t: Math.round(S.elapsed), pm: S.real ? 1 : 0
+    ap: S.pTime > 0 ? Math.round(S.avgP) : null, mp: S.maxP || null, t: Math.round(S.elapsed), pm: S.real ? 1 : 0, lb: S.real && S.bal != null ? S.bal : null
   };
 }
 function liveTick(dt) {

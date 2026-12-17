@@ -29,7 +29,7 @@
   function parseCP(dv) {
     if (dv.byteLength < 4) return null;
     const f = dv.getUint16(0, true); let i = 4; const out = { power: dv.getInt16(2, true) };
-    if (f & 1) { const b = dv.getUint8(4) / 2; if (b > 0 && b < 100) out.both = true; i += 1; }
+    if (f & 1) { const b = dv.getUint8(4) / 2; if (b > 0 && b < 100) { out.both = true; out.left = f & 2 ? b : 100 - b; } i += 1; }
     if (f & 4) i += 2;
     if (f & 16) i += 6;
     if (f & 32 && dv.byteLength >= i + 4) out.crank = { revs: dv.getUint16(i, true), time: dv.getUint16(i + 2, true) };
@@ -167,7 +167,7 @@
       ch.addEventListener('characteristicvaluechanged', e => {
         const v = toDV(e.target && e.target.value || ch.value); if (!v) return;
         const t = now(), d = s.cp ? parseCP(v) : parseCSC(v); if (!d) return;
-        if (s.cp) { if (d.both) s.both = true; if (d.power >= 0 && d.power <= 2500) s.pw = { w: d.power, t, both: s.both }; }
+        if (s.cp) { if (d.both) s.both = true; if (d.power >= 0 && d.power <= 2500) s.pw = { w: d.power, t, both: s.both, left: d.left != null ? d.left : null, side: s.name.trim().slice(-1).toUpperCase() }; }
         if (d.crank && s === L.s) L.calc.feed(d.crank, t);   // 케이던스는 첫 번째 센서에서만 (페달 두 개 회전수가 섞이지 않게)
         if (s === L.s) L.rx.push(t);
       });
@@ -229,7 +229,7 @@
   const pack = (L, bye) => ({
     r: L.kid, dev: liveDev + '-' + L.id, ts: Date.now(), bye: bye ? 1 : 0, live: L.live ? 1 : 0, rec: rec ? 1 : 0, c: Math.round(L.cad), p: L.power,
     w: L.power != null && L.g.w > 0 ? Math.round(L.power / L.g.w * 10) / 10 : null, s: L.speed != null ? r1(L.speed) : null,
-    ap: L.pTime > 0 ? Math.round(L.avgP) : null, mp: L.maxP || null, t: Math.round(L.elapsed), q: L.q, pm: L.real ? 1 : 0
+    ap: L.pTime > 0 ? Math.round(L.avgP) : null, mp: L.maxP || null, t: Math.round(L.elapsed), q: L.q, pm: L.real ? 1 : 0, lb: L.lb != null ? L.lb : null
   });
   function tick() {
     const t = now(), dt = t - last; last = t; if (dt <= 0) return;
@@ -250,7 +250,11 @@
       const pws = [L.s, L.s2].filter(x => x && x.state === 'connected' && x.pw && t - x.pw.t < 3).map(x => x.pw);
       let pm = null;
       for (const p of pws) if (!pm || p.both > pm.both || (p.both === pm.both && p.t > pm.t)) pm = p;
-      if (pm && !pm.both && pws.length === 2) pm = { w: pws[0].w + pws[1].w };
+      if (pm && !pm.both && pws.length === 2) { const sum = pws[0].w + pws[1].w, lp = pws.find(p => p.side === 'L'); pm = { w: sum, left: lp && sum > 0 ? lp.w / sum * 100 : null }; }
+      // 좌:우 (3초 평균)
+      L.bals = (L.bals || []).filter(b => t - b.t <= 3);
+      if (pm && pm.left != null && pm.w > 0) L.bals.push({ t, l: pm.left });
+      L.lb = pm && L.bals.length ? Math.round(L.bals.reduce((a, b) => a + b.l, 0) / L.bals.length) : null;
       L.real = !!pm;
       if (pm) { L.speed = null; L.vHist = []; L.accel = 0; L.samples.push({ t, w: pm.w }); L.inst = pm.w; }   // 파워미터일 때 기어비 속도는 틀릴 수 있어 안 보내요
       else if (g.w > 0 && L.speed != null) { let p = estimate(L, L.speed, t, dt); if (L.cad < 1) p = 0; L.samples.push({ t, w: p }); L.inst = p; }
