@@ -114,7 +114,8 @@
       if (!alive) return;
       const opts = mix([Q.a, ...Q.w]), long = opts.some(o => o.length > 11);
       W.body.innerHTML = `<div class="fcard"><p class="dim"></p><div class="qq"></div><div class="qa${long ? ' one' : ''}"></div><p class="dim" data-m></p></div>`;
-      W.body.querySelector('.dim').textContent = `맞히면 ${G ? G.icon + ' ' + G.name : '게임방'}이 열려요`;
+      const nm = G ? G.name : '게임방', c = nm.charCodeAt(nm.length - 1), jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0;   // 받침 있으면 '이', 없으면 '가'
+      W.body.querySelector('.dim').textContent = `맞히면 ${G ? G.icon + ' ' : ''}${nm}${jong ? '이' : '가'} 열려요`;
       W.body.querySelector('.qq').textContent = Q.q;
       const box = W.body.querySelector('.qa');
       opts.forEach((o, i) => {

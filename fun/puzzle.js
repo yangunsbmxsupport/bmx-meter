@@ -1,6 +1,7 @@
 // 숨은 게임: 대세 퍼즐. 대세 화면 그림을 조각내서 섞고 돌려 놔요.
 // 끌어서 놓으면 두 조각이 자리를 바꾸고, 톡 누르면 90도 돌아가요.
-// 4×4를 맞추면 5×5, 5×5를 맞추면 6×6이 열려요. 오늘의 퍼즐은 그날 모두 똑같은 문제(5×5)예요.
+// 3×3부터 시작해서 맞추면 다음 크기가 열려요. 3×3·4×4는 조각이 안 돌아가고, 5×5부터 돌아가요.
+// 제자리에 들어간 조각은 딱 붙어서 안 움직여요. 오늘의 퍼즐은 그날 모두 똑같은 문제(4×4)예요.
 (function () {
   const F = window.Fun, PK = '#ff3d9a', YL = '#ffd23f', CY = '#40d9ff', GR = '#40ff8a';
   const HAN = '"Black Han Sans","Noto Sans KR",sans-serif', NUM = '"Barlow Condensed","Noto Sans KR",sans-serif', TXT = '"Noto Sans KR",sans-serif';
@@ -161,16 +162,16 @@
     const W = F.open('대세 퍼즐'); F.egg('puzzle');
     let stop = () => {};
     W.onClose(() => stop());
-    const unlocked = n => n === 4 || F.get('pz' + (n - 1)) != null;
+    const unlocked = n => n === 3 || F.get('pz' + (n - 1)) != null;
     function menu() {
       stop(); W.note('');
       const best = k => { const v = F.get(k); return v != null ? `내 최고 ${F.sec(v, 1)}초` : '아직 기록 없음'; };
       const today = F.today();
-      W.body.innerHTML = `<div class="fcard"><h3>🧩 대세 퍼즐</h3><p>대세 화면 그림이 조각나서 섞이고 돌아가 있어요.<br><b>끌어서</b> 자리를 바꾸고, <b>톡</b> 누르면 돌아가요.</p></div>
-        <button class="fbtn" data-d>📅 오늘의 퍼즐 (5×5)</button><p class="dim">오늘 모두 똑같은 문제 · ${best('pzd' + today)}</p>
-        <div class="row">${[4, 5, 6].map(n => `<button class="fbtn ghost" data-n="${n}" ${unlocked(n) ? '' : 'disabled'}>${unlocked(n) ? '' : '🔒 '}${n}×${n}</button>`).join('')}</div>
-        <p class="dim">${[4, 5, 6].map(n => `${n}×${n}: ${unlocked(n) ? best('pz' + n) : `${n - 1}×${n - 1}를 맞추면 열려요`}`).join('<br>')}</p>`;
-      W.body.querySelector('[data-d]').onclick = () => play(5, today);
+      W.body.innerHTML = `<div class="fcard"><h3>🧩 대세 퍼즐</h3><p>대세 화면 그림이 조각나서 섞여 있어요.<br><b>끌어서</b> 자리를 바꿔요. 제자리에 들어가면 딱 붙어요.<br>5×5부터는 조각이 돌아가 있어서 <b>톡</b> 누르면 돌려요.</p></div>
+        <button class="fbtn" data-d>📅 오늘의 퍼즐 (4×4)</button><p class="dim">오늘 모두 똑같은 문제 · ${best('pzd' + today)}</p>
+        <div class="row">${[3, 4, 5, 6].map(n => `<button class="fbtn ghost" data-n="${n}" ${unlocked(n) ? '' : 'disabled'}>${unlocked(n) ? '' : '🔒 '}${n}×${n}</button>`).join('')}</div>
+        <p class="dim">${[3, 4, 5, 6].map(n => `${n}×${n}: ${unlocked(n) ? best('pz' + n) : `${n - 1}×${n - 1} 완성하면 열려요`}`).join('<br>')}</p>`;
+      W.body.querySelector('[data-d]').onclick = () => play(4, today);
       W.body.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => play(+b.dataset.n); });
     }
     async function play(n, day) {
@@ -203,8 +204,13 @@
       }
       // 섞기: 제자리·바른 방향인 조각이 하나도 없게
       const N = n * n, slot = [...Array(N).keys()];
-      for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slot[i], slot[j]] = [slot[j], slot[i]]; }
-      const rot = slot.map((p, k) => { let v = Math.floor(rnd() * 4); if (p === k && v === 0) v = 1 + Math.floor(rnd() * 3); return v; });
+      const spin = n >= 5;   // 3×3·4×4는 안 돌아가요
+      for (let t = 0; t < 50; t++) {
+        for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slot[i], slot[j]] = [slot[j], slot[i]]; }
+        if (spin || slot.every((p, k) => p !== k)) break;
+      }
+      const rot = slot.map((p, k) => { if (!spin) return 0; let v = Math.floor(rnd() * 4); if (p === k && v === 0) v = 1 + Math.floor(rnd() * 3); return v; });
+      const fixed = k => slot[k] === k && rot[k] === 0;   // 제자리에 바르게 들어간 조각은 딱 붙어요
       const anim = {};
       let drag = null, moves = 0, peeks = 0, peeking = false, done = false, t0 = performance.now(), raf = 0, timer = 0;
       const cell = k => [m + (k % n) * s, m + Math.floor(k / n) * s];
@@ -222,14 +228,15 @@
           g.drawImage(pieces[slot[k]], -s / 2 - m, -s / 2 - m, s + 2 * m, s + 2 * m); g.restore();
         };
         if (!done) for (let k = 0; k < N; k++) if (!drag || drag.k !== k || !drag.moved) { const [x, y] = cell(k); one(k, x, y); }
-        if (drag && drag.moved) { if (drag.over != null && drag.over !== drag.k) { const [x, y] = cell(drag.over); g.strokeStyle = PK; g.lineWidth = 3; g.strokeRect(x + 2, y + 2, s - 4, s - 4); } one(drag.k, drag.x - s / 2, drag.y - s / 2, true); }
+        if (!done && !peeking) { g.strokeStyle = 'rgba(255,61,154,.75)'; g.lineWidth = 2; for (let k = 0; k < N; k++) if (fixed(k) && !anim[k]) { const [x, y] = cell(k); g.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); } }
+        if (drag && drag.moved) { if (drag.over != null && drag.over !== drag.k) { const [x, y] = cell(drag.over); g.strokeStyle = fixed(drag.over) ? '#555' : PK; g.lineWidth = 3; g.strokeRect(x + 2, y + 2, s - 4, s - 4); } one(drag.k, drag.x - s / 2, drag.y - s / 2, true); }
         if (busy) schedule();
       }
       const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
       const at = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
       const slotAt = (x, y) => { const c = Math.floor((x - m) / s), r = Math.floor((y - m) / s); return c >= 0 && c < n && r >= 0 && r < n ? r * n + c : null; };
       cv.addEventListener('pointerdown', e => {
-        if (done || peeking) return; const [x, y] = at(e), k = slotAt(x, y); if (k == null) return;
+        if (done || peeking) return; const [x, y] = at(e), k = slotAt(x, y); if (k == null || fixed(k)) return;
         cv.setPointerCapture(e.pointerId); drag = { k, x, y, x0: x, y0: y, moved: false, over: k };
       });
       cv.addEventListener('pointermove', e => {
@@ -240,8 +247,8 @@
       const up = e => {
         if (!drag) return; const d = drag; drag = null;
         if (e.type === 'pointercancel') { schedule(); return; }
-        if (!d.moved) { rot[d.k] = (rot[d.k] + 1) % 4; anim[d.k] = performance.now(); moves++; F.vib(8); }
-        else if (d.over != null && d.over !== d.k) { const o = d.over; [slot[d.k], slot[o]] = [slot[o], slot[d.k]]; [rot[d.k], rot[o]] = [rot[o], rot[d.k]]; moves++; F.vib(12); }
+        if (!d.moved) { if (!spin) { schedule(); return; } rot[d.k] = (rot[d.k] + 1) % 4; anim[d.k] = performance.now(); moves++; F.vib(8); }
+        else if (d.over != null && d.over !== d.k && !fixed(d.over)) { const o = d.over; [slot[d.k], slot[o]] = [slot[o], slot[d.k]]; [rot[d.k], rot[o]] = [rot[o], rot[d.k]]; moves++; F.vib(fixed(o) || fixed(d.k) ? [12, 40, 25] : 12); }
         schedule(); check();
       };
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -268,7 +275,7 @@
           <p class="${b.isNew ? 'new' : 'dim'}">${b.isNew ? (b.prev != null ? `최고 기록! 전에는 ${F.sec(b.prev, 1)}초` : '첫 기록!') : `내 최고 ${F.sec(b.best, 1)}초`}</p>
           <div class="row"><button class="fbtn" data-a>${day ? '다른 그림' : '한 판 더'}</button>${!day && n < 6 ? `<button class="fbtn ghost" data-nx>${n + 1}×${n + 1} 도전</button>` : ''}<button class="fbtn ghost" data-h>처음으로</button></div>`;
         W.body.querySelector('.row').replaceWith(box);
-        box.querySelector('[data-a]').onclick = () => play(day ? 5 : n);
+        box.querySelector('[data-a]').onclick = () => play(day ? 4 : n);
         const nx = box.querySelector('[data-nx]'); if (nx) nx.onclick = () => play(n + 1);
         box.querySelector('[data-h]').onclick = menu;
         if (b.isNew && b.prev != null) F.cheer(`퍼즐 ${n}×${n} ${F.sec(ms, 1)}초`, '🧩 퍼즐 신기록!');
