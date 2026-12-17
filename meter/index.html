@@ -147,6 +147,11 @@ header{padding-left:8px}
 body{padding-top:0}
 header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inset-top))}
 @media (orientation:landscape) and (max-height:500px){header{padding-top:calc(3px + env(safe-area-inset-top))}}
+/* 파워미터가 잡히면 맨 위가 페달 힘 × 회전 = 최종 파워 세 칸이 돼요 */
+#trqT{grid-area:trq}#trqT[hidden]{display:none}
+main.pm{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"trq cad pow" "stage stage stage" "stats stats stats" "graph graph graph" "rec rec rec"}
+@media (orientation:landscape){main.pm{grid-template-columns:repeat(3,minmax(0,.75fr)) minmax(0,.95fr);grid-template-areas:"trq cad pow stats" "stage stage stage stats" "stage stage stage graph" "stage stage stage rec"}}
+@media (orientation:landscape) and (max-height:500px){main.pm{grid-template-areas:"trq cad pow stats" "stage stage stage stats" "rec rec rec stats"}}
 </style>
 </head>
 <body>
@@ -155,7 +160,8 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 <div id="whoRow"><div id="who"></div><a id="toMulti" href="../live/" hidden>여럿이 탈 땐 단체 화면 →</a></div>
 <div id="warn" hidden><div id="warnText"></div><button id="warnClose" aria-label="안내 닫기">닫기</button></div>
 <main>
- <div class="tile" id="cadT"><b>케이던스</b><div><span class="v" id="cad">--</span><i>rpm</i></div></div>
+ <div class="tile" id="trqT" hidden><b>페달 힘</b><div><span class="v" id="trq">--</span><i>Nm</i></div></div>
+ <div class="tile" id="cadT"><b id="cadLbl">케이던스</b><div><span class="v" id="cad">--</span><i>rpm</i></div></div>
  <div class="tile" id="powT"><b id="powLbl">예상 파워 3초</b><div><span class="v" id="pow">--</span><i>W</i></div></div>
  <section id="stage" aria-label="페달 밟는 라이더">
   <canvas id="rider"></canvas>
@@ -515,6 +521,11 @@ const f1 = n => n.toFixed(1);
 let fool = 0;
 function show() {
   $('cad').textContent = S.cadLive ? Math.round(S.cadence) : '--';
+  // 파워미터가 잡히면 페달 힘(토크) = 파워 ÷ 회전 속도. 아시오마 와트가 이미 힘 × 회전이라 다시 곱하지 않아요
+  document.querySelector('main').classList.toggle('pm', S.real);
+  $('trqT').hidden = !S.real;
+  $('cadLbl').textContent = S.real ? '× 회전 (케이던스)' : '케이던스';
+  $('trq').textContent = S.real && S.power != null && S.cadence >= 10 ? Math.round(S.power / (S.cadence * Math.PI / 30)) : '--';
   if (S.power != null && fool === 0) {
     fool = -1;
     if (DS.fest && DS.fest() === 'fools' && DS.once('fools-meter')) {
@@ -528,7 +539,7 @@ function show() {
   pc.style.background = r >= FIRE ? 'var(--fire)' : r >= 95 ? ACC : '#333';
   pc.style.color = r >= 95 ? '#000' : '#fff';
   $('src').textContent = S.real ? '파워미터 실제 값' : S.cadFrom ? '케이던스: ' + S.cadFrom : '';
-  $('powLbl').textContent = S.real ? '실제 파워 3초' : '예상 파워 3초';
+  $('powLbl').textContent = S.real ? '= 최종 파워 (실제 3초)' : '예상 파워 3초';
   $('bal').hidden = S.bal == null;
   if (S.bal != null) $('bal').textContent = `좌 ${S.bal} : 우 ${100 - S.bal}`;
   $('clock').textContent = clock(S.elapsed);
