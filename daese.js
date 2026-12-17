@@ -68,7 +68,7 @@
   const K_OUT = 'daese_outbox', OUT_MAX = 300;
   const outbox = () => { try { const a = JSON.parse(get(K_OUT) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const setOut = a => { set(K_OUT, a.length ? JSON.stringify(a.slice(-OUT_MAX)) : ''); drawOut(); };
-  const sameItem = (a, b) => a.app === b.app && a.id === b.id && a.at === b.at;
+  const sameItem = (a, b) => a.app === b.app && a.id === b.id && a.at === b.at && a.rider === b.rider;   // 보내는 동안 다른 아이로 옮겼으면 다시 보내요
   function keepOut(item) { const a = outbox().filter(x => !(x.app === item.app && x.id === item.id)); a.push(item); setOut(a); }
 
   // ---------- 다른 아이로 옮긴 기록 ----------
@@ -205,6 +205,7 @@
     ['w', '몸무게', 'kg', 15, 150, '예: 30'], ['h', '키', 'cm', 80, 220, '예: 130'], ['crank', '크랭크 길이', 'mm', 80, 190, '예: 140'],
     ['bike', '자전거 무게', 'kg', 4, 20, '예: 9'], ['ring', '체인링 이빨', '개', 20, 60, '예: 44'], ['cog', '코그 이빨', '개', 9, 30, '예: 16']
   ];
+  const PROF_RANGE = { wheel: [1000, 2300] }; PROF_FIELDS.forEach(f => { PROF_RANGE[f[0]] = [f[3], f[4]]; });
   const PROF_APP = '아이정보', PROF_ID = r => 'p-' + r;
   const PROF_COLS = { w: '몸무게(kg)', h: '키(cm)', crank: '크랭크(mm)', bike: '자전거 무게(kg)', ring: '체인링(개)', cog: '코그(개)', tire: '타이어', wheel: '바퀴 둘레(mm)' };
   const profAll = () => { try { const m = JSON.parse(get(K_PROF) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
@@ -216,7 +217,8 @@
     let changed = false;
     Object.keys(patch).forEach(k => {
       if (!PROF_COLS[k]) return;
-      const v = patch[k];
+      const v = patch[k], rg = PROF_RANGE[k];
+      if (rg && typeof v === 'number' && isFinite(v) && v > 0 && (v < rg[0] || v > rg[1])) return;   // 치는 중인 숫자(예: 32를 치다 3)는 넘겨요
       if (v === '' || v == null || (typeof v === 'number' && !(isFinite(v) && v > 0))) { if (k in o) { delete o[k]; changed = true; } }
       else if (o[k] !== v) { o[k] = v; changed = true; }
     });
@@ -230,8 +232,13 @@
   }
   // 기록장 스크립트가 아이정보를 받는 새 버전일 때만 보내요 (옛 버전은 훈련 기록으로 세어 버려요)
   const K_PROF_SRV = 'daese_prof_srv';
-  function profPush(r, o) {
+  const profWait = {};
+  function profPush(r) {   // 칸을 고치는 동안은 기다렸다가 마지막 값만 한 번 보내요
     if (!API || !get(K_CODE) || !get(K_PROF_SRV)) return;
+    clearTimeout(profWait[r]);
+    profWait[r] = setTimeout(() => { delete profWait[r]; profSend(r, prof(r)); }, 1500);
+  }
+  function profSend(r, o) {
     const values = {};
     Object.keys(PROF_COLS).forEach(k => { values[PROF_COLS[k]] = o[k] != null ? o[k] : ''; });
     save(PROF_APP, values, PROF_ID(r), { rider: r, quiet: true }).catch(() => {});
