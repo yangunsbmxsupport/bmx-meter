@@ -117,7 +117,9 @@ td.rider{font:800 17px var(--num);letter-spacing:.4px}
 td.pb{color:var(--acc);font-weight:700}
 .eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#2b0a1a;color:#ffb3d6;border:1px solid #6a2448;border-radius:10px;padding:7px 12px}
 .bBook{margin:0}
-.bLink{display:block;margin-top:10px;padding:11px 12px;border-radius:12px;background:#1f1533;color:var(--ink);text-decoration:none;font-weight:700;text-align:center}
+.bLink{display:flex;gap:8px;margin-top:10px}
+.bLink[hidden]{display:none}
+.bLink a{flex:1 1 0;min-width:0;padding:11px 8px;border-radius:12px;background:#1f1533;color:var(--ink);text-decoration:none;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bLink b{color:#ffcf3a}
 body:not(.bOnly) #bPage{display:none}
 body.bOnly main>*:not(#bPage){display:none!important}
@@ -231,7 +233,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
    <div class="chips" id="riders" aria-label="선수"></div>
    <a id="repLink" class="repLink" hidden></a>
    <button class="dayShot" id="dayShot" hidden></button>
-   <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><a class="bLink" id="bLink" href="#"></a></div>
+   <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><div class="bLink" id="bLink" hidden></div></div>
    <div class="ctl" style="margin-top:10px"><label for="metric">항목</label><select id="metric"></select></div>
   </div>
   <div class="card" style="margin-top:10px">
@@ -1707,8 +1709,9 @@ function badgeLink(r) {
   const a = $('bLink');
   a.hidden = !badgeOk(r);
   if (a.hidden) return;
-  a.href = '#badges=' + encodeURIComponent(r);
-  a.innerHTML = `🏅 ${esc(r)} 배지 <b>${mine.length}</b>개${mine.length ? ' ' + mine.slice(0, 5).map(B => B.e).join('') : ''}${eggs ? ` · 숨은 비밀 <b>${eggs}</b>개` : ''} 보기 →`;
+  // 배지 · 숨은 비밀 버튼 두 개를 나란히 (숨은 비밀을 아직 못 찾았으면 배지 하나만)
+  const h = '#badges=' + encodeURIComponent(r);
+  a.innerHTML = `<a href="${h}">배지 <b>${mine.length}</b>개 →</a>` + (eggs ? `<a href="${h}" data-eggjump="1">숨은 비밀 <b>${eggs}</b>개 →</a>` : '');
   if (V.demo) return;
   const key = 'daese_badges_' + r; let had = null;
   try { had = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
@@ -1804,12 +1807,13 @@ function badgePage() {
   $('bTitle').textContent = `${r}의 배지`;
   drawBadgeBook(r);
 }
-let bInPage = false;   // 보드에서 링크를 눌러 들어왔으면 ← 보드로 는 뒤로 가기
+let bInPage = false, eggJump = false;   // eggJump: 숨은 비밀 버튼으로 들어왔으면 그 칸으로 내려가요
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#bLink a'); if (t) eggJump = !!t.dataset.eggjump; });   // 보드에서 링크를 눌러 들어왔으면 ← 보드로 는 뒤로 가기
 window.addEventListener('hashchange', () => {
   const was = document.body.classList.contains('bOnly');
   bInPage = /^#badges=/.test(location.hash);
   badgePage();
-  if (document.body.classList.contains('bOnly')) window.scrollTo(0, 0);
+  if (document.body.classList.contains('bOnly')) { window.scrollTo(0, 0); if (eggJump) { const e = document.querySelector('#bPage .eggHead'); if (e) e.scrollIntoView(); } }
   else if (was && V.rider) drawAll();
 });
 $('bBack').addEventListener('click', e => { e.preventDefault(); if (bInPage) history.back(); else { history.replaceState(null, '', location.pathname + location.search); badgePage(); } });
