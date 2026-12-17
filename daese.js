@@ -220,7 +220,7 @@
   ];
   const PROF_RANGE = { wheel: [1000, 2300] }; PROF_FIELDS.forEach(f => { PROF_RANGE[f[0]] = [f[3], f[4]]; });
   const PROF_APP = '아이정보', PROF_ID = r => 'p-' + r;
-  const PROF_COLS = { w: '몸무게(kg)', h: '키(cm)', crank: '크랭크(mm)', bike: '자전거 무게(kg)', ring: '체인링(개)', cog: '코그(개)', tire: '타이어', wheel: '바퀴 둘레(mm)' };
+  const PROF_COLS = { w: '몸무게(kg)', h: '키(cm)', crank: '크랭크(mm)', bike: '자전거 무게(kg)', ring: '체인링(개)', cog: '코그(개)', tire: '타이어', wheel: '바퀴 둘레(mm)', sen: '센서' };   // sen: 그 아이가 쓰는 센서 이름 (쉼표로, 듀오는 둘)
   const profAll = () => { try { const m = JSON.parse(get(K_PROF) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
   const prof = r => (r && profAll()[r]) || {};
   /** 아이 정보 바꾸기. 이 폰에 넣고 기록장 아이정보 탭에도 보내요 (신호가 없으면 보관했다가 보내요) */
@@ -265,7 +265,7 @@
       const t = Date.parse(x.at || '') || 0, mine = m[r];
       if (mine && (mine._t || 0) >= t) return;
       const o = { _t: t };
-      Object.keys(PROF_COLS).forEach(k => { const v = x[PROF_COLS[k]]; if (v !== '' && v != null) o[k] = k === 'tire' ? String(v) : +v; });
+      Object.keys(PROF_COLS).forEach(k => { const v = x[PROF_COLS[k]]; if (v !== '' && v != null) o[k] = k === 'tire' || k === 'sen' ? String(v) : +v; });
       m[r] = o; ch.push(r);
     });
     if (!ch.length) return;
@@ -1115,7 +1115,7 @@
     move,
     /** 재는 화면에 지금 누구 기록인지 크게: whoTag(넣을 곳, 이니셜) */
     whoTag,
-    /** 아이 정보 (폰 + 기록장 아이정보 탭): prof(이니셜) → { w 몸무게, h 키, crank, bike, ring, cog, tire, wheel }, setProf(이니셜, 바꿀 값) */
+    /** 아이 정보 (폰 + 기록장 아이정보 탭): prof(이니셜) → { w 몸무게, h 키, crank, bike, ring, cog, tire, wheel, sen 센서 이름(쉼표) }, setProf(이니셜, 바꿀 값) */
     prof,
     setProf,
     profFetch,
@@ -1416,7 +1416,7 @@
         if (opts.remember === false || !RIDER_RE.test(r || '')) { profW.hidden = true; profFor = ''; return; }
         profW.hidden = false; profFor = r; profDirty = false;
         profBox.innerHTML = profHtml(r);
-        const o = prof(r), n = Object.keys(o).filter(k => PROF_COLS[k] && k !== 'wheel').length;
+        const o = prof(r), n = Object.keys(o).filter(k => PROF_COLS[k] && k !== 'wheel' && k !== 'sen').length;
         profS.textContent = `${r} · ${n ? n + '칸 채움' : '비어 있음'}`;
         profW.open = !(o.w > 0);
       }
