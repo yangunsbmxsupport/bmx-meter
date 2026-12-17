@@ -248,18 +248,53 @@ function jumpGame() {
   const fit = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; Z = dpr * Math.max(1, Math.min(1.8, innerWidth / 420, innerHeight / 560)); base = H * 0.66; };
   fit(); addEventListener('resize', fit);
   const best = () => +(localStorage.getItem('daese_pump_best') || 0);
-  const GRAV = 0.9, POP = 7.5, VMAX = 9.5, VSTOP = 2.2, A = 40, PIT = -34;
-  // 코스: 평지 · 롤러(펌핑 구간) · 더블(점프대 + 구덩이 + 착지대)
+  const GRAV = 0.9, POP = 7.5, VSTOP = 2.2, A = 40, PIT = -34;
+  // 코스: 평지 · 롤러 · 작은 롤러(우프스) · 더블(구덩이) · 테이블 · 리듬(더블 두 개 연달아) · 빅 점프
+  // 점수가 오를수록 섞이는 구간이 많아지고, 100점부터는 확 어려워져요
+  const vmax = () => 9.5 + 1.5 * lv().b;
+  const lv = () => ({ a: Math.min(1, st.score / 100), b: Math.max(0, Math.min(1, (st.score - 100) / 150)) });
   function feat(type, len, o) { st.feats.push(Object.assign({ id: st.fid++, type, x0: st.end, len }, o || {})); st.end += len; }
+  function jump(kind, o) {
+    const up = o.up || 110, a = o.a || A, mid = o.mid, down = o.down || 150;
+    feat('jump', up + mid + down, { kind, up, a, mid, down });
+  }
+  const R = (x, y) => x + Math.random() * (y - x);
   function build() {
     while (st.end < st.X + 2400) {
       if (st.block++ === 0) { feat('flat', 300); continue; }
-      const n = 2 + ((Math.random() * 3) | 0), hard = Math.min(1, st.score / 120);
-      for (let i = 0; i < n; i++) feat('roll', 170, { amp: 20 + Math.random() * 6 });
-      feat('flat', 50);
-      const gap = 70 + hard * 70 + Math.random() * 25;
-      feat('dbl', 110 + gap + 150, { gap });
-      feat('flat', 70 + Math.random() * 60);
+      const { a: h1, b: h2 } = lv(), sc = st.score;
+      const opts = [['rollers', 3], ['double', 3]];
+      if (sc >= 15) opts.push(['table', 2]);
+      if (sc >= 40) opts.push(['whoops', 2]);
+      if (sc >= 100) opts.push(['rhythm', 2], ['big', 2], ['jumpjump', 2]);
+      let tot = opts.reduce((t, o) => t + o[1], 0), r = Math.random() * tot, pick = opts[0][0];
+      for (const [k, w] of opts) { if ((r -= w) < 0) { pick = k; break; } }
+      if (pick === st.lastPick && Math.random() < 0.7) continue; // 같은 구간이 계속 나오지 않게
+      st.lastPick = pick;
+      const gapMin = 70 + h1 * 50 + h2 * 40;
+      if (pick === 'rollers') {
+        const n = 1 + ((Math.random() * (3 + 2 * h1 + 2 * h2)) | 0), L = h2 ? R(115, 170) : R(150, 200);
+        for (let i = 0; i < n; i++) feat('roll', L, { amp: R(16, 24 + 4 * h2) });
+      } else if (pick === 'whoops') {
+        const n = 4 + ((Math.random() * 4) | 0), L = R(90, 115);
+        for (let i = 0; i < n; i++) feat('roll', L, { amp: R(9, 14) });
+      } else if (pick === 'double') {
+        feat('roll', 170, { amp: 20 }); feat('flat', R(30, 60));
+        jump('dbl', { mid: R(gapMin, gapMin + 30), a: R(36, 44) });
+      } else if (pick === 'table') {
+        feat('roll', 170, { amp: 20 }); feat('flat', R(30, 60));
+        jump('table', { mid: R(80, 130 + 50 * h1), a: R(30, 38) });
+      } else if (pick === 'rhythm') {
+        jump('dbl', { mid: R(70, 95), a: 30, up: 90, down: 110 });
+        jump('dbl', { mid: R(70, 95 + 30 * h2), a: 32, up: 90, down: 130 });
+      } else if (pick === 'big') {
+        feat('roll', 160, { amp: 22 }); feat('roll', 160, { amp: 22 }); feat('flat', 40);
+        jump('dbl', { mid: R(150, 175 + 30 * h2), a: 48, up: 120, down: 170 });
+      } else if (pick === 'jumpjump') {
+        jump('dbl', { mid: R(gapMin, gapMin + 20), a: 40 }); feat('flat', R(20, 50));
+        jump(Math.random() < 0.5 ? 'dbl' : 'table', { mid: R(gapMin - 10, gapMin + 15), a: 38 });
+      }
+      feat('flat', R(30, 110 - 60 * h2));
     }
     while (st.feats.length && st.feats[0].x0 + st.feats[0].len < st.X - 1200) st.feats.shift();
   }
@@ -268,10 +303,10 @@ function jumpGame() {
       if (X < f.x0 || X >= f.x0 + f.len) continue;
       const x = X - f.x0;
       if (f.type === 'roll') return { h: f.amp * (1 - Math.cos(2 * Math.PI * x / f.len)) / 2, f };
-      if (f.type === 'dbl') {
-        if (x < 110) return { h: A * (x / 110) * (x / 110), f };
-        if (x < 110 + f.gap) return { h: PIT, f, pit: true };
-        const k = 1 - (x - 110 - f.gap) / 150; return { h: A * k * k, f, land: true };
+      if (f.type === 'jump') {
+        if (x < f.up) return { h: f.a * (x / f.up) * (x / f.up), f };
+        if (x < f.up + f.mid) return f.kind === 'dbl' ? { h: PIT, f, pit: true } : { h: f.a, f, top: true };
+        const k = 1 - (x - f.up - f.mid) / f.down; return { h: f.a * k * k, f, land: true };
       }
       return { h: 0, f };
     }
@@ -280,7 +315,7 @@ function jumpGame() {
   const slope = X => (at(X).h - at(X - 4).h) / 4;
   const reset = () => {
     st = { X: 0, y: 0, v: 6, vy: 0, vyPrev: 0, ground: true, air: 0, popped: false, launch: null, feats: [], fid: 0, end: -400, block: 0,
-      score: 0, started: false, over: false, overAt: 0, why: '', crouch: 0, cd: 0, pumped: new Set(), fx: [], wheel: 0, hint: 0, pause: 0, msgs: [], party: 0, fire: false, crown: false, sparks: [] };
+      score: 0, started: false, over: false, overAt: 0, why: '', crouch: 0, cd: 0, pumped: new Set(), fx: [], wheel: 0, hint: 0, pause: 0, msgs: [], party: 0, lastPick: '', fire: false, crown: false, sparks: [] };
     build();
   };
   reset();
@@ -316,11 +351,14 @@ function jumpGame() {
       if (!st.ground || st.cd > 0) return;
       st.cd = 10;
       const here = at(st.X), s = slope(st.X);
+      const b = lv().b;
+      // 100점부터는 내리막 한가운데(가장 가파른 곳)에서 눌러야 제대로 빨라져요
       if (s < -0.05) {
-        st.v = Math.min(VMAX, st.v + 0.9);
-        if (here.f && !st.pumped.has(here.f.id)) { st.pumped.add(here.f.id); add(1, '펌핑! +1', '#40d9ff'); } else fx('슝~', '#40d9ff');
-      } else if (s > 0.05) { st.v -= 0.5; fx('오르막에선 반대!', '#ff8a8a'); }
-      else st.v = Math.min(VMAX, st.v + 0.1);
+        const good = !b || s < -0.11;
+        st.v = Math.min(vmax(), st.v + (good ? 0.9 - 0.2 * b : 0.35));
+        if (here.f && !st.pumped.has(here.f.id)) { st.pumped.add(here.f.id); if (good) add(1, '펌핑! +1', '#40d9ff'); else fx('조금만 더 가운데서!', '#ffd23f'); } else fx('슝~', '#40d9ff');
+      } else if (s > 0.05) { st.v -= 0.5 + 0.3 * b; fx('오르막에선 반대!', '#ff8a8a'); }
+      else st.v = Math.min(vmax(), st.v + 0.1);
     } else {
       st.crouch = -0.6;
       if (st.ground) { st.ground = false; st.vy = st.vyPrev + POP; st.air = 0; st.popped = true; st.launch = at(st.X).f; }
@@ -367,14 +405,15 @@ function jumpGame() {
       if (st.y <= n.h) {
         if (n.pit) { st.y = n.h; return crash('pit'); }
         const s = (at(st.X + 3).h - at(st.X - 3).h) / 6;
-        const cleared = st.launch && st.launch.type === 'dbl' && n.land && n.f === st.launch;
-        if (cleared) add(3, '더블 성공! +3', '#ffd23f');
+        const cleared = st.launch && st.launch.type === 'jump' && n.land && n.f === st.launch;
+        if (cleared) { const f = n.f; if (f.kind === 'table') add(2, '테이블 넘기! +2', '#ffd23f'); else if (f.a >= 46) add(5, '빅 점프! +5', '#ffd23f'); else add(3, '더블 성공! +3', '#ffd23f'); }
+        if (n.top && st.air > 8) { st.v *= 0.93; fx('테이블 위 착지', '#a6a6a6'); }
         if (s > 0.3) { st.v *= 0.75; fx('쿵! 케이스', '#ff8a8a'); }
-        else if (s < -0.1 && st.air > 12) { st.v = Math.min(VMAX, st.v + 0.6); add(1, '착지 굿! +1', '#8cff6a'); }
+        else if (s < -0.1 && st.air > 12) { st.v = Math.min(vmax(), st.v + 0.6); add(1, '착지 굿! +1', '#8cff6a'); }
         st.ground = true; st.y = n.h; st.vyPrev = s * st.v; st.launch = null; st.crouch = 0.7;
       }
     }
-    st.v -= 0.0026 * st.v * dt;
+    st.v -= (0.0026 + 0.0016 * lv().b) * st.v * dt;
     if (st.v < VSTOP) crash('slow');
     st.wheel += st.v * dt / 10;
     build();
@@ -425,7 +464,7 @@ function jumpGame() {
       for (const f of st.feats) {
         if (f.x0 > x1 || f.x0 + f.len < x0) continue;
         if (f.type === 'roll') { const [px, py] = S(f.x0 + f.len * 0.72, f.amp * 0.6 + 26); g.fillStyle = '#40d9ff'; g.fillText('⬇', px, py); }
-        if (f.type === 'dbl') { const [px, py] = S(f.x0 + 104, A + 30); g.fillStyle = '#ffd23f'; g.fillText('⬆', px, py); }
+        if (f.type === 'jump') { const [px, py] = S(f.x0 + f.up - 6, f.a + 30); g.fillStyle = '#ffd23f'; g.fillText('⬆', px, py); }
       }
     }
     const ang = st.ground ? Math.atan(slope(st.X)) : Math.max(-0.5, Math.min(0.5, st.vy / st.v * 0.6));
@@ -444,7 +483,7 @@ function jumpGame() {
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `800 ${34 * u}px "Barlow Condensed",sans-serif`; g.fillText(String(st.score), W / 2, H * 0.12);
     g.font = `${14 * u}px "Noto Sans KR",sans-serif`; g.fillStyle = '#a6a6a6'; g.fillText(`최고 ${Math.max(best(), st.score)}`, W / 2, H * 0.12 + 28 * u);
-    const bw = Math.min(W * 0.5, 220 * u), bx = (W - bw) / 2, by = H * 0.12 + 46 * u, k = Math.max(0, Math.min(1, (st.v - VSTOP) / (VMAX - VSTOP)));
+    const bw = Math.min(W * 0.5, 220 * u), bx = (W - bw) / 2, by = H * 0.12 + 46 * u, k = Math.max(0, Math.min(1, (st.v - VSTOP) / (vmax() - VSTOP)));
     g.fillStyle = '#262626'; g.fillRect(bx, by, bw, 6 * u);
     g.fillStyle = k < 0.25 ? '#ff5a5a' : k < 0.6 ? '#ffd23f' : '#8cff6a'; g.fillRect(bx, by, bw * k, 6 * u);
     g.fillStyle = '#777'; g.font = `${11 * u}px "Noto Sans KR",sans-serif`; g.fillText('속도', bx - 18 * u, by + 3 * u);
