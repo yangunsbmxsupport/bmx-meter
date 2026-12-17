@@ -495,6 +495,18 @@
   }
   // 빠르게 여러 번 누르는 곳이 많아서, 두 번 톡톡 눌러 확대하는 것만 꺼요 (두 손가락 확대는 그대로)
   try { const st = document.createElement('style'); st.textContent = '*{touch-action:manipulation}'; (document.head || document.documentElement).appendChild(st); } catch (e) {}
+  // 아이폰 사파리는 빈 곳을 두 번 톡톡 누르면 위 설정이 있어도 확대될 때가 있어요.
+  // 두 번째 톡은 확대를 막고, 누른 것은 그대로 눌리게 해 줘요 (글자 넣는 칸은 건드리지 않아요)
+  let tapT = 0, tapX = 0, tapY = 0;
+  document.addEventListener('touchend', e => {
+    if (e.touches.length || e.changedTouches.length !== 1) { tapT = 0; return; }
+    const p = e.changedTouches[0], now = Date.now(), el = e.target;
+    const again = now - tapT < 350 && Math.abs(p.clientX - tapX) < 40 && Math.abs(p.clientY - tapY) < 40;
+    tapT = again ? 0 : now; tapX = p.clientX; tapY = p.clientY;
+    if (!again || !e.cancelable || !el || !el.closest || el.closest('input,select,textarea,[contenteditable],video,audio')) return;
+    e.preventDefault();
+    try { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: p.clientX, clientY: p.clientY })); } catch (x) {}
+  }, { passive: false });
   const ready = f => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : setTimeout(f, 0);
   ready(owl); ready(clockEggs);
   ready(() => setTimeout(() => { eggSync(); if (!measuring()) eggFetch(); }, 2500));
