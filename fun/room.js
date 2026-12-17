@@ -59,8 +59,8 @@
     const dec = g >= 3 ? 1 : 0, f = v => v.toFixed(dec);
     const l1 = dec ? R(300, 450) / 10 : R(30, 45), d = dec ? R(1, 25) / 10 : R(1, 4);
     const fast2 = Math.random() < 0.5, l2 = fast2 ? l1 - d : l1 + d, w = fast2 ? 2 : 1, o = 3 - w, u = dec ? 0.1 : 1;
-    const a = `${w}랩이 ${f(d)}초`;
-    const pool = [`${o}랩이 ${f(d)}초`, `${w}랩이 ${f(d + u)}초`, d - u > 0 ? `${w}랩이 ${f(d - u)}초` : `${w}랩이 ${f(d + 2 * u)}초`, `${w}랩이 ${f(d + (dec ? 1 : 10))}초`];
+    const a = `${w}랩이 ${f(d)}초 더 빨라요`;
+    const pool = [`${o}랩이 ${f(d)}초 더 빨라요`, `${w}랩이 ${f(d + u)}초 더 빨라요`, d - u > 0 ? `${w}랩이 ${f(d - u)}초 더 빨라요` : `${w}랩이 ${f(d + 2 * u)}초 더 빨라요`, `${w}랩이 ${f(d + (dec ? 1 : 10))}초 더 빨라요`];
     return { q: `1랩 ${f(l1)}초, 2랩 ${f(l2)}초. 어느 랩이 몇 초 빨랐을까요?`, a, w: others(a, pool) };
   }
   async function fixed(g) {
