@@ -200,11 +200,11 @@
   }
   /** 가장 빠른 BMX 라인을 조금씩 찾아요. 한 번 부를 때마다 조금 하고, 다 찾으면 done = true */
   function solver(T) {
-    const TG = T.groups || (T.groups = groups(T)), nt = TG.length, LO = [0.3, 0.3, 0, 0.15], HI = [1, 1, 0.85, 1];
-    const prm = TG.map(() => [0.8, 0.6, 0.3, 0.6]);
+    const TG = T.groups || (T.groups = groups(T)), nt = TG.length, LO = [0.2, 0.2, 0, 0.15], HI = [0.6, 0.6, 0.85, 1];
+    const prm = TG.map(() => [0.5, 0.5, 0.3, 0.6]);
     let c = bmxLine(T, prm), best = ride(T, lineFrom(T, c)).t;
     // 먼저 여러 모양을 모든 코너에 똑같이 써 보고 가장 빠른 것에서 시작해요
-    for (const hi of [0.4, 0.7, 1]) for (const lo of [0.4, 0.7, 1]) for (const at of [0, 0.3, 0.6]) for (const len of [0.3, 0.6, 1]) {
+    for (const hi of [0.3, 0.45, 0.6]) for (const lo of [0.3, 0.45, 0.6]) for (const at of [0, 0.3, 0.6]) for (const len of [0.3, 0.6, 1]) {
       const p = TG.map(() => [hi, lo, at, len]), cc = bmxLine(T, p), t = ride(T, lineFrom(T, cc)).t;
       if (t < best) { best = t; c = cc; p.forEach((x, k) => { prm[k] = x.slice(); }); }
     }
