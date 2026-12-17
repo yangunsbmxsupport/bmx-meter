@@ -10,8 +10,8 @@
     const g = F.grade ? F.grade() : 0, dec = !g ? 1 : g <= 2 ? 0 : g <= 4 ? 1 : 2, m = 10 ** dec, f = v => (v / m).toFixed(dec);
     const l1 = R(30 * m, 45 * m), d = R(1, dec ? Math.round(2.5 * m) : 4), fast2 = Math.random() < 0.5;
     const l2 = fast2 ? l1 - d : l1 + d, w = fast2 ? 2 : 1, o = 3 - w;
-    const a = `${w}랩이 ${f(d)}초`, s = new Set([a]), opts = [a];
-    for (const t of [`${o}랩이 ${f(d)}초`, `${w}랩이 ${f(d + 1)}초`, `${w}랩이 ${f(d + m)}초`, d > 1 ? `${w}랩이 ${f(d - 1)}초` : `${w}랩이 ${f(d + 2)}초`, `${o}랩이 ${f(d + 1)}초`]) {
+    const a = `${w}랩이 ${f(d)}초 더 빨라요`, s = new Set([a]), opts = [a];
+    for (const t of [`${o}랩이 ${f(d)}초 더 빨라요`, `${w}랩이 ${f(d + 1)}초 더 빨라요`, `${w}랩이 ${f(d + m)}초 더 빨라요`, d > 1 ? `${w}랩이 ${f(d - 1)}초 더 빨라요` : `${w}랩이 ${f(d + 2)}초 더 빨라요`, `${o}랩이 ${f(d + 1)}초 더 빨라요`]) {
       if (opts.length < 4 && !s.has(t)) { s.add(t); opts.push(t); }
     }
     for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
@@ -42,7 +42,7 @@
         const row = (n, v) => `<div style="display:flex;justify-content:space-between;align-items:baseline;padding:10px 16px;border-radius:14px;background:#161616;border:1px solid #2a2a2a"><span style="color:#a6a6a6;font-weight:700">${n}랩</span><span style="font:800 44px/1 'Barlow Condensed','Noto Sans KR',sans-serif;color:#ffd23f">${v}<small style="font-size:18px;color:#a6a6a6"> 초</small></span></div>`;
         W.body.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;width:min(100%,420px)">${row(1, Q.l1)}${row(2, Q.l2)}</div>
           <div data-m style="min-height:1.4em;font-weight:700"></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,420px)">${Q.opts.map(o => `<button type="button" class="fbtn ghost" style="min-height:58px;padding:0 8px"></button>`).join('')}</div>`;
+          <div style="display:grid;grid-template-columns:1fr;gap:8px;width:min(100%,420px)">${Q.opts.map(o => `<button type="button" class="fbtn ghost" style="min-height:58px;padding:0 8px"></button>`).join('')}</div>`;
         const msg = W.body.querySelector('[data-m]');
         W.body.querySelectorAll('button.fbtn').forEach((b, i) => {
           b.textContent = Q.opts[i];
