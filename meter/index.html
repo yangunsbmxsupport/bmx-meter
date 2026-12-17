@@ -59,6 +59,7 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 #demoLbl{font-size:13px;color:var(--cad);font-weight:700;white-space:nowrap;min-width:5.5em}
 #demoRpm{flex:1;min-width:0;height:32px}
 #demoBox button{min-height:32px;padding:0 10px;font-size:13px;flex:none}
+#stats.six .st:last-child{grid-column:auto}
 #stats{grid-area:stats;display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
 .st{container-type:size;background:var(--tile);border-radius:10px;padding:2px 10px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .st span{font-size:clamp(11px,min(24cqh,8cqw),15px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -517,8 +518,11 @@ function tick() {
     if (S.inst != null) { S.kj += S.inst * dt / 1000; S.pTime += dt; S.avgP = S.kj * 1000 / S.pTime; S.maxP = Math.max(S.maxP, S.inst); if (S.real) S.realT += dt; }
     if (S.cadence > 0) { S.cSum += S.cadence * dt; S.cTime += dt; S.avgC = S.cSum / S.cTime; }
     S.maxC = Math.max(S.maxC, S.cadence);
-    S.dist += wheelRevs * cfg.wheel / 1000;
-    if (S.speed != null) S.maxS = Math.max(S.maxS, S.speed);
+    // 파워미터가 잡히고 바퀴 센서가 없으면 속도·거리는 기어비로 짐작한 거라 (로드처럼 기어를 바꾸면 틀려요) 쌓지 않아요
+    if (!(S.real && S.gearSpeed)) {
+      S.dist += wheelRevs * cfg.wheel / 1000;
+      if (S.speed != null) S.maxS = Math.max(S.maxS, S.speed);
+    }
   }
   graphClock += dt;
   liveTick(dt);
@@ -572,6 +576,10 @@ function show() {
     ['최고 속도', S.maxS > 0 ? f1(S.maxS) + ' km/h' : '--'],
     ['거리', S.dist > 0 ? (S.dist / 1000).toFixed(2) + ' km' : '--']
   ];
+  // 파워미터가 잡히고 바퀴 센서가 없으면 속도·최고 속도·거리 칸을 숨겨요
+  const hideSpd = S.real && S.gearSpeed;
+  if (hideSpd) items.splice(6, 3);
+  $('stats').classList.toggle('six', hideSpd);
   $('stats').innerHTML = items.map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('');
   const linked = [...sensors.values()].some(s => s.state === 'connected');
   $('hint').textContent = S.oneSide ? '아시오마 한쪽 페달 힘만 오고 있어요. 듀오라면 센서·설정에서 반대쪽 페달(이름 끝 L·R 다른 쪽)도 잡아요'
