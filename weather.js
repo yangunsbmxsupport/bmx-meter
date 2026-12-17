@@ -44,8 +44,10 @@
   box.innerHTML = `<div class="wx-top"><h2 class="wx-h">이번 주 트랙 날씨 <span>10~17시</span></h2>
     <div class="wx-chips" role="group" aria-label="경기장 고르기">${VENUES.map(v => `<button type="button" data-v="${v.id}" aria-pressed="${v === venue}">${v.name}</button>`).join('')}</div></div>
     <div class="wx-days" aria-live="polite"></div>
-    <p class="wx-src">날씨 예보 모델 여러 개를 비교해서 정했어요 · 자료 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
+    <div class="wx-acc" hidden aria-live="polite"></div>
+    <p class="wx-src"><button type="button" class="wx-accb">🎯 적중률</button>날씨 예보 모델 여러 개를 비교해서 정했어요 · 자료 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
   const daysEl = box.querySelector('.wx-days');
+  const accEl = box.querySelector('.wx-acc'), accBtn = box.querySelector('.wx-accb');
 
   // ---------- 예보 받기 ----------
   async function one(ids) {
@@ -140,6 +142,92 @@
     } else if (!shown) box.hidden = true; // 못 받았어요. 조용히 숨겨요
   }
 
+
+  // ---------- 적중률 ----------
+  // 🎯 를 누를 때만 받아요 (첫 화면은 그대로 가벼워요). 지난 30일 동안 1·3·5일 전에 낸 예보가
+  // 그날 실제와 얼마나 맞았는지 봐요. 실제 날씨는 그날 바로 낸 예보(관측에 가장 가까워요)로 대신해요.
+  const LEADS = [1, 3, 5], K_ACC = 'daese_wx_acc_';
+  async function oneHist(ids) {
+    const vars = ['precipitation', 'temperature_2m'];
+    LEADS.forEach(n => vars.push('precipitation_previous_day' + n, 'temperature_2m_previous_day' + n));
+    for (const id of ids) {
+      const q = new URLSearchParams({
+        latitude: venue.lat, longitude: venue.lon, timezone: 'Asia/Seoul', past_days: 31, forecast_days: 1,
+        hourly: vars.join(','), models: id
+      });
+      const r = await fetch('https://previous-runs-api.open-meteo.com/v1/forecast?' + q);
+      if (r.status === 400) continue;
+      if (!r.ok) throw new Error(r.status);
+      return (await r.json()).hourly;
+    }
+    throw new Error('no model');
+  }
+  // 한 예보 → { 날짜: { 0: {p, hi}, 1: {...}, 3: {...}, 5: {...} } } (훈련 시간만)
+  function histDays(h) {
+    if (!h || !h.time) return {};
+    const keys = Object.keys(h);
+    const col = (k) => h[k] || h[keys.find(x => x.indexOf(k + '_') === 0 && (k.indexOf('_previous_day') > 0 || x.indexOf('_previous_day') < 0))] || [];
+    const out = {};
+    [0].concat(LEADS).forEach(L => {
+      const sfx = L ? '_previous_day' + L : '', P = col('precipitation' + sfx), T = col('temperature_2m' + sfx);
+      h.time.forEach((t, i) => {
+        const hr = +t.slice(11, 13);
+        if (hr < H0 || hr > H1 || T[i] == null) return;
+        const day = t.slice(0, 10), o = out[day] || (out[day] = {}), d = o[L] || (o[L] = { p: 0, hi: -99, n: 0 });
+        d.n++; d.p += P[i] || 0; d.hi = Math.max(d.hi, T[i]);
+      });
+    });
+    return out;
+  }
+  function score(models) {
+    const today = seoulDate(Date.now()), dates = {};
+    models.forEach(m => Object.entries(m).forEach(([day, o]) => { if (day < today) (dates[day] = dates[day] || []).push(o); }));
+    const res = {}, one = { hit: 0, n: 0 };
+    LEADS.forEach(L => {
+      let hit = 0, n = 0, err = 0, wetDays = 0;
+      Object.values(dates).forEach(list => {
+        const now = list.map(o => o[0]).filter(d => d && d.n >= 2), was = list.map(o => o[L]).filter(d => d && d.n >= 2);
+        if (now.length < 2 || was.length < 2) return;
+        const wet = now.filter(d => d.p >= 0.5).length * 2 >= now.length;
+        const said = was.filter(d => d.p >= 0.5).length * 2 >= was.length;
+        n++; if (wet === said) hit++; if (wet) wetDays++;
+        err += Math.abs(median(was.map(d => d.hi)) - median(now.map(d => d.hi)));
+        if (L === 3) list.forEach(o => { if (o[3] && o[3].n >= 2) { one.n++; if ((o[3].p >= 0.5) === wet) one.hit++; } });
+      });
+      res[L] = { n, wetDays, hit: n ? Math.round(hit / n * 100) : null, err: n ? Math.round(err / n * 10) / 10 : null };
+    });
+    res.one = one.n ? Math.round(one.hit / one.n * 100) : null;
+    return res;
+  }
+  function drawAcc(r, v) {
+    const L1 = r[1] || {};
+    if (!L1.n || L1.n < 5) { accEl.innerHTML = `<p class="wx-wait">${v.name} 적중률은 아직 셀 날이 모자라요</p>`; return; }
+    accEl.innerHTML = `<b>🎯 ${v.name} 최근 ${L1.n}일 적중률</b>
+      <div class="wx-acc-row">${LEADS.filter(L => r[L] && r[L].n).map(L => `<div><small>${L}일 전 예보</small><em>${r[L].hit}%</em><span>기온 ±${r[L].err}°</span></div>`).join('')}</div>
+      <p>비 오나 안 오나 맞힌 비율이에요. 이 기간 비·눈 온 날 ${L1.wetDays}일.${r.one != null && r[3] && r[3].hit != null ? ` 3일 전 예보를 한 모델만 봤다면 평균 ${r.one}%, 여러 모델 비교는 ${r[3].hit}%.` : ''}</p>
+      <p class="wx-note">실제 날씨는 관측소 대신 그날 바로 낸 예보로 셌어요.</p>`;
+  }
+  async function loadAcc() {
+    const v = venue;
+    let c = null;
+    try { c = JSON.parse(ls.get(K_ACC + v.id) || 'null'); } catch (e) {}
+    accEl.hidden = false;
+    if (c && Date.now() - c.t < KEEP && c.r) { drawAcc(c.r, v); return; }
+    if (!navigator.onLine) { accEl.innerHTML = '<p class="wx-wait">인터넷이 연결되면 볼 수 있어요</p>'; return; }
+    accEl.innerHTML = '<p class="wx-wait">지난 예보 맞춰 보는 중…</p>';
+    const got = await Promise.allSettled(MODELS.map(oneHist));
+    if (v !== venue || accEl.hidden) return;
+    const ok = got.filter(g => g.status === 'fulfilled').map(g => histDays(g.value));
+    if (!ok.length) { accEl.innerHTML = '<p class="wx-wait">지금은 지난 예보를 못 받았어요. 나중에 다시 눌러 주세요</p>'; return; }
+    const r = score(ok);
+    ls.set(K_ACC + v.id, JSON.stringify({ t: Date.now(), r }));
+    drawAcc(r, v);
+  }
+  accBtn.addEventListener('click', () => {
+    const open = accEl.hidden;
+    accBtn.setAttribute('aria-pressed', open);
+    if (open) loadAcc(); else accEl.hidden = true;
+  });
 
   // ---------- 숨은 비밀 ----------
   // 트랙 투어: 경기장 4곳 날씨를 모두 보면 열려요
@@ -236,6 +324,7 @@
     venue = VENUES.find(v => v.id === b.dataset.v) || venue;
     ls.set(K_V, venue.id);
     tour(venue.id);
+    if (!accEl.hidden) loadAcc();
     box.querySelectorAll('.wx-chips button').forEach(x => x.setAttribute('aria-pressed', x === b));
     load();
   });
