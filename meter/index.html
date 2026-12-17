@@ -340,13 +340,15 @@ function addDevice(device) {
 
 const uuid16 = n => '0000' + n + '-0000-1000-8000-00805f9b34fb';
 const CSC = uuid16('1816'), CSC_MEAS = uuid16('2a5b'), BAT = uuid16('180f'), BAT_LEVEL = uuid16('2a19'), CP = uuid16('1818'), CP_MEAS = uuid16('2a63');
+// 블루파이는 서비스로 거르면 목록이 비어 나와서, 흔한 센서 이름(앞글자)으로도 걸러요
+const SENSOR_NAMES = ['ASSIOMA','CYCPLUS','Cycplus','RDR','CAD','Cad','SPD','Spd','Wahoo','WAHOO','RPM','Magene','MAGENE','S3','XOSS','iGS','IGS','COOSPO','Coospo','MOOFIT','Moofit','Stages','4iiii','Garmin','Favero','Rally','Vector','Cadence','CADENCE','Speed','SPEED','BK','Polar','ZWIFT','Zwift','SRAM','Power','POWER'];
 async function pick(all) {
   if (!bt) return;
   keepAwake();
   // 블루파이(아이폰)는 0x1816 같은 숫자를 못 읽어서, 모든 브라우저가 아는 긴 문자열 주소로 보내요
   const opt = all
     ? { acceptAllDevices: true, optionalServices: [CSC, CP, BAT] }
-    : { filters: [{ services: [CSC] }, { services: [CP] }], optionalServices: [CSC, CP, BAT] };
+    : { filters: [{ services: [CSC] }, { services: [CP] }].concat(SENSOR_NAMES.map(n => ({ namePrefix: n }))), optionalServices: [CSC, CP, BAT] };
   let device;
   try { device = await bt.requestDevice(opt); }
   catch (e) {
