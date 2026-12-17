@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 페달 · BMX 파워·케이던스</title>
-<meta name="claude:search" content="대세 페달: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 분홍 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 팀 코드가 있으면 지금 숫자를 0.5초마다 단체 화면(live/)으로 실시간으로 보내고, 라이더 그림 오른쪽 위 단체 화면 버튼을 누르면 단체 화면(live/)이 새 창으로 열리고, 보내는 중이면 초록 점이 붙어요(센서·설정에서 보내기를 끌 수 있어요). 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
+<meta name="claude:search" content="대세 페달: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 분홍 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 팀 코드가 있으면 지금 숫자를 0.5초마다 단체 화면(live/)으로 실시간으로 보내고, 라이더 그림 오른쪽 위 단체 화면 버튼을 누르면 단체 화면(live/)이 새 창으로 열리고, 보내는 중이면 초록 점이 붙어요(센서·설정에서 보내기를 끌 수 있어요). 파워미터(아시오마처럼 블루투스 파워 신호를 보내는 것)를 연결하면 예상 대신 파워미터의 실제 파워와 케이던스를 저절로 쓰고, 끊기면 다시 예상으로 돌아가요. 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
 <meta name="theme-color" content="#000000">
 <script src="../live.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -154,7 +154,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 <div id="warn" hidden><div id="warnText"></div><button id="warnClose" aria-label="안내 닫기">닫기</button></div>
 <main>
  <div class="tile" id="cadT"><b>케이던스</b><div><span class="v" id="cad">--</span><i>rpm</i></div></div>
- <div class="tile" id="powT"><b>예상 파워 3초</b><div><span class="v" id="pow">--</span><i>W</i></div></div>
+ <div class="tile" id="powT"><b id="powLbl">예상 파워 3초</b><div><span class="v" id="pow">--</span><i>W</i></div></div>
  <section id="stage" aria-label="페달 밟는 라이더">
   <canvas id="rider"></canvas>
   <div id="pace">멈춤</div>
@@ -183,7 +183,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
   <div class="row"><h2 style="flex:1;font-size:19px">센서·설정</h2><button id="closeSheet">닫기</button></div>
   <div class="box">
    <div class="row"><h2 style="flex:1">센서</h2><button class="go" id="addBtn">센서 추가</button></div>
-   <p class="note">크랭크를 돌리거나 바퀴를 굴려 센서를 깨운 뒤 센서 추가를 눌러 목록에서 골라요. 케이던스 센서와 속도 센서를 같이 쓰려면 한 번 더 눌러 하나 더 연결해요. 속도 센서가 없으면 케이던스와 기어비로 속도를 구해요.</p>
+   <p class="note">크랭크를 돌리거나 바퀴를 굴려 센서를 깨운 뒤 센서 추가를 눌러 목록에서 골라요. <b>파워미터</b>(아시오마 등)는 하나만 연결하면 실제 파워와 케이던스가 같이 나와요. 케이던스 센서와 속도 센서를 같이 쓰려면 한 번 더 눌러 하나 더 연결해요. 속도 센서가 없으면 케이던스와 기어비로 속도를 구해요.</p>
    <button class="link" id="allBtn">목록에 센서가 안 보이면 모든 기기 보기</button>
    <div id="sensors"></div>
   </div>
@@ -199,7 +199,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
    </div>
    <label for="wheel" id="wheelLbl">바퀴 둘레</label>
    <input type="range" id="wheel" min="1000" max="2300" step="5">
-   <p class="note">평로라 기준으로 몸무게, 자전거 무게, 타이어 크기, 속도, 가속으로 파워를 어림잡아요. 타이어는 레이스 타이어에 적정 공기압이라고 보고 계산해요. 타이어 크기를 고르면 바퀴 둘레도 그 크기에 맞춰 바뀌고, 아래 막대로 더 맞출 수 있어요. 평로라 드럼 크기에 따라 실제와 차이가 나요. 파워미터 달린 자전거로 한 번 같은 속도로 타 보고, 값이 다르면 보정 %를 맞춰 주세요. 100보다 크면 파워가 커져요.</p>
+   <p class="note">평로라 기준으로 몸무게, 자전거 무게, 타이어 크기, 속도, 가속으로 파워를 어림잡아요. 타이어는 레이스 타이어에 적정 공기압이라고 보고 계산해요. 타이어 크기를 고르면 바퀴 둘레도 그 크기에 맞춰 바뀌고, 아래 막대로 더 맞출 수 있어요. 평로라 드럼 크기에 따라 실제와 차이가 나요. 파워미터 달린 자전거로 한 번 같은 속도로 타 보고, 값이 다르면 보정 %를 맞춰 주세요. 100보다 크면 파워가 커져요. 파워미터를 연결해 두면 이 어림 대신 파워미터 숫자를 그대로 써요 (몸무게는 체중당 파워에만 써요).</p>
   </div>
   <div class="box">
    <h2>단체 화면</h2>
@@ -238,6 +238,16 @@ function parseCSC(dv) {
   if (f & 2) { if (dv.byteLength < i + 4) return null; out.crank = { revs: dv.getUint16(i, true), time: dv.getUint16(i + 2, true) }; i += 4; }
   return out;
 }
+// 파워미터 (블루투스 표준 사이클링 파워): 순간 파워 + 크랭크 회전(케이던스)이 한 신호에 같이 와요
+function parseCP(dv) {
+  if (dv.byteLength < 4) return null;
+  const f = dv.getUint16(0, true); let i = 4; const out = { power: dv.getInt16(2, true) };
+  if (f & 1) i += 1;          // 왼발·오른발 비율
+  if (f & 4) i += 2;          // 누적 토크
+  if (f & 16) i += 6;         // 바퀴 회전
+  if (f & 32) { if (dv.byteLength < i + 4) return out; out.crank = { revs: dv.getUint16(i, true), time: dv.getUint16(i + 2, true) }; }
+  return out;
+}
 class RevCalc {
   constructor(crank) { this.crank = crank; this.maxRate = crank ? 250 : 2500; /* 케이던스 250rpm 넘는 값은 튐으로 보고 버려요 */ this.last = null; this.lastChange = 0; this.lastSeen = -100; this.rate = 0; this.newRevs = 0; }
   feed(s, t) {
@@ -257,7 +267,7 @@ class RevCalc {
 // ---------- 상태와 설정 ----------
 const S = {
   cadence: 0, cadLive: false, cadFrom: '', power: null, inst: null, speed: null, gearSpeed: false, history: [],
-  rec: false, elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0
+  real: false, rec: false, elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0, realT: 0
 };
 const cfg = {
   wheel: store.get('wheel', 1490), demo: store.get('demo', false), demoRpm: store.get('demoRpm', 90),
@@ -265,7 +275,7 @@ const cfg = {
   tire: store.get('tire', '20x1.75'), cal: store.get('cal', 100), live: store.get('live', true)
 };
 const ratio = () => (+cfg.ring > 0 && +cfg.cog > 0) ? cfg.ring / cfg.cog : 44 / 16;
-const crankCSC = new Map(), wheels = new Map();
+const crankCSC = new Map(), wheels = new Map(), pms = new Map(); // pms: 파워미터 id -> 마지막 파워 {w, t}
 const calc = (m, id, crank) => { let c = m.get(id); if (!c) { c = new RevCalc(crank); m.set(id, c); } return c; };
 
 // ---------- 평로라 예상 파워 ----------
@@ -326,14 +336,14 @@ function addDevice(device) {
 }
 
 const uuid16 = n => '0000' + n + '-0000-1000-8000-00805f9b34fb';
-const CSC = uuid16('1816'), CSC_MEAS = uuid16('2a5b'), BAT = uuid16('180f'), BAT_LEVEL = uuid16('2a19');
+const CSC = uuid16('1816'), CSC_MEAS = uuid16('2a5b'), BAT = uuid16('180f'), BAT_LEVEL = uuid16('2a19'), CP = uuid16('1818'), CP_MEAS = uuid16('2a63');
 async function pick(all) {
   if (!bt) return;
   keepAwake();
   // 블루파이(아이폰)는 0x1816 같은 숫자를 못 읽어서, 모든 브라우저가 아는 긴 문자열 주소로 보내요
   const opt = all
-    ? { acceptAllDevices: true, optionalServices: [CSC, BAT] }
-    : { filters: [{ services: [CSC] }], optionalServices: [BAT] };
+    ? { acceptAllDevices: true, optionalServices: [CSC, CP, BAT] }
+    : { filters: [{ services: [CSC] }, { services: [CP] }], optionalServices: [CSC, CP, BAT] };
   let device;
   try { device = await bt.requestDevice(opt); }
   catch (e) {
@@ -356,7 +366,13 @@ async function link(s) {
   try {
     const server = await s.device.gatt.connect();
     let any = false;
+    // 파워미터가 있으면 그 신호 하나로 파워·케이던스를 다 받고, 케이던스 신호는 따로 안 받아요 (블루투스 부담 줄이기)
     try {
+      const ch = await (await server.getPrimaryService(CP)).getCharacteristic(CP_MEAS);
+      ch.addEventListener('characteristicvaluechanged', e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onCP(s, v); });
+      await ch.startNotifications(); s.hasCP = true; any = true;
+    } catch (e) {}
+    if (!any) try {
       const ch = await (await server.getPrimaryService(CSC)).getCharacteristic(CSC_MEAS);
       // 블루파이는 oncharacteristicvaluechanged 속성을 안 불러서, 표준인 addEventListener로 받아요
       ch.addEventListener('characteristicvaluechanged', e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onCSC(s, v); });
@@ -367,7 +383,7 @@ async function link(s) {
       const v = await ch.readValue(); s.battery = v.getUint8(0);
       if (ch.properties.notify) { ch.addEventListener('characteristicvaluechanged', e => { const b = toDV(e.target && e.target.value || ch.value); if (b && b.byteLength) { s.battery = b.getUint8(0); render(); } }); await ch.startNotifications(); }
     } catch (e) {}
-    if (!any) { s.state = 'idle'; s.want = false; saveWanted(); s.device.gatt.disconnect(); warn('이 기기에서 케이던스나 속도 신호를 찾지 못했어요. 다른 기기를 골라 주세요.'); }
+    if (!any) { s.state = 'idle'; s.want = false; saveWanted(); s.device.gatt.disconnect(); warn('이 기기에서 파워·케이던스·속도 신호를 찾지 못했어요. 다른 기기를 골라 주세요.'); }
     else { s.state = s.device.gatt.connected ? 'connected' : 'idle'; if (s.state === 'connected') warn(''); }
   } catch (e) {
     s.state = 'idle';
@@ -377,7 +393,7 @@ async function link(s) {
 }
 
 function onDrop(s) {
-  crankCSC.delete(s.device.id); wheels.delete(s.device.id);
+  crankCSC.delete(s.device.id); wheels.delete(s.device.id); pms.delete(s.device.id);
   s.kind = '';
   if (s.want) { s.state = 'connecting'; clearTimeout(s.timer); s.timer = setTimeout(() => link(s), 1500); }
   else s.state = 'idle';
@@ -400,6 +416,14 @@ function onCSC(s, dv) {
   if (kind && kind !== s.kind) { s.kind = kind; render(); }
   if (d.crank) calc(crankCSC, id, true).feed(d.crank, t);
   if (d.wheel) calc(wheels, id, false).feed(d.wheel, t);
+}
+
+function onCP(s, dv) {
+  const d = parseCP(dv); if (!d) return; const t = now(), id = s.device.id;
+  const kind = d.crank ? '파워미터 (파워·케이던스)' : '파워미터';
+  if (kind !== s.kind) { s.kind = kind; render(); }
+  if (d.power >= 0 && d.power <= 2500) pms.set(id, { w: d.power, t });   // 2500W 넘거나 0보다 작은 값은 튐이라 버려요 (기록장도 2500W까지만 받아요)
+  if (d.crank) { const c = calc(crankCSC, id, true); c.pm = true; c.feed(d.crank, t); }
 }
 
 // 전에 연결했던 센서를 다시 찾아요 (크롬이 허락한 기기만).
@@ -440,7 +464,7 @@ function tick() {
   if (cfg.demo) { S.cadence = cfg.demoRpm; S.cadLive = true; S.cadFrom = '체험 모드'; }
   else {
     const a = fresh(crankCSC, t);
-    if (a) { S.cadence = a.rate; S.cadLive = true; S.cadFrom = '케이던스 센서'; }
+    if (a) { S.cadence = a.rate; S.cadLive = true; S.cadFrom = a.pm ? '파워미터' : '케이던스 센서'; }
     else { S.cadence = 0; S.cadLive = false; S.cadFrom = ''; }
   }
   S.gearSpeed = false;
@@ -448,8 +472,12 @@ function tick() {
   else if (S.cadLive) { S.speed = S.cadence * ratio() * cfg.wheel / 1000 * 60 / 1000; wheelRevs = S.cadence * ratio() / 60 * dt; S.gearSpeed = !cfg.demo; }
   else S.speed = null;
 
-  // 예상 파워
-  if (+cfg.wgt > 0 && S.speed != null) {
+  // 파워: 파워미터 신호가 3초 안에 왔으면 실제 값, 아니면 예상
+  let pm = null;
+  if (!cfg.demo) for (const v of pms.values()) if (t - v.t < 3 && (!pm || v.t > pm.t)) pm = v;
+  S.real = !!pm;
+  if (pm) { powerSamples.push({ t, w: pm.w }); S.inst = pm.w; vHist = []; accel = 0; }
+  else if (+cfg.wgt > 0 && S.speed != null) {
     let p = estimate(S.speed, t, dt);
     if (S.cadLive && S.cadence < 1) p = 0; // 페달을 안 돌리면 0
     // 바퀴 센서가 있을 때: 다리가 바퀴보다 느리게 돌면 프리휠로 헛도는 중이라 다리 힘이 안 들어가요
@@ -461,7 +489,7 @@ function tick() {
 
   if (S.rec && dt < 2) {
     S.elapsed += dt;
-    if (S.inst != null) { S.kj += S.inst * dt / 1000; S.pTime += dt; S.avgP = S.kj * 1000 / S.pTime; S.maxP = Math.max(S.maxP, S.inst); }
+    if (S.inst != null) { S.kj += S.inst * dt / 1000; S.pTime += dt; S.avgP = S.kj * 1000 / S.pTime; S.maxP = Math.max(S.maxP, S.inst); if (S.real) S.realT += dt; }
     if (S.cadence > 0) { S.cSum += S.cadence * dt; S.cTime += dt; S.avgC = S.cSum / S.cTime; }
     S.maxC = Math.max(S.maxC, S.cadence);
     S.dist += wheelRevs * cfg.wheel / 1000;
@@ -493,7 +521,8 @@ function show() {
   pc.textContent = pace(r);
   pc.style.background = r >= FIRE ? 'var(--fire)' : r >= 95 ? ACC : '#333';
   pc.style.color = r >= 95 ? '#000' : '#fff';
-  $('src').textContent = S.cadFrom ? '케이던스: ' + S.cadFrom : '';
+  $('src').textContent = S.real ? '파워미터 실제 값' : S.cadFrom ? '케이던스: ' + S.cadFrom : '';
+  $('powLbl').textContent = S.real ? '실제 파워 3초' : '예상 파워 3초';
   $('clock').textContent = clock(S.elapsed);
   $('recstate').textContent = S.rec ? '기록 중' : S.elapsed > 0 ? '일시정지' : '기록 전';
   const rb = $('recBtn'); rb.textContent = S.rec ? '일시정지' : S.elapsed > 0 ? '이어서' : '시작'; rb.className = S.rec ? '' : 'go';
@@ -513,7 +542,7 @@ function show() {
   ];
   $('stats').innerHTML = items.map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('');
   const linked = [...sensors.values()].some(s => s.state === 'connected');
-  $('hint').textContent = !(m > 0) ? '오른쪽 위 센서·설정에서 몸무게를 넣으면 예상 파워가 나와요'
+  $('hint').textContent = !(m > 0) && !S.real ? '오른쪽 위 센서·설정에서 몸무게를 넣거나 파워미터를 연결하면 파워가 나와요'
     : cfg.demo || linked ? '' : '오른쪽 위 센서·설정에서 센서를 연결하거나 체험 모드를 켜요';
   drawGraph();
 }
@@ -521,7 +550,7 @@ function show() {
 function render() {
   const list = [...sensors.values()];
   $('sensors').innerHTML = list.map(s => {
-    const parts = [s.kind ? s.kind + ' 센서' : '센서'];
+    const parts = [s.kind ? (s.hasCP ? s.kind : s.kind + ' 센서') : '센서'];
     if (s.state === 'connected') parts.push('연결됨');
     if (s.battery != null) parts.push('배터리 ' + s.battery + '%');
     const btn = s.state === 'connected' ? '<button data-id="ID">끊기</button>'
@@ -675,7 +704,7 @@ function livePack(bye) {
     live: S.cadLive ? 1 : 0, rec: S.rec ? 1 : 0, c: Math.round(S.cadence), p: S.power,
     w: S.power != null && m > 0 ? Math.round(S.power / m * 10) / 10 : null,
     s: S.speed != null ? Math.round(S.speed * 10) / 10 : null,
-    ap: S.pTime > 0 ? Math.round(S.avgP) : null, mp: S.maxP || null, t: Math.round(S.elapsed)
+    ap: S.pTime > 0 ? Math.round(S.avgP) : null, mp: S.maxP || null, t: Math.round(S.elapsed), pm: S.real ? 1 : 0
   };
 }
 function liveTick(dt) {
@@ -714,12 +743,13 @@ function record() {
     '최고 속도(km/h)': S.maxS > 0 ? r1(S.maxS) : '',
     '거리(km)': S.dist > 0 ? Math.round(S.dist / 10) / 100 : '',
     '에너지(kJ)': S.kj > 0 ? r1(S.kj) : '',
-    '파워 방식': '예상(평로라)'
+    // 파워미터로만 탔으면 '파워미터', 중간에 끊겨 예상이 섞였으면 '파워미터+예상'
+    '파워 방식': S.realT <= 0 ? '예상(평로라)' : S.pTime - S.realT < 1 ? '파워미터' : '파워미터+예상'
   };
 }
 const willSave = () => DS.configured && S.elapsed >= MIN_SAVE && !saveFailed;
 function clearSession() {
-  Object.assign(S, { rec: false, elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0 });
+  Object.assign(S, { rec: false, elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0, realT: 0 });
   sessionId = null; saveFailed = false;
 }
 function riderLabel() {
