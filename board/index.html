@@ -282,7 +282,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=40"></script>
+<script src="../daese.js?v=41"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -1433,6 +1433,13 @@ const BADGES = [
   { e: '🏋️', n: '푸시업 1000개', g: '도전', why: '푸시업 모두 1000개 넘게' },
   { e: '🦾', n: '웨이트 완주', g: '도전', why: '하루에 웨이트 7종목을 모두 함' },
   { e: '🎥', n: '폼 연구가', g: '도전', why: '폼 영상 분석 5번 넘게' },
+  // 퀴즈 (게임방 퀴즈는 공부라서 배지가 돼요. 게임 기록은 숨은 비밀에만)
+  { e: '🧠', n: '퀴즈 왕', g: '퀴즈', why: '게임방 퀴즈를 50문제 넘게 푼 아이 중 정답률 1위' },
+  { e: '💫', n: '연속 정답 30', g: '퀴즈', why: '퀴즈 30문제 연달아 맞힘' },
+  { e: '✨', n: '연속 정답 10', g: '퀴즈', why: '퀴즈 10문제 연달아 맞힘' },
+  { e: '📜', n: '정답 1000', g: '퀴즈', why: '퀴즈 모두 1000문제 맞힘' },
+  { e: '📚', n: '정답 500', g: '퀴즈', why: '퀴즈 모두 500문제 맞힘' },
+  { e: '📗', n: '정답 100', g: '퀴즈', why: '퀴즈 모두 100문제 맞힘' },
   // 계절·기념일
   { e: '❄️', n: '겨울전사', g: '계절·기념일', why: '한 겨울(12~2월)에 10일 넘게 훈련' },
   { e: '🌞', n: '여름전사', g: '계절·기념일', why: '한 여름(6~8월)에 10일 넘게 훈련' },
@@ -1650,6 +1657,20 @@ function badgeMap() {
       if (o30.length >= 5) for (const r of all.keys()) if (o30.filter(k => present.get(k).has(r)).length >= o30.length * 0.8) wasB(r, '성실상');
     }
     for (const r of firstAt.keys()) wasB(r, '새싹');   // 누구나 처음 2주는 새싹이었어요
+  }
+  // 퀴즈: 기록장 퀴즈 탭 (아이마다 하루 한 줄, 그날까지 센 값). 퀴즈 왕은 그날그날 1위였으면 한 번 받은 배지로 남아요
+  if (!V.demo && D.quizTab) {
+    const gone = D.left ? D.left() : [], qr = D.quizTab().filter(o => o.rider && !gone.includes(o.rider) && o.n >= 0).map(o => Object.assign({}, o, { k: dayKey(new Date(o.at)) })).sort((x, y) => x.k < y.k ? -1 : x.k > y.k ? 1 : x.n - y.n);
+    const snap = new Map(), king = give2 => { let hi = -1; const rate = new Map(); for (const [r, o] of snap) if (o.n >= 50) { const v = o.ok / o.n; rate.set(r, v); hi = Math.max(hi, v); } if (hi < 0) return; for (const [r, v] of rate) if (v === hi) give2(r); };
+    for (let i = 0; i < qr.length; i++) {
+      const o = qr[i], had = snap.get(o.rider); if (!had || o.n >= had.n) snap.set(o.rider, o);
+      if (i === qr.length - 1 || qr[i + 1].k !== o.k) king(r => wasB(r, '퀴즈 왕'));
+    }
+    king(r => give(r, '퀴즈 왕'));
+    for (const [r, o] of snap) {
+      if (o.best >= 30) give(r, '연속 정답 30'); if (o.best >= 10) give(r, '연속 정답 10');
+      if (o.ok >= 1000) give(r, '정답 1000'); if (o.ok >= 500) give(r, '정답 500'); if (o.ok >= 100) give(r, '정답 100');
+    }
   }
   // 한 번 받은 배지 = 지금 가진 배지 + 예전에 받은 배지
   const ever = new Map();
