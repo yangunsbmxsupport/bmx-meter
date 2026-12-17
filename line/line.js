@@ -6,11 +6,13 @@
 (function (root) {
   'use strict';
   const DS = 0.5;                 // 계산 간격 (m)
-  const G = 9.81, MU = 0.55;      // 흙 트랙 마찰
-  const BANK_IN = 5, BANK_OUT = 40;   // 버름 기울기 (도): 안쪽 낮은 곳 → 바깥 높은 곳 (그릇처럼 바깥으로 갈수록 확 가팔라져요)
+  const G = 9.81, MU = 0.5;       // 흙 트랙 마찰
+  const BANK_IN = 2, BANK_OUT = 40;   // 버름 기울기 (도): 안쪽 낮은 곳 → 바깥 높은 곳 (그릇처럼 바깥으로 갈수록 확 가팔라져요)
   const RAMP = 6;                 // 코너 앞뒤로 버름이 시작·끝나는 길이 (m)
-  const POW = 8, AMAX = 4, DRAG = 0.006, ROLL = 0.12, BRAKE = 5, HILL_A = 3.2;
-  const GRASS_V = 3.5;            // 풀밭에서 낼 수 있는 속도 (m/s)
+  const POW = 16, AMAX = 4, DRAG = 0.006, ROLL = 0.12, BRAKE = 5, HILL_A = 3.2;
+  const GRASS_V = 3.5;
+  const BERM_H = 1.6;             // 버름 맨 위 높이 (m). 높이 들어가면 속도를 높이로 바꿔 뒀다가, 내려오면서 다시 빨라져요 (하이-로우)
+  const JUMP_LOSS = 1.6;          // 점프를 비스듬히 넘으면 느려져요 (곧게 넘어야 빨라요)            // 풀밭에서 낼 수 있는 속도 (m/s)
 
   // ---------- 경기장 ----------
   // hill: 출발 언덕, S: 직선(점프 위치들), T: 코너(각도, 반지름). hw = 트랙 반폭(m)
@@ -72,7 +74,8 @@
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (let i = 0; i < n; i++) { const w = W[i] + 6; x0 = Math.min(x0, X[i] - w); y0 = Math.min(y0, Y[i] - w); x1 = Math.max(x1, X[i] + w); y1 = Math.max(y1, Y[i] + w); }
     const hillEnd = HL.lastIndexOf(1) + 1;
-    return { def, id: def.id, name: def.name, X, Y, H, W, B, TS, TI, J, HL, R, S, n, L: (n - 1) * DS, turns, hillEnd, box: [x0, y0, x1, y1] };
+    const JC = new Int32Array(n + 1); for (let i = 0; i < n; i++) JC[i + 1] = JC[i] + J[i];
+    return { def, id: def.id, name: def.name, X, Y, H, W, B, TS, TI, J, HL, R, S, n, L: (n - 1) * DS, turns, hillEnd, JC, box: [x0, y0, x1, y1] };
   }
 
   const nx = h => -Math.sin(h), ny = h => Math.cos(h);
@@ -82,6 +85,8 @@
     const w = T.W[i], u = Math.max(0, Math.min(1, (w - T.TS[i] * d) / (2 * w)));   // 0 = 안쪽, 1 = 바깥쪽
     return T.B[i] * (BANK_IN + (BANK_OUT - BANK_IN) * u * u) * Math.PI / 180;
   }
+  /** 버름 높이 (m): 바깥(높은 쪽)일수록 높아요 */
+  const heightAt = (T, i, d) => { if (!T.B[i]) return 0; const u = Math.max(0, Math.min(1, (T.W[i] - T.TS[i] * d) / (2 * T.W[i]))); return T.B[i] * BERM_H * u * u; };
   const outside = (T, i, d) => Math.max(0, Math.min(1, (T.W[i] - T.TS[i] * d) / (2 * T.W[i])));
 
   /** 점을 트랙 위로 옮겨 봐요: 가장 가까운 중심선 점과 옆으로 떨어진 거리 */
@@ -106,7 +111,18 @@
    */
   function ride(T, P) {
     const n = P.length, cap = new Float64Array(n), ds = new Float64Array(n), v = new Float64Array(n), K = 6;
+    const hz = new Float64Array(n), jl = new Float64Array(n);
     for (let k = 1; k < n; k++) ds[k] = Math.max(0.05, Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y));
+    for (let k = 0; k < n; k++) {
+      const p = P[k]; hz[k] = p.off ? 0 : heightAt(T, p.i, p.d);
+      // 점프를 넘는 곳: 트랙 방향과 내 라인 방향이 얼마나 다른지
+      const a0 = k ? P[k - 1].i : -1;
+      if (!p.off && k && p.i > a0 && T.JC[p.i + 1] - T.JC[a0 + 1] > 0) {
+        const a = P[Math.max(0, k - 3)], c = P[Math.min(n - 1, k + 3)], hd = T.H[p.i];
+        const L = Math.hypot(c.x - a.x, c.y - a.y) || 1, cs = ((c.x - a.x) * Math.cos(hd) + (c.y - a.y) * Math.sin(hd)) / L;
+        jl[k] = Math.max(0.55, 1 - JUMP_LOSS * (1 - Math.max(0, cs)));
+      }
+    }
     for (let k = 0; k < n; k++) {
       const p = P[k];
       if (p.off) { cap[k] = GRASS_V; continue; }
@@ -122,9 +138,10 @@
       let a = Math.min(AMAX, POW / u) - DRAG * v[k - 1] * v[k - 1] - ROLL;
       if (T.HL[p.i] && !p.off) a += hillA;
       if (p.off) a = Math.min(a, 0.8);
-      v[k] = Math.min(cap[k], Math.sqrt(Math.max(0, v[k - 1] * v[k - 1] + 2 * a * ds[k])));
+      v[k] = Math.min(cap[k], Math.sqrt(Math.max(0, v[k - 1] * v[k - 1] + 2 * a * ds[k] - 2 * G * (hz[k] - hz[k - 1]))));
+      if (jl[k]) v[k] *= jl[k];
     }
-    for (let k = n - 2; k >= 0; k--) v[k] = Math.min(v[k], Math.sqrt(v[k + 1] * v[k + 1] + 2 * BRAKE * ds[k + 1]));
+    for (let k = n - 2; k >= 0; k--) v[k] = Math.min(v[k], Math.sqrt(Math.max(0, v[k + 1] * v[k + 1] + 2 * BRAKE * ds[k + 1] + 2 * G * (hz[k + 1] - hz[k]))));
     const tt = new Float64Array(n); let len = 0;
     for (let k = 1; k < n; k++) { const avg = (v[k] + v[k - 1]) / 2; tt[k] = tt[k - 1] + ds[k] / Math.max(0.4, avg); len += ds[k]; }
     return { t: tt[n - 1], v, tt, len };
@@ -147,49 +164,60 @@
     }
     return P;
   }
-  /** 가장 빠른 라인을 조금씩 찾아요. 한 번 부를 때마다 조금 하고, 다 찾으면 done = true */
-  function solver(T) {
-    const m = Math.ceil(T.L / CTRL) + 2, c = new Float64Array(m), lim = 4.6;
-    // 조절점 하나씩, 그리고 이웃 몇 개를 같이(둥글게) 옮겨 보면서 빨라지면 남겨요
-    const plan = [[3, 2], [2, 2], [1, 1], [2, 1], [0, 1], [1, 0.5], [0, 0.5], [1, 0.25], [0, 0.25]];
-    // 먼저 '코너 앞에서 바깥으로 벌렸다가 들어오는' 여러 모양 중 가장 빠른 것에서 시작해요
-    let best = Infinity;
-    const seed = new Float64Array(m);
-    for (const f of [0, 0.3, 0.5, 0.7, 0.9]) for (const ramp of [10, 16, 22, 30]) for (const sh of [-4, 0, 4]) {
-      seed.fill(0);
-      for (const t of T.turns) for (let q = 0; q < m; q++) {
-        const i = q * CTRL / DS, a = t.i0 + sh / DS, b = t.i1 + sh / DS, dist = i < a ? (a - i) * DS : i > b ? (i - b) * DS : 0;
-        if (dist < ramp) seed[q] += -f * t.sgn * 3.8 * (0.5 + 0.5 * Math.cos(Math.PI * dist / ramp));
+  /**
+   * BMX 라인 모양을 숫자 몇 개로 만들어요 (인에서 아웃): 코너마다 [들어갈 때 안쪽 정도, 나올 때 바깥 정도, 바깥으로 벌리기 시작하는 곳, 벌리는 길이]
+   * 직선에서는 앞 코너에서 나온 쪽을 지키다가 다음 코너 안쪽으로 부드럽게 옮겨요 (점프는 곧게 넘어요)
+   */
+  function bmxLine(T, prm) {
+    const m = Math.ceil(T.L / CTRL) + 2, c = new Float64Array(m), lim = 4.6, nt = T.turns.length;
+    const ss = x => x * x * (3 - 2 * x), cl = x => Math.max(0, Math.min(1, x));
+    for (let q = 0; q < m; q++) {
+      const i = Math.min(T.n - 1, q * CTRL / DS);
+      let tk = 0; while (tk < nt && i > T.turns[tk].i1) tk++;
+      if (tk >= nt) { const t = T.turns[nt - 1]; c[q] = -t.sgn * lim * prm[nt - 1][1]; continue; }   // 마지막 직선: 나온 쪽 그대로 결승까지
+      const t = T.turns[tk], [inn, out, at, len] = prm[tk], entry = t.sgn * lim * inn;
+      if (i < t.i0) {
+        const prev = T.turns[tk - 1], from = prev ? -prev.sgn * lim * prm[tk - 1][1] : entry;
+        const a = prev ? prev.i1 : T.hillEnd, f = cl((i - a) / Math.max(1, t.i0 - a));
+        c[q] = from + (entry - from) * ss(f);
+      } else {
+        const f = (i - t.i0) / Math.max(1, t.i1 - t.i0), g = cl((f - at) / len);
+        c[q] = entry + (-t.sgn * lim * out - entry) * ss(g);
       }
-      for (let q = 0; q < m; q++) seed[q] = Math.max(-lim, Math.min(lim, seed[q]));
-      const t = ride(T, lineFrom(T, seed)).t;
-      if (t < best) { best = t; c.set(seed); }
     }
-    let pi = 0, j = 0, improved = false, done = false;
-    const old = new Float64Array(m);
-    return {
-      get best() { return best; }, get done() { return done; }, c,
+    return c;
+  }
+  /** 가장 빠른 BMX 라인을 조금씩 찾아요. 한 번 부를 때마다 조금 하고, 다 찾으면 done = true */
+  function solver(T) {
+    const nt = T.turns.length, LO = [0.3, 0.3, 0, 0.15], HI = [1, 1, 0.85, 1];
+    const prm = T.turns.map(() => [0.8, 0.6, 0.3, 0.6]);
+    let c = bmxLine(T, prm), best = ride(T, lineFrom(T, c)).t;
+    // 먼저 여러 모양을 모든 코너에 똑같이 써 보고 가장 빠른 것에서 시작해요
+    for (const hi of [0.4, 0.7, 1]) for (const lo of [0.4, 0.7, 1]) for (const at of [0, 0.3, 0.6]) for (const len of [0.3, 0.6, 1]) {
+      const p = T.turns.map(() => [hi, lo, at, len]), cc = bmxLine(T, p), t = ride(T, lineFrom(T, cc)).t;
+      if (t < best) { best = t; c = cc; p.forEach((x, k) => { prm[k] = x.slice(); }); }
+    }
+    const steps = [0.2, 0.1, 0.05, 0.025];
+    let si = 0, k = 0, improved = false, done = false;
+    const out = { get best() { return best; }, get done() { return done; }, c,
       run(ms) {
         const end = Date.now() + ms;
         while (!done && Date.now() < end) {
-          const [rad, st] = plan[pi];
+          const tk = Math.floor(k / 4), pj = k % 4;
           for (const dir of [1, -1]) {
-            old.set(c); let moved = false;
-            for (let o = -rad; o <= rad; o++) {
-              const q = j + o; if (q < 0 || q >= m) continue;
-              const nv = Math.max(-lim, Math.min(lim, c[q] + dir * st * (1 - Math.abs(o) / (rad + 1))));
-              if (nv !== c[q]) { c[q] = nv; moved = true; }
-            }
-            if (!moved) continue;
-            const t = ride(T, lineFrom(T, c)).t;
-            if (t < best - 1e-6) { best = t; improved = true; break; }
-            c.set(old);
+            const old = prm[tk][pj], nv = Math.max(LO[pj], Math.min(HI[pj], old + dir * steps[si]));
+            if (nv === old) continue;
+            prm[tk][pj] = nv;
+            const cc = bmxLine(T, prm), t = ride(T, lineFrom(T, cc)).t;
+            if (t < best - 1e-6) { best = t; c = cc; out.c = cc; improved = true; break; }
+            prm[tk][pj] = old;
           }
-          if (++j >= m) { j = 0; if (!improved) { pi++; if (pi >= plan.length) done = true; } improved = false; }
+          if (++k >= nt * 4) { k = 0; if (!improved) { si++; if (si >= steps.length) done = true; } improved = false; }
         }
         return done;
-      }
-    };
+      } };
+    out.c = c;
+    return out;
   }
 
   // ---------- 아이가 그린 라인 ----------
@@ -243,13 +271,17 @@
     // 코너마다 (코너 들어가기 전부터 다음 코너 전까지) 걸린 시간·길이·바깥 정도를 추천 라인과 비교
     const nR = Math.round(RAMP / DS), sec = T.turns.map((t, k) => [t.i0 - nR, k + 1 < T.turns.length ? T.turns[k + 1].i0 - nR : T.n]);
     const zone = (P, tt) => {
-      const z = T.turns.map(() => ({ t: 0, len: 0, u: 0, n: 0 }));
+      const z = T.turns.map(() => ({ t: 0, len: 0, u: 0, n: 0, a: 0, na: 0, b: 0, nb: 0 }));
       for (let k = 1; k < P.length; k++) {
         const i = P[k].i, q = sec.findIndex(([a, b]) => i >= a && i < b); if (q < 0) continue;
         z[q].t += tt[k] - tt[k - 1]; z[q].len += Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y);
-        if (T.TI[i] === q && T.B[i] >= 0.99 && !P[k].off) { z[q].u += outside(T, i, P[k].d); z[q].n++; }
+        if (T.TI[i] === q && T.B[i] >= 0.99 && !P[k].off) {
+          const o = outside(T, i, P[k].d), t = T.turns[q], f = (i - t.i0) / Math.max(1, t.i1 - t.i0);
+          z[q].u += o; z[q].n++;
+          if (f < 0.35) { z[q].a += o; z[q].na++; } else if (f > 0.65) { z[q].b += o; z[q].nb++; }
+        }
       }
-      z.forEach(q => { q.u = q.n ? q.u / q.n : 0.5; });
+      z.forEach(q => { q.u = q.n ? q.u / q.n : 0.5; q.a = q.na ? q.a / q.na : 0.5; q.b = q.nb ? q.b / q.nb : 0.5; });
       return z;
     };
     const mine = zone(f.P, r.tt), best = zone(opt.P, opt.tt);
@@ -258,10 +290,10 @@
     if (f.offM > 1) res.tips.push(`풀밭으로 ${Math.round(f.offM)}m 나갔어요. 트랙 안에서 달려야 빨라요`);
     if (worst >= 0) {
       const q = mine[worst], b = best[worst], sc = (loss * scale).toFixed(1), no = worst + 1;
-      if (q.u < b.u - 0.18) res.tips.push(`${no}번 코너를 너무 안쪽(낮은 곳)으로 돌아서 ${sc}초 늦었어요. 버름 높은 쪽을 써 봐요`);
-      else if (q.u > b.u + 0.18) res.tips.push(`${no}번 코너를 너무 바깥으로 크게 돌아서 ${sc}초 늦었어요. 조금만 안쪽으로 들어와 봐요`);
+      if (q.a > b.a + 0.2) res.tips.push(`${no}번 코너에 너무 바깥으로 들어가서 ${sc}초 늦었어요. 안쪽에 붙어서 들어가 봐요`);
+      else if (q.b < b.b - 0.2) res.tips.push(`${no}번 코너에서 안쪽으로 나와서 ${sc}초 늦었어요. 나올 때 바깥(높은 쪽)으로 크게 빠져나가 봐요`);
       else if (q.len > b.len + 4) res.tips.push(`${no}번 코너 앞뒤에서 라인이 구불구불해서 ${sc}초 늦었어요. 부드럽게 한 번에 그려 봐요`);
-      else res.tips.push(`${no}번 코너에서 ${sc}초 늦었어요. 들어갈 때 바깥, 나올 때 안쪽을 생각해 봐요`);
+      else res.tips.push(`${no}번 코너에서 ${sc}초 늦었어요. 안쪽으로 들어가서 바깥으로 빠져나가는 걸 생각해 봐요`);
     }
     res.gap = time - opt.time;
     return res;
@@ -387,7 +419,7 @@
     P.forEach((p, k) => { const q = V.toS(p.x, p.y); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke(); g.setLineDash([]);
   }
 
-  const API = { TRACKS, build, ride, solver, lineFrom, resample, follow, judge, fit, drawTrack, drawLine, project, speedCol, DS };
+  const API = { TRACKS, build, ride, solver, bmxLine, lineFrom, resample, follow, judge, fit, drawTrack, drawLine, project, speedCol, DS };
   root.DaeseLine = API;
   if (typeof module !== 'undefined') module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
