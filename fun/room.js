@@ -17,6 +17,9 @@
 #dsFun .qa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #dsFun .qa.one{grid-template-columns:1fr}
 #dsFun .qa button{font:700 17px/1.3 "Noto Sans KR",sans-serif;min-height:60px;padding:8px 10px;border-radius:14px;border:2px solid #444;background:#1a1a1a;color:#f4f4f4;cursor:pointer;touch-action:manipulation;word-break:keep-all}
+#dsFun .qa button{display:flex;align-items:center;justify-content:center;gap:8px}
+#dsFun .qa .qn{flex:none;width:24px;height:24px;border-radius:50%;background:#ff3d9a;color:#000;font:800 13px/24px system-ui,sans-serif;text-align:center}
+#dsFun .qa .qt{flex:1;text-align:center}
 #dsFun .qa button.ok{background:#1f6b3a;border-color:#40ff8a}
 #dsFun .qa button.no{background:#6b1f2a;border-color:#ff4d6a}
 #dsFun .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;width:min(100%,460px)}
@@ -119,12 +122,15 @@
       W.body.querySelector('.qq').textContent = Q.q;
       const box = W.body.querySelector('.qa');
       opts.forEach((o, i) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = `${i + 1}. ${o}`;
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.o = o;   // 번호는 분홍 동그라미라서 답 글자와 안 헷갈려요
+        const n = document.createElement('span'); n.className = 'qn'; n.textContent = i + 1; n.setAttribute('aria-label', (i + 1) + '번');
+        const t = document.createElement('span'); t.className = 'qt'; t.textContent = o;
+        b.append(n, t);
         b.onclick = () => answer(b, o === Q.a);
         box.appendChild(b);
       });
       function answer(b, right) {
-        box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.textContent.slice(3) === Q.a) x.classList.add('ok'); });
+        box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.o === Q.a) x.classList.add('ok'); });
         const s = F.ls.get(KQ, {});
         if (right) {
           F.beep(1320, 0.12); F.vib(20);
