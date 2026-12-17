@@ -342,9 +342,10 @@
     raf = requestAnimationFrame(fill);
     holdT = setTimeout(() => {
       held = true; holdEnd(); try { navigator.vibrate && navigator.vibrate(30); } catch (er) {}
-      // 이미 찾은 아이는 대세 게임방(퀴즈 맞히기)으로 들어가요. 게임방이 아직 없으면 바로 열어요
-      const found = window.Daese && Daese.eggs && Daese.eggs().includes('line'), room = window.DaeseGames;
-      if (found && room && typeof room.open === 'function') room.open('line'); else location.href = 'line/?t=' + b.dataset.v;
+      // 누가 하는지 고르고(아이가 2명 넘는 폰), 이미 찾은 아이는 대세 게임방(퀴즈 맞히기)으로 들어가요
+      const room = window.DaeseGames;
+      if (room && typeof room.open === 'function') room.open('line', b.dataset.v);
+      else { try { sessionStorage.setItem('daese_line_pass', String(Date.now())); } catch (er) {} location.href = 'line/?t=' + b.dataset.v; }
     }, HOLD);
   });
   chips.addEventListener('pointermove', e => { if (hb && Math.hypot(e.clientX - hx, e.clientY - hy) > 14) holdEnd(); });

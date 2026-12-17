@@ -4,7 +4,7 @@
 // 게임 코드는 열 때만 받아서 첫 화면 무게는 그대로예요. 대세 도구 쓰는 데는 아무 영향이 없어요.
 // 새 게임 넣기: GAMES에 한 줄 (모양, 이름, 그림, 숨은 비밀 키 = 파일 이름) + fun/<키>.js 에 Fun.<키> = function () {…}
 (function () {
-  const V = 10;
+  const V = 11;
   const GAMES = window.DaeseFunGames = {
     puzzle: { shape: 'O', name: '대세 퍼즐', icon: '🧩' },
     gonogo: { shape: 'V', name: '출발 신호 참기', icon: '🚦' },
@@ -21,17 +21,28 @@
     s.onerror = () => { s.remove(); no(); };
     document.head.appendChild(s);
   });
-  /** 게임 열기. 이미 찾은 게임이면 퀴즈부터 (room) */
-  function open(key) {
+  /** 게임 열기. 이 폰 아이가 2명 넘으면 '누가 해요?' 먼저. 이미 찾은 게임이면 퀴즈부터 (room). arg: 라인 그리기 경기장 */
+  async function open(key, arg) {
     if (busy || document.getElementById('dsFun')) return;
     busy = true;
-    const found = key !== 'room' && window.Daese && Daese.eggs && Daese.eggs().includes(key);
-    const files = key === 'room' || found ? ['kit', 'room'] : ['kit', key];
-    files.reduce((p, f) => p.then(() => add(f)), Promise.resolve())
-      .then(() => key === 'room' ? Fun.room() : found ? Fun.room(key) : Fun[key]())
-      .catch(() => window.Daese && Daese.toast('인터넷이 있어야 열려요', 'err'))
-      .then(() => { busy = false; });
+    try {
+      const D = window.Daese;
+      if (D && D.whoPlays && (await D.whoPlays()) === null) return;   // 닫으면 안 열어요
+      if (D && D.eggReady) await D.eggReady(3000);                     // 그 아이가 다른 폰에서 찾은 것까지 보고 정해요
+      const found = key !== 'room' && D && D.eggs && D.eggs().includes(key);
+      if (GAMES[key] && GAMES[key].href) {
+        if (arg) { try { localStorage.setItem('daese_line_track', arg); } catch (e) {} }
+        if (!found) { pass(); location.href = GAMES[key].href + (arg ? '?t=' + encodeURIComponent(arg) : ''); return; }
+      }
+      const files = key === 'room' || found ? ['kit', 'room'] : ['kit', key];
+      await files.reduce((p, f) => p.then(() => add(f)), Promise.resolve());
+      key === 'room' ? Fun.room() : found ? Fun.room(key) : Fun[key]();
+    } catch (e) { window.Daese && Daese.toast('인터넷이 있어야 열려요', 'err'); }
+    finally { busy = false; }
   }
+  // 따로 있는 페이지(라인 그리기)는 여기서 열어 줬다는 표시를 남겨요 (주소로 바로 들어가면 첫 화면으로)
+  const pass = () => { try { sessionStorage.setItem('daese_line_pass', String(Date.now())); } catch (e) {} };
+  window.DaeseFunPass = pass;
   window.DaeseFunOpen = open; window.DaeseFunLoad = add;
   window.DaeseGames = { open, played: () => {} };   // weather.js·line/ 이 찾는 이름
 

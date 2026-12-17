@@ -205,7 +205,7 @@ header{padding-left:8px}
  </div>
 </div>
 
-<script src="../daese.js?v=41"></script>
+<script src="../daese.js?v=42"></script>
 <script src="gate-onset.js"></script>
 <script>
 'use strict';
@@ -600,8 +600,11 @@ function drawRiders() {
   if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; return; }
   if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
   const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
-  box.innerHTML = DS.kidsFirst(riderList).map(r => chip(r)).join('') + chip('-', '연습 (저장 안 함)') + '<button type="button" class="small" id="newRider">+ 새 이니셜</button>';
+  // 평소엔 이 폰 아이만, '다른 아이'를 누르면 팀 전체 (한 폰으로 여러 아이를 잴 때)
+  const L = DS.chipList ? DS.chipList(riderList, cur) : { list: DS.kidsFirst(riderList), more: false };
+  box.innerHTML = L.list.map(r => chip(r)).join('') + (L.more ? '<button type="button" class="small" id="moreRiders">다른 아이 ▾</button>' : '') + chip('-', '연습 (저장 안 함)') + '<button type="button" class="small" id="newRider">+ 새 이니셜</button>';
   $('newRider').onclick = addRider;
+  if ($('moreRiders')) $('moreRiders').onclick = () => { DS.showAllRiders(); drawRiders(); };
   $('riderNote').textContent = cur && cur !== '-' ? `${cur} 기록으로 저장해요` : (cur === '-' ? '저장 안 해요' : '이니셜을 골라 주세요');
 
 }

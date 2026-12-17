@@ -189,13 +189,17 @@
       W.body.querySelector('[data-d]').onclick = () => play(4, today);
       W.body.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => play(+b.dataset.n); });
     }
+    let wait = false;   // 글꼴 기다리는 동안 두 번 눌러도 한 판만
     async function play(n, day) {
-      if (!F.turn(W)) return;
+      if (wait || !F.turn(W)) return;
       stop();
       const rnd = F.rng(day ? F.seed('daese-puzzle-' + day) : (Math.random() * 4294967296) >>> 0);
       const pic = day ? PICS[Math.floor(rnd() * PICS.length)] : PICS[nextPic()], cut = CUTS[Math.floor(rnd() * (CUTS.length - 0.6))];
       const M = cutMap(n, cut, rnd);
+      wait = true;
       try { await Promise.race([Promise.all([`400 50px ${HAN}`, `800 50px ${NUM}`].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+      wait = false;
+      if (!W.box.isConnected) return;   // 기다리는 동안 닫았으면 그만
       W.body.innerHTML = `<canvas style="touch-action:none;max-width:100%;border-radius:12px"></canvas>
         <div class="row"><button class="fbtn ghost" data-peek>👀 꾹 눌러 미리 보기 (+5초)</button><button class="fbtn ghost" data-back>처음으로</button></div>`;
       const cv = W.body.querySelector('canvas'), g = cv.getContext('2d');
@@ -285,7 +289,7 @@
       function finish(ms, b) {
         W.note('');
         const box = document.createElement('div'); box.className = 'fcard';
-        box.innerHTML = `<h3>완성! 🎉</h3><p>${pic.name} 그림이었어요 · ${cut} 조각</p><div class="big">${F.sec(ms, 1)}초</div>
+        box.innerHTML = `<h3>완성! 🎉</h3><p>${pic.name} 그림이었어요 · ${cut === '섞어' ? '여러 모양' : cut} 조각</p><div class="big">${F.sec(ms, 1)}초</div>
           <p>${moves}번 움직임${peeks ? ` · 미리 보기 ${peeks}번 (+${peeks * 5}초)` : ''}</p>
           <p class="${b.isNew ? 'new' : 'dim'}">${b.isNew ? (b.prev != null ? `최고 기록! 전에는 ${F.sec(b.prev, 1)}초` : '첫 기록!') : `내 최고 ${F.sec(b.best, 1)}초`}</p>
           <div class="row"><button class="fbtn" data-a>${day ? '다른 그림' : '한 판 더'}</button>${!day && n < 6 ? `<button class="fbtn ghost" data-nx>${n + 1}×${n + 1} 도전</button>` : ''}<button class="fbtn ghost" data-h>처음으로</button></div>`;

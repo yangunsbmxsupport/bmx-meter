@@ -78,12 +78,16 @@ footer{color:#6f6f6f;font-size:11.5px;text-align:center;padding:6px 10px 14px}
  <div class="legend" id="legend" hidden><span>느림</span><i></i><span>빠름</span><span class="y"></span><span>추천 라인</span></div>
 </main>
 <footer>경기장 모양은 위에서 본 모습을 대략 그린 그림이에요. 시간은 우리 팀 대회 기록 크기에 맞춘 예상 시간이에요.</footer>
-<script src="../daese.js?v=41"></script>
+<script src="../daese.js?v=42"></script>
 <script src="line.js?v=5"></script>
 <script>
 'use strict';
 (() => {
 const L = window.DaeseLine, $ = id => document.getElementById(id);
+// 주소·즐겨찾기로 바로 들어오면: 이미 찾은 아이는 첫 화면으로 가요 (퀴즈를 맞혀야 열려요). 새로고침은 그대로 돼요
+{ let p = 0; try { p = +sessionStorage.getItem('daese_line_pass') || 0; } catch (e) {}
+  const D = window.Daese;
+  if (D && D.eggs && D.eggs().includes('line') && !(D.admin && D.admin()) && !(Date.now() - p < 3 * 3600e3)) { location.replace('../'); return; } }
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const K_T = 'daese_line_track', K_BEST = 'daese_line_best', K_OPT = 'daese_line_opt_v5_';
 const cv = $('cv'), g = cv.getContext('2d'), hint = $('hint'), resEl = $('res');
