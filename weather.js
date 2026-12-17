@@ -40,10 +40,10 @@
   let venue = VENUES.find(v => v.id === ls.get(K_V)) || VENUES[0];
   let busy = 0;
 
-  box.innerHTML = `<div class="wx-top"><h2 class="wx-h">이번 주 날씨 <span>10~17시</span></h2>
+  box.innerHTML = `<div class="wx-top"><h2 class="wx-h">이번 주 트랙 날씨 <span>10~17시</span></h2>
     <div class="wx-chips" role="group" aria-label="경기장 고르기">${VENUES.map(v => `<button type="button" data-v="${v.id}" aria-pressed="${v === venue}">${v.name}</button>`).join('')}</div></div>
     <div class="wx-days" aria-live="polite"></div>
-    <p class="wx-src">여러 나라 예보를 모아서 정했어요 · 자료 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
+    <p class="wx-src">날씨 예보 모델 여러 개를 비교해서 정했어요 · 자료 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
   const daysEl = box.querySelector('.wx-days');
 
   // ---------- 예보 받기 ----------
