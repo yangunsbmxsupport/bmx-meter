@@ -1624,7 +1624,8 @@ function badgeLink(r) {
   try { had = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
   const now = mine.map(B => B.n);
   if (had) { const fresh = mine.filter(B => !had.includes(B.n)); if (fresh.length) D.celebrate(fresh.some(B => B.g === '대회') ? 'team' : 'me', `${r} ${fresh.slice(0, 3).map(B => B.e + ' ' + B.n).join(' · ')}${fresh.length > 3 ? ` 외 ${fresh.length - 3}개` : ''}`, '🏅 새 배지!'); }
-  try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
+  // 한 번 축하한 배지는 잊지 않아요. 기록이 나눠 불러와지거나 이번 주 왕이 바뀌어 잠깐 빠졌다 돌아와도 다시 터뜨리지 않게요
+  try { localStorage.setItem(key, JSON.stringify([...new Set((had || []).concat(now))])); } catch (e) {}
 }
 $('bBook') && $('bBook').addEventListener('click', async e => {
   const c = e.target.closest('button[data-eggclear]');
