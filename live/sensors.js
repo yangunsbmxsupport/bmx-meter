@@ -92,13 +92,37 @@
   let note = '';
   const FALLBACK = '남은 아이는 <b>다른 기기</b>(노트북·폰)에서 단체 화면을 열고 센서를 붙이거나, 아이 폰에서 <b>대세 페달</b>을 켜면 이 화면에 같이 나와요.';
   function say(html) { note = html; drawSheet(); if (html) openSheet(); }
+  // 같은 폰(같은 브라우저)에서 대세 페달 화면이 센서를 쥐고 있으면 놓게 해요. 다른 폰 센서는 못 가져와요
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('daese-bt') : null;
+  function release() { try { if (bc) bc.postMessage({ t: 'take' }); localStorage.setItem('bmxpc_take', String(Date.now())); } catch (e) {} }
+  // 크롬은 대세 페달에서 쓰던 센서를 첫 줄에 바로 붙여요 (블루파이는 목록에서 다시 골라요)
+  async function takeFromPedal() {
+    if (!bt || !bt.getDevices) return;
+    const ids = store.get('wanted', []); if (!Array.isArray(ids) || !ids.length) return;
+    if (lanes.some(L => L.s || L.s2 || L.devId || L.devId2)) return;
+    try {
+      const list = (await bt.getDevices()).filter(d => ids.includes(d.id)); if (!list.length) return;
+      if (!lanes.length) { lanes.push(newLane((DS.kids ? DS.kids() : [])[0] || '')); }
+      const L = lanes[0], duo = list.filter(d => /assioma/i.test(d.name || ''));
+      const pickD = duo.length ? duo.slice(0, 2) : [list[0]];
+      pickD.forEach((d, k) => {
+        const s = mkDev(d);
+        if (k === 0) { L.s = s; L.devId = d.id; } else { L.s2 = s; L.devId2 = d.id; }
+        d.addEventListener('gattserverdisconnected', () => onDrop(L, s));
+        setTimeout(() => link(L, s), 800 + k * 400);   // 페달 화면이 놓을 시간을 줘요
+      });
+      keepLanes(); drawAll();
+    } catch (e) {}
+  }
   async function pickSensor(L, two) {
     if (!bt) return;
     let device;
-    try { device = await bt.requestDevice(two ? { filters: [{ services: [CP] }] } : { filters: [{ services: [CSC] }, { services: [CP] }], optionalServices: [CSC, CP] }); }
+    release();   // 같은 폰의 대세 페달 화면이 쥐고 있는 센서를 놓게 해요
+    // 블루파이(아이폰)는 서비스로 거른 목록이 비어 나와서, 대세 페달의 '모든 기기 보기'처럼 근처 기기를 다 보여 줘요
+    try { device = await bt.requestDevice({ acceptAllDevices: true, optionalServices: [CSC, CP] }); }
     catch (e) {
       if (e && e.name === 'NotFoundError') return;   // 취소
-      if (!e || typeof e !== 'object' || !e.message) { say('<b>센서를 찾지 못했어요.</b> 크랭크를 돌려 센서를 깨운 채로 다시 눌러 주세요. 다른 앱(가민 커넥트, 즈위프트 등)이나 시계가 그 센서를 쥐고 있으면 목록에 안 나와요.'); return; }
+      if (!e || typeof e !== 'object' || !e.message) { say('<b>센서를 찾지 못했어요.</b> 크랭크를 돌려 센서를 깨운 채로 다시 눌러 주세요. 목록에서는 센서 이름(예: ASSIOMA…, CADENCE…)을 골라요. 다른 앱(가민 커넥트, 즈위프트 등)이나 시계가 그 센서를 쥐고 있으면 목록에 안 나와요.'); return; }
       say('센서를 고르지 못했어요: ' + esc(e.message)); return;
     }
     const other = lanes.find(x => [x.s, x.s2].some(y => y && y.device.id === device.id && !(x === L && y === (two ? L.s2 : L.s))));
@@ -118,7 +142,7 @@
       // 파워미터면 파워·케이던스를 함께 받고, 아니면 케이던스 센서로 받아요
       let ch = null;
       try { ch = await (await server.getPrimaryService(CP)).getCharacteristic(CP_MEAS); s.cp = true; } catch (e) { if (s === L.s2) throw e; }
-      if (!ch) ch = await (await server.getPrimaryService(CSC)).getCharacteristic(CSC_MEAS);
+      if (!ch) { try { ch = await (await server.getPrimaryService(CSC)).getCharacteristic(CSC_MEAS); } catch (e) { s.notSensor = true; throw e; } }
       // 블루파이는 oncharacteristicvaluechanged 속성을 안 불러서 addEventListener로 받아요
       ch.addEventListener('characteristicvaluechanged', e => {
         const v = toDV(e.target && e.target.value || ch.value); if (!v) return;
@@ -132,6 +156,11 @@
       if (s.state === 'connected' && note) note = '';
     } catch (e) {
       s.state = 'idle'; s.tries++;
+      if (s.notSensor) {   // 폰·이어폰 같은 다른 기기를 고른 경우
+        const nm = s.name; s.busy = false;
+        if (s === L.s2) { drop(L, s); L.devId2 = ''; } else { drop(L, s); L.devId = ''; }
+        keepLanes(); say(`<b>${esc(nm)}</b>에서는 케이던스·파워 신호를 찾지 못했어요. 다시 눌러서 센서 이름(예: ASSIOMA…, CADENCE…)을 골라 주세요.`); drawAll(); return;
+      }
       if (s.want && s.tries < 3) { s.state = 'connecting'; s.timer = setTimeout(() => link(L, s), 2500); }
       else if (s.want) {
         const n = linked();
@@ -335,7 +364,9 @@
     box.addEventListener('click', onSheet);
     window.addEventListener('daese-prof', () => { lanes.forEach(L => { if (L.kid) L.g = gear(L.kid); }); if (!document.querySelector('.ds-back')) drawSheet(); });
     if (DS.profFetch) DS.profFetch();
+    release();
     if (lanes.length) restore();
+    takeFromPedal();
     drawAll();
     setInterval(tick, 250);
   }

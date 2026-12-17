@@ -403,6 +403,19 @@ function onDrop(s) {
   render();
 }
 
+// 같은 폰에서 단체 화면을 열면 이 화면은 센서를 놓아요 (다시 쓰려면 센서 목록에서 연결)
+function letGo() {
+  let n = 0;
+  sensors.forEach(s => {
+    if (s.state !== 'connected' && s.state !== 'connecting') return;
+    s.want = false; clearTimeout(s.timer); s.state = 'idle'; n++;   // wanted 목록은 그대로 둬서 다음에 페달을 열면 다시 붙어요
+    try { s.device.gatt.disconnect(); } catch (e) {}
+  });
+  if (n) { warn('<b>단체 화면이 센서를 가져갔어요.</b> 여기서 다시 쓰려면 센서 목록에서 연결을 눌러 주세요.'); render(); }
+}
+try { if ('BroadcastChannel' in window) new BroadcastChannel('daese-bt').onmessage = e => { if (e.data && e.data.t === 'take') letGo(); }; } catch (e) {}
+window.addEventListener('storage', e => { if (e.key === 'bmxpc_take') letGo(); });
+
 function toggle(id) {
   const s = sensors.get(id); if (!s) return;
   if (s.state === 'connected' || s.state === 'connecting') {
