@@ -84,6 +84,17 @@ a.mini:hover,a.mini:focus-visible{border-color:var(--acc);outline:none}
 .wx-wait{grid-column:1/-1;margin:6px 0;color:var(--dim);font-size:13px;text-align:center}
 .wx-src{margin:8px 4px 0;text-align:right;color:#6f6f6f;font-size:11px}
 .wx-src a{color:inherit}
+.wx-accb{float:left;font:700 12px "Noto Sans KR",sans-serif;min-height:28px;margin:-6px 0 0;padding:0 10px;border-radius:9px;border:1px solid #444;background:#222;color:var(--ink);cursor:pointer}
+.wx-accb[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.wx-acc{margin:10px 4px 0;padding:10px;border-radius:12px;background:#0d0d0d;font-size:13px;line-height:1.45}
+.wx-acc[hidden]{display:none}
+.wx-acc>b{display:block;margin-bottom:8px;font-size:14px}
+.wx-acc-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;text-align:center}
+.wx-acc-row div{padding:6px 2px;border-radius:10px;background:#1a1a1a;display:flex;flex-direction:column;gap:2px}
+.wx-acc-row small{color:var(--dim);font-size:11px}
+.wx-acc-row em{font:800 24px "Barlow Condensed","Noto Sans KR",sans-serif;font-style:normal;color:var(--acc)}
+.wx-acc-row span{font-size:11px;color:var(--dim)}
+.wx-acc p{margin:4px 0}.wx-acc .wx-note{color:#6f6f6f;font-size:11px}
 .wx-fairy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:57;width:min(86vw,360px);padding:18px 16px 14px;border-radius:22px;background:rgba(10,10,10,.82);border:2px solid var(--acc);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5);animation:wxIn .5s cubic-bezier(.2,1.6,.4,1);transition:opacity .8s}
 .wx-fairy.out{opacity:0}
 .wx-fairy i{display:block;font-style:normal;font-size:46px;line-height:1;animation:wxFly 1.6s ease-in-out infinite}
@@ -135,7 +146,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
  </footer>
 </main>
 <script src="daese.js?v=36"></script>
-<script src="weather.js?v=4" defer></script>
+<script src="weather.js?v=5" defer></script>
 <script>
 // 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
