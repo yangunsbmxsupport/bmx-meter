@@ -137,6 +137,9 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .bGrid i{font-style:normal;font-size:22px;filter:grayscale(1);opacity:.5}
 .bGrid span.on i{filter:none;opacity:1}
 .bGrid span.hid{color:#777}
+.bGrid span.on.was{background:#151020;color:#9a90ad}
+.bGrid span.on.was i{filter:grayscale(.85);opacity:.45}
+.bGrid span.on.was small b{color:#ffcf3a;font-weight:700}
 .eggHead{margin-top:10px}
 #grapeSvg .gr{cursor:pointer;transform-box:fill-box;transform-origin:center}
 #baList li{align-items:flex-start}
@@ -1463,12 +1466,14 @@ function badgeMap() {
   const tr = V.apps.filter(a => !isRaceName(a.name)), now = Date.now();
   const d7 = dayKey(new Date(now - 6 * DAY)), d30 = dayKey(new Date(now - 29 * DAY));
   const m = new Map(), give = (r, n) => { const b = BADGES.find(x => x.n === n); if (!b) return; if (!m.has(r)) m.set(r, []); if (!m.get(r).includes(b)) m.get(r).push(b); };
+  const wasM = new Map(), wasB = (r, n) => { if (!BADGES.some(x => x.n === n)) return; if (!wasM.has(r)) wasM.set(r, new Set()); wasM.get(r).add(n); };
   const top = (counts, n, min) => { let hi = 0; for (const v of counts.values()) hi = Math.max(hi, v); if (hi < (min || 1e-9)) return; for (const [r, v] of counts) if (v === hi) give(r, n); };
   const add = (mp, r, v) => mp.set(r, (mp.get(r) || 0) + (v == null ? 1 : v));
   const addSet = (mp, r, v) => { if (!mp.has(r)) mp.set(r, new Set()); mp.get(r).add(v); };
   const days7 = new Map(), tools30 = new Map(), am = new Map(), pm = new Map(), wt = new Map(), km = new Map(), starts = new Map(), wk = new Map();
   const all = new Map(), firstAt = new Map(), lastAt = new Map(), allTools = new Map(), winter = new Map(), summer = new Map(), lucky = new Set();
   const tot = { km: new Map(), hill: new Map(), lap: new Map(), push: new Map(), form: new Map() }, wtDay = new Map(), dayRiders = new Map();
+  const dayB = new Map();
   const dayFest = new Map(), festOf = k => { if (!dayFest.has(k)) dayFest.set(k, D.festOn ? D.festOn(new Date(k + 'T12:00:00')) : ''); return dayFest.get(k); };
   const num = v => typeof v === 'number' && isFinite(v);
   for (const a of tr) {
@@ -1499,6 +1504,13 @@ function badgeMap() {
       if (a.name === '웨이트') {
         if (num(v['푸시업(회)'])) add(tot.push, r, v['푸시업(회)']);
         for (const f in v) if (num(v[f])) addSet(wtDay, r + '|' + k, f);
+      }
+      { // 지난날 '최근 30일 1위'를 다시 따져 보려고 날마다 모아 둬요
+        if (!dayB.has(k)) dayB.set(k, new Map()); const DB = dayB.get(k);
+        if (!DB.has(r)) DB.set(r, { km: 0, wt: 0, starts: 0, am: 0, pm: 0, wk: 0, tools: new Set() }); const x = DB.get(r);
+        x.tools.add(a.name); if (h < 9) x.am++; if (h >= 20) x.pm++; if (o.at.getDay() === 0 || o.at.getDay() === 6) x.wk++;
+        if (a.name === '웨이트') x.wt++; if (a.name === '힐타임' || a.name === '게이트') x.starts++;
+        if (a.name === '미터' && num(v['거리(km)'])) x.km += v['거리(km)'];
       }
       if (k < d30) continue;
       addSet(tools30, r, a.name);
@@ -1562,13 +1574,15 @@ function badgeMap() {
     const low = higher ? false : lowBetter(name, k); let b = null;
     for (const o of a.recs) { const v = o.v[k]; if (num(v) && v > 0 && (b == null || (low ? v < b : v > b))) b = v; }
     if (b != null) for (const o of a.recs) if (o.v[k] === b) give(o.rider, n);
+    // 그때그때 팀 1위였던 아이는 '한 번 받은 배지'로 남아요
+    let run = null; for (const o of [...a.recs].sort((p, q) => p.at - q.at)) { const v = o.v[k]; if (!num(v) || !(v > 0)) continue; if (run == null || (low ? v <= run : v >= run)) { run = v; wasB(o.rider, n); } }
   };
   bestOfApp('미터', '최대 파워(W)', '파워왕', true); bestOfApp('게이트', '반응 시간(초)', '번개왕');
   bestOfApp('힐타임', '힐 타임(초)', '언덕왕'); bestOfApp('랩타임', '가장 빠른 랩(초)', '바퀴왕');
   bestOfApp('웨이트', '제자리 멀리뛰기(cm)', '점프왕', true); bestOfApp('웨이트', '플랭크(초)', '버티기왕', true); bestOfApp('폼', '360도 힘 고르기(%)', '폼왕', true);
   // 최근 30일 1위
   for (const [r, s] of days7) if (s.size >= 3) give(r, '꾸준왕');
-  const pc = pbCalc(), pb30 = new Map();
+  const pc = pbCalc(), pcAll = pc, pb30 = new Map();
   for (const [r, s] of pc.m) { const n = [...s].filter(k => k >= d30).length; if (n) pb30.set(r, n); }
   for (const [tk, s] of pc.tools) if (s.size >= 3) give(tk.split('|')[0], '해트트릭');
   top(pb30, '신기록왕', 2); top(km, '페달왕'); top(wt, '근력왕', 3); top(starts, '출발왕', 10);
@@ -1597,9 +1611,42 @@ function badgeMap() {
   for (const [tk, s] of wtDay) if (s.size >= 7) give(tk.split('|')[0], '웨이트 완주');
   for (const [rk, s] of winter) if (s.size >= 10) give(rk.split('|')[0], '겨울전사');
   for (const [rk, s] of summer) if (s.size >= 10) give(rk.split('|')[0], '여름전사');
+  // 지난날마다 '최근 7일·30일' 배지를 다시 따져 봐요. 그때 받았으면 지금 없어도 한 번 받은 배지예요
+  const dks = [...dayB.keys()].sort();
+  if (dks.length) {
+    const offK = [...present.keys()].sort(), first = new Date(dks[0] + 'T12:00:00').getTime(), last = new Date(today + 'T12:00:00').getTime();
+    const hasDay = (r, k) => { const DB = dayB.get(k); return !!(DB && DB.has(r)); };
+    for (let t = first; t <= last; t += DAY) {
+      const D0 = dayKey(new Date(t)), lo30 = dayKey(new Date(t - 29 * DAY)), lo7 = dayKey(new Date(t - 6 * DAY));
+      const W = { km: new Map(), wt: new Map(), starts: new Map(), am: new Map(), pm: new Map(), wk: new Map() }, tools = new Map(), d7 = new Map(), pbs = new Map();
+      for (let u = t - 29 * DAY; u <= t; u += DAY) {
+        const k = dayKey(new Date(u)), DB = dayB.get(k); if (!DB) continue;
+        for (const [r, x] of DB) { for (const f in W) if (x[f]) add(W[f], r, x[f]); if (!tools.has(r)) tools.set(r, new Set()); x.tools.forEach(n => tools.get(r).add(n)); if (k >= lo7) add(d7, r); }
+      }
+      for (const [r, s] of pcAll.m) { const n = [...s].filter(k => k >= lo30 && k <= D0).length; if (n) pbs.set(r, n); }
+      const topW = (cnt, n, min) => { let hi = 0; for (const v of cnt.values()) hi = Math.max(hi, v); if (hi < (min || 1e-9)) return; for (const [r, v] of cnt) if (v === hi) wasB(r, n); };
+      topW(pbs, '신기록왕', 2); topW(W.km, '페달왕'); topW(W.wt, '근력왕', 3); topW(W.starts, '출발왕', 10);
+      topW(W.am, '아침왕', 3); topW(W.pm, '올빼미왕', 3); topW(W.wk, '주말전사', 2);
+      for (const [r, n] of d7) if (n >= 3) wasB(r, '꾸준왕');
+      for (const [r, s] of tools) if (s.size >= 4) wasB(r, '만능왕');
+      const o30 = offK.filter(k => k >= lo30 && k <= D0);
+      if (o30.length >= 5) for (const r of all.keys()) if (o30.filter(k => present.get(k).has(r)).length >= o30.length * 0.8) wasB(r, '성실상');
+    }
+    for (const r of firstAt.keys()) wasB(r, '새싹');   // 누구나 처음 2주는 새싹이었어요
+  }
+  // 한 번 받은 배지 = 지금 가진 배지 + 예전에 받은 배지
+  const ever = new Map();
+  for (const [r, l] of m) ever.set(r, new Set(l.map(B => B.n)));
+  for (const [r, s] of wasM) { if (!ever.has(r)) ever.set(r, new Set()); s.forEach(n => ever.get(r).add(n)); }
   for (const [, l] of m) l.sort((x, y) => BADGES.indexOf(x) - BADGES.indexOf(y));
-  badgeMemo = { ver: appsVer, m };
+  badgeMemo = { ver: appsVer, m, ever };
   return m;
+}
+// 한 번이라도 받은 배지 (지금 가진 것 먼저, 뺏긴 왕 배지는 뒤에). 개수는 이걸로 세요
+function badgesEver(r) {
+  const now = badgeMap().get(r) || [], s = badgeMemo.ever.get(r) || new Set();
+  const old = BADGES.filter(B => s.has(B.n) && !now.includes(B));
+  return { now, old, all: now.concat(old) };
 }
 // 이니셜 옆에는 배지를 붙이지 않아요 (생일 🎂만). 배지는 그 폰의 우리 아이 것만 보여요 (관리 모드는 모두)
 const badgeLabel = r => r + (!V.demo && D.isBday && D.isBday(r) ? '🎂' : '');
@@ -1609,14 +1656,16 @@ const badgeOk = r => !!r && (V.demo || isAdmin() || myKids().includes(r));
 // 배지 도감: 받은 배지는 보이고, 아직 못 받은 배지는 ❓로 숨겨요. 처음 보는 새 배지면 축하해 줘요
 // 보드에는 "배지 N개 보기" 한 줄만 두고, 누르면 배지 화면(#badges=이니셜)으로 넘어가요
 function drawBadgeBook(r) {
-  const mine = badgeMap().get(r) || [], left = BADGES.length - mine.length;
+  const E = badgesEver(r), left = BADGES.length - E.all.length;
   // 받은 배지만 보이고, 나머지는 몇 개 남았는지만 알려 줘요 (전체 목록과 기준은 관리자 모드에서만)
-  $('bBook').innerHTML = `<div class="bHead">배지 도감 <b>${mine.length}</b>/${BADGES.length}</div><div class="bGrid">` +
-    mine.map(B => `<span class="on" title="${esc(B.why)}"><i>${B.e}</i>${esc(B.n)}<small>${esc(B.why)}</small></span>`).join('') +
+  // 지금은 다른 아이가 가져간 왕 배지는 흐리게 남아요. 다시 1위를 하면 반짝여요
+  $('bBook').innerHTML = `<div class="bHead">배지 도감 <b>${E.all.length}</b>/${BADGES.length}</div><div class="bGrid">` +
+    E.now.map(B => `<span class="on" title="${esc(B.why)}"><i>${B.e}</i>${esc(B.n)}<small>${esc(B.why)}</small></span>`).join('') +
+    E.old.map(B => `<span class="on was" title="${esc(B.why)} (예전에 받았어요)"><i>${B.e}</i>${esc(B.n)}<small><b>예전에 받음</b>${B.n === '새싹' ? '' : ' · 다시 도전!'}</small></span>`).join('') +
     (left ? `<span class="hid"><i>❓</i>숨은 배지<br>${left}개</span>` : '') + '</div>' + eggBook(r);
 }
 function badgeLink(r) {
-  const mine = badgeMap().get(r) || [], eggs = D.eggsOf && !V.demo ? D.eggsOf(r).length : 0;
+  const mine = badgesEver(r).all, eggs = D.eggsOf && !V.demo ? D.eggsOf(r).length : 0;
   const a = $('bLink');
   a.hidden = !badgeOk(r);
   if (a.hidden) return;
@@ -1648,7 +1697,8 @@ function badgeAllOpen() {
   if (!isAdmin()) return;
   const bm = badgeMap(); let g = '';
   $('baList').innerHTML = BADGES.map(B => {
-    const who = [...bm].filter(([, l]) => l.includes(B)).map(([r]) => r).join(' ');
+    const now = [...bm].filter(([, l]) => l.includes(B)).map(([r]) => r), old = [...badgeMemo.ever].filter(([r, s]) => s.has(B.n) && !now.includes(r)).map(([r]) => r);
+    const who = now.join(' ') + (old.length ? ` (예전: ${old.join(' ')})` : '');
     const head = B.g !== g ? `<li class="baG">${esc((g = B.g))}</li>` : '';
     return head + `<li><span>${B.e} <b>${esc(B.n)}</b><small>${esc(B.why)}</small></span><em>${who ? esc(who) : '–'}</em></li>`;
   }).join('');
