@@ -127,7 +127,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <p>Unauthorized copying, reproduction or distribution of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=33"></script>
+<script src="daese.js?v=34"></script>
 <script src="weather.js?v=3" defer></script>
 <script>
 // 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
@@ -327,7 +327,9 @@ function jumpGame() {
     const was = st.score; st.score += n; if (txt) fx(txt, col);
     if (stage(was) !== stage(st.score)) {
       const k = stage(st.score);
-      if (k === 2) { st.fire = true; Daese.egg('game30'); }
+      if (k >= 2) { st.fire = true; Daese.egg('game30'); }
+      if (k >= 3) Daese.egg('game50');
+      if (k >= 4) Daese.egg('game70');
       try { Daese.celebrate('me', ['', '', '불꽃 바퀴 장착! 🔥', '경기장 조명 켜짐 💡', '어디까지 갈 수 있을까? ∞'][k], ['', '', '2단계!', '3단계!', '무한 모드!'][k]); } catch (e) {}
       st.stageAt = performance.now();
     }
