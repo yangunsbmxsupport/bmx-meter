@@ -3,6 +3,7 @@
 // 화면에는 예보 이름이나 개수를 보여 주지 않아요. 무료 Open-Meteo(키 없음, 비상업 무료, CC BY 4.0)에서 받아요.
 // 인터넷이 없거나 못 받으면 날씨 칸을 조용히 숨겨요. 받은 날씨는 1시간 동안 그 기기에 넣어 두고 다시 써요.
 // 숨은 비밀 두 개: 요일 칸을 빠르게 5번 누르면 날씨 요정, 경기장 4곳 날씨를 다 보면 트랙 투어.
+// 숨은 게임: 세종·강화·양양 이름을 꾹 누르면 라인 그리기 게임 (line/).
 (() => {
   const box = document.getElementById('wx');
   if (!box || !window.fetch || !window.Promise) return;
@@ -319,7 +320,24 @@
     if (window.Daese && Daese.egg) setTimeout(() => Daese.egg('fairy'), 1500);
   }
 
-  box.querySelector('.wx-chips').addEventListener('click', e => {
+  // 숨은 게임: 세종·강화·양양 이름을 꾹(0.9초) 누르면 그 경기장 라인 그리기 게임이 열려요. 짧게 누르면 지금처럼 날씨만 바뀌어요
+  const chips = box.querySelector('.wx-chips');
+  let holdT = 0, held = false;
+  const holdEnd = () => { clearTimeout(holdT); holdT = 0; };
+  chips.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button[data-v]'); held = false; holdEnd();
+    if (!b || b.dataset.v === 'dj') return;
+    holdT = setTimeout(() => {
+      held = true; holdT = 0; try { navigator.vibrate && navigator.vibrate(30); } catch (er) {}
+      // 이미 찾은 아이는 대세 게임방(퀴즈 맞히기)으로 들어가요. 게임방이 아직 없으면 바로 열어요
+      const found = window.Daese && Daese.eggs && Daese.eggs().includes('line'), room = window.DaeseGames;
+      if (found && room && typeof room.open === 'function') room.open('line'); else location.href = 'line/?t=' + b.dataset.v;
+    }, 900);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => chips.addEventListener(t, holdEnd));
+  chips.addEventListener('contextmenu', e => { if (e.target.closest('button[data-v]')) e.preventDefault(); });
+  chips.addEventListener('click', e => {
+    if (held) { held = false; e.preventDefault(); return; }
     const b = e.target.closest('button[data-v]');
     if (!b || b.dataset.v === venue.id) return;
     venue = VENUES.find(v => v.id === b.dataset.v) || venue;

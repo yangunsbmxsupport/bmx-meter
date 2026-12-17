@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../icons/bmx.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/app-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="대세 연구소">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대세 라인 그리기 · 숨은 게임</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html{word-break:keep-all;overflow-wrap:break-word}
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--best:#ffd23f;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px 8px;background:var(--acc);color:#000}
+h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
+h1 a{color:inherit;text-decoration:none}
+.home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#000;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
+.home:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+@media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
+.desc{flex:1 1 0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85}
+button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--acc);color:#000;border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+main{display:grid;gap:8px;padding:8px;max-width:760px;margin:0 auto}
+.chips{display:flex;gap:6px}
+.chips button{flex:1;min-height:40px;padding:0 8px}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#000}
+.chips button small{display:block;font:400 10.5px/1.1 "Noto Sans KR",sans-serif;opacity:.75}
+#wrap{position:relative;border-radius:16px;overflow:hidden;background:#0c170e;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#cv{display:block;width:100%;touch-action:none;cursor:crosshair}
+#hint{margin:0;min-height:2.6em;padding:8px 12px;border-radius:12px;background:var(--tile);font-size:14px;line-height:1.35;color:var(--ink)}
+#hint b{color:var(--me)}
+#hint.warn b{color:var(--best)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1 1 0;white-space:nowrap}
+#res{background:var(--tile);border-radius:16px;padding:12px 14px;display:grid;gap:6px}
+#res .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#res .t{font:800 46px/1 var(--num);color:var(--me)}
+#res .t small{font-size:22px}
+#res .gap{font:700 15px "Noto Sans KR",sans-serif;color:var(--dim)}
+#res .gap b{font:800 20px var(--num);color:var(--best)}
+#res ul{margin:2px 0 0;padding-left:1.2em}
+#res li{margin:2px 0}
+#res .me{color:var(--dim);font-size:13px}
+.legend{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:12px}
+.legend i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(12,90%,55%),hsl(70,90%,52%),hsl(130,90%,50%))}
+.legend .y{flex:none;width:22px;height:0;border-top:3px dashed var(--best);background:none}
+footer{color:#6f6f6f;font-size:11.5px;text-align:center;padding:6px 10px 14px}
+</style>
+</head>
+<body>
+<header>
+ <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
+ <h1><a href="../">대세</a> 라인 그리기</h1><p class="desc">숨은 게임 · 내 주행 라인 찾기</p>
+</header>
+<main>
+ <div class="chips" id="chips" role="group" aria-label="경기장 고르기"></div>
+ <p id="hint"></p>
+ <div id="wrap"><canvas id="cv" aria-label="위에서 본 경기장. 손가락으로 주행 라인을 그려요"></canvas></div>
+ <div class="row">
+  <button type="button" id="clear">다시 그리기</button>
+  <button type="button" id="optBtn" disabled>추천 라인 보기</button>
+  <button type="button" id="replay" disabled>다시 달리기</button>
+ </div>
+ <section id="res" hidden aria-live="polite"></section>
+ <div class="legend" id="legend" hidden><span>느림</span><i></i><span>빠름</span><span class="y"></span><span>추천 라인</span></div>
+</main>
+<footer>경기장 모양은 위에서 본 모습을 대략 그린 그림이에요. 시간은 우리 팀 대회 기록 크기에 맞춘 예상 시간이에요.</footer>
+<script src="../daese.js?v=39"></script>
+<script src="line.js?v=1"></script>
+<script>
+'use strict';
+(() => {
+const L = window.DaeseLine, $ = id => document.getElementById(id);
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const K_T = 'daese_line_track', K_BEST = 'daese_line_best', K_OPT = 'daese_line_opt_v1_';
+const cv = $('cv'), g = cv.getContext('2d'), hint = $('hint'), resEl = $('res');
+const want = (location.search.match(/[?&]t=(\w+)/) || [])[1];
+let def = L.TRACKS.find(t => t.id === want) || L.TRACKS.find(t => t.id === ls.get(K_T)) || L.TRACKS[0];
+let T, V, base, dpr = 1, raw = [], drawing = false, done = false, result = null, opt = null, sv = null, solveTimer = 0, showOpt = false, anim = 0;
+
+// ---------- 경기장 고르기 ----------
+$('chips').innerHTML = L.TRACKS.map(t => `<button type="button" data-t="${t.id}" aria-pressed="${t === def}">${t.name}<small>${t.note}</small></button>`).join('');
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if (!b || b.dataset.t === def.id) return;
+  def = L.TRACKS.find(t => t.id === b.dataset.t); ls.set(K_T, def.id);
+  $('chips').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  history.replaceState(null, '', '?t=' + def.id);
+  load();
+});
+
+function say(html, warn) { hint.innerHTML = html; hint.classList.toggle('warn', !!warn); }
+
+// ---------- 추천 라인은 뒤에서 조금씩 찾아요 (한 번 찾으면 이 기기에 넣어 둬요) ----------
+function solve() {
+  clearTimeout(solveTimer); opt = null; sv = null;
+  const t = T, saved = (() => { try { return JSON.parse(ls.get(K_OPT + t.id) || 'null'); } catch (e) { return null; } })();
+  const finish = c => {
+    const P = L.lineFrom(t, c), r = L.ride(t, P);
+    opt = { P, tt: r.tt, v: r.v, len: r.len, raw: r.t, time: t.def.target, scale: t.def.target / r.t };
+    if (done && !result) score();
+  };
+  if (Array.isArray(saved) && saved.length === Math.ceil(t.L / 4) + 2) { finish(Float64Array.from(saved)); return; }
+  sv = L.solver(t);
+  const tick = () => {
+    if (t !== T) return;
+    if (sv.run(14)) { ls.set(K_OPT + t.id, JSON.stringify(Array.from(sv.c, x => Math.round(x * 100) / 100))); finish(sv.c); }
+    else solveTimer = setTimeout(tick, 10);
+  };
+  solveTimer = setTimeout(tick, 60);
+}
+
+// ---------- 화면 크기에 맞추기 ----------
+function layout() {
+  const w = $('wrap').clientWidth || 360;
+  const top = $('wrap').getBoundingClientRect().top + scrollY;
+  const avail = Math.max(300, Math.min(innerHeight - 64, innerHeight - top - 70));
+  V = L.fit(T, w, avail, 8);
+  const h = Math.ceil(Math.min(avail, V.need));
+  V = L.fit(T, w, h, 8);
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+  base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height;
+  const bg = base.getContext('2d'); bg.scale(dpr, dpr); L.drawTrack(bg, T, V);
+  paint();
+}
+function load() {
+  cancelAnimationFrame(anim); anim = 0;
+  T = L.build(def); raw = []; drawing = false; done = false; result = null; showOpt = false;
+  resEl.hidden = true; $('legend').hidden = true; $('optBtn').disabled = true; $('replay').disabled = true; $('optBtn').textContent = '추천 라인 보기';
+  say(`<b>${def.name}</b> 경기장이에요. 핑크 <b>출발</b> 줄에서 손가락으로 <b>결승</b>까지 내 라인을 그려요. 손을 떼면 선 끝에서 이어 그려요`);
+  layout(); solve();
+}
+
+// ---------- 그리기 ----------
+function paint(dots) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (showOpt && opt) L.drawLine(g, V, opt.P, { col: '#ffd23f', dash: [8, 6], lw: Math.max(2.5, V.s * 0.5) });
+  if (result && !result.skip) L.drawLine(g, V, result.P, { v: result.v });
+  else if (raw.length > 1) L.drawLine(g, V, raw, { col: '#40d9ff' });
+  if (raw.length && !done) {   // 선 끝 (여기서 이어 그려요)
+    const p = V.toS(raw[raw.length - 1].x, raw[raw.length - 1].y);
+    g.fillStyle = '#40d9ff'; g.beginPath(); g.arc(p[0], p[1], Math.max(6, V.s * 1.1), 0, 7); g.fill();
+    g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
+  }
+  (dots || []).forEach(d => {
+    const p = V.toS(d.x, d.y);
+    g.fillStyle = d.col; g.beginPath(); g.arc(p[0], p[1], Math.max(6, V.s * 1.3), 0, 7); g.fill();
+    g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
+  });
+}
+const at = e => { const r = cv.getBoundingClientRect(); return V.toT(e.clientX - r.left, e.clientY - r.top); };
+let pid = null;
+cv.addEventListener('pointerdown', e => {
+  if (done) return;
+  const p = at(e);
+  if (!raw.length) {
+    const loc = L.project(T, p.x, p.y, 0, Math.round(10 / L.DS));
+    if (loc.dist > T.W[loc.i] + 2 || loc.i > 9 / L.DS) { say('핑크 <b>출발</b> 줄 근처에서 시작해요', true); return; }
+  } else {
+    const q = raw[raw.length - 1];
+    if (Math.hypot(p.x - q.x, p.y - q.y) > 4 + 14 / V.s) { say('파란 <b>선 끝</b>에서 이어 그려요. 처음부터 하려면 <b>다시 그리기</b>', true); return; }
+  }
+  e.preventDefault(); pid = e.pointerId; drawing = true;
+  try { cv.setPointerCapture(pid); } catch (er) {}
+  add(p);
+});
+cv.addEventListener('pointermove', e => {
+  if (!drawing || e.pointerId !== pid) return;
+  e.preventDefault();
+  const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (list.length ? list : [e])) { add(at(ev)); if (done) break; }
+});
+const up = e => { if (e.pointerId !== pid) return; drawing = false; pid = null; if (!done && raw.length) say('파란 <b>선 끝</b>에서 이어서 결승까지 그려요'); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+let frameReq = 0;
+function add(p) {
+  const q = raw[raw.length - 1];
+  if (q && Math.hypot(p.x - q.x, p.y - q.y) < 0.35) return;
+  raw.push(p);
+  // 결승선을 지났는지
+  const loc = L.project(T, p.x, p.y, T.n - 14, T.n - 1);
+  if (raw.length > 20 && loc.i >= T.n - 3 && loc.dist <= T.W[loc.i] + 2.5) { finish(); return; }
+  if (!frameReq) frameReq = requestAnimationFrame(() => { frameReq = 0; paint(); });
+}
+function finish() {
+  done = true; drawing = false; pid = null;
+  if (!opt) { say('라인을 계산하는 중이에요…'); paint(); return; }
+  score();
+}
+
+// ---------- 점수 ----------
+const fmt = t => t.toFixed(2);
+function bestMap() { try { const m = JSON.parse(ls.get(K_BEST) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
+function score() {
+  result = L.judge(T, raw, opt, opt.scale);
+  $('legend').hidden = false; $('optBtn').disabled = false; $('replay').disabled = !!result.skip;
+  if (result.skip) {
+    resEl.innerHTML = `<div class="big"><span class="t" style="color:var(--bad);font-size:30px">건너뛰었어요 🙈</span></div><div>풀밭을 가로질러 다음 직선으로 넘어갔어요. 트랙을 따라 처음부터 결승까지 그려요</div>`;
+    resEl.hidden = false; say('<b>다시 그리기</b>를 눌러 트랙을 따라 그려요', true); paint(); return;
+  }
+  const r = Daese.rider ? Daese.rider() : '', who = r || '-', m = bestMap(), mine = (m[who] || {})[T.id];
+  const isBest = !mine || result.time < mine;
+  if (isBest) { m[who] = Object.assign({}, m[who], { [T.id]: Math.round(result.time * 100) / 100 }); ls.set(K_BEST, JSON.stringify(m)); }
+  const gap = result.time - opt.time;
+  const tips = result.tips.slice(0, 2);
+  if (gap <= 0.3) tips.unshift(gap <= 0.05 ? '추천 라인만큼 빨라요! 라인 박사예요 🏆' : '추천 라인이랑 거의 같아요! 아주 좋은 라인이에요 👍');
+  else if (!tips.length) tips.push('추천 라인(노란 점선)을 보고 어디가 다른지 찾아봐요');
+  resEl.innerHTML = `<div class="big"><span class="t">${fmt(result.time)}<small>초</small></span>
+    <span class="gap">${gap > 0.005 ? `추천 라인보다 <b>+${fmt(gap)}</b>초` : `추천 라인 <b>${fmt(opt.time)}</b>초보다 빨라요!`}</span></div>
+    <ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>
+    <div class="me">${isBest && mine ? '🎉 ' : ''}${r ? r + ' ' : ''}${def.name} 최고 ${fmt(isBest ? result.time : mine)}초${isBest && mine ? ' (새 기록!)' : ''} · 추천 라인 ${fmt(opt.time)}초</div>`;
+  resEl.hidden = false;
+  say('선 색깔이 속도예요. <b>주황</b>은 느린 곳, <b>초록</b>은 빠른 곳이에요');
+  if (window.Daese && Daese.egg) {
+    Daese.egg('line');
+    if (gap <= 0.3) setTimeout(() => Daese.egg('lineace'), 3600);
+  }
+  if (window.DaeseGames && typeof DaeseGames.played === 'function') { try { DaeseGames.played('line'); } catch (e) {} }
+  run();
+}
+
+// ---------- 달리는 모습 (3배 빠르게). 추천 라인을 켜면 노란 점과 같이 달려요 ----------
+function posAt(P, tt, t) {
+  let lo = 0, hi = tt.length - 1;
+  if (t >= tt[hi]) return P[hi];
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tt[m] <= t) lo = m; else hi = m; }
+  const f = (t - tt[lo]) / Math.max(1e-6, tt[hi] - tt[lo]);
+  return { x: P[lo].x + (P[hi].x - P[lo].x) * f, y: P[lo].y + (P[hi].y - P[lo].y) * f };
+}
+function run() {
+  cancelAnimationFrame(anim);
+  if (!result || result.skip) return;
+  const SPEED = 3, t0 = performance.now(), endMine = result.tt[result.tt.length - 1], endOpt = opt.tt[opt.tt.length - 1];
+  const step = now => {
+    const t = (now - t0) / 1000 * SPEED / opt.scale;   // 모델 시간
+    const dots = [];
+    if (showOpt) dots.push(Object.assign({ col: '#ffd23f' }, posAt(opt.P, opt.tt, t)));
+    dots.push(Object.assign({ col: '#40d9ff' }, posAt(result.P, result.tt, t)));
+    paint(dots);
+    if (t < Math.max(endMine, showOpt ? endOpt : 0) + 0.4) anim = requestAnimationFrame(step); else anim = 0;
+  };
+  anim = requestAnimationFrame(step);
+}
+
+$('clear').addEventListener('click', load);
+$('replay').addEventListener('click', run);
+$('optBtn').addEventListener('click', () => {
+  showOpt = !showOpt;
+  $('optBtn').textContent = showOpt ? '추천 라인 숨기기' : '추천 라인 보기';
+  if (showOpt) say('<b style="color:var(--best)">노란 점선</b>이 추천 라인이에요. 버름 바깥(높은 곳)으로 들어가서 부드럽게 빠져나와요. 노란 점이랑 경주해 봐요!');
+  run();
+});
+let rt = 0;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const keep = result; layout(); if (keep) paint(); }, 150); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (T) layout(); });
+load();
+})();
+</script>
+</body>
+</html>
