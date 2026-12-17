@@ -340,6 +340,8 @@ let rt = 0;
 addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (T) layout(); }, 150); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (T) layout(); });
 load();
+// 들어오면 바로 찾은 것으로 쳐요. 다른 숨은 게임처럼, 다음부터는 퀴즈를 맞혀야 열려요
+if (window.Daese && Daese.egg) setTimeout(() => Daese.egg('line'), 1500);
 })();
 </script>
 </body>
