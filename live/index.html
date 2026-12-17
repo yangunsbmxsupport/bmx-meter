@@ -75,15 +75,22 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .row .left{margin-right:auto}
 .row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;cursor:pointer}
 .row .go{background:var(--acc);color:#000;border-color:var(--acc)}
-@media (max-width:560px){h1{font-size:16px}.home span,#fsBtn{display:none}#net{font-size:12px}}
+@media (max-width:560px){h1{font-size:16px}.home span{display:none}#net{font-size:12px}}
+/* 전체 화면: 머리줄·아래 줄을 숨기고 아이 칸만 크게. 폰·패드는 가로로 돌리면 저절로, 노트북은 전체 화면 버튼으로 */
+body.clean header,body.clean #snBar{display:none!important}
+body.clean.peek header{display:flex!important}body.clean.peek #snBar{display:flex!important}
+#peek{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;display:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #444;background:rgba(20,20,20,.75);color:#f4f4f4;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
+body.clean #peek{display:block}
+body.clean{padding-top:env(safe-area-inset-top)}body.clean.peek{padding-top:0}
 /* 아이폰 사파리: 다른 도구처럼 분홍 머리줄을 상태 막대 밑까지 올려요 (위가 검게 번지고 머리줄 글자가 뿌옇게 보이던 것 고침) */
 body{padding-top:0}
 header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
-<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="대세 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>대세 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../meter/" title="대세 페달로">대세 단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn">전체 화면</button><button id="senBtn" title="이 기기에 케이던스 센서나 파워미터를 직접 붙여요 (단체 훈련)">센서 붙이기</button><button id="codeBtn">팀 코드</button></header>
+<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="대세 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>대세 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../meter/" title="대세 페달로">대세 단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn" title="아이 칸만 크게 보여요">전체 화면</button><button id="senBtn" title="이 기기에 케이던스 센서나 파워미터를 직접 붙여요 (단체 훈련)">센서 붙이기</button><button id="codeBtn">팀 코드</button></header>
 <main id="grid" aria-live="off"></main>
+<button id="peek" aria-label="메뉴 보기">메뉴</button>
 <div id="codeBox" hidden>
  <form id="codeForm">
   <h2>팀 코드</h2>
@@ -273,17 +280,46 @@ function runDemo() {
 let wake = null;
 async function keepAwake() { if (!('wakeLock' in navigator) || wake) return; try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+// 폰·패드(손가락 화면)는 가로로 돌리면 저절로 전체 화면, 세로로 돌리면 원래대로. 노트북은 전체 화면 버튼 (Esc로 나가요)
 const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-if (!fsOk) $('fsBtn').hidden = true;
+const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const touchLand = matchMedia('(pointer: coarse) and (orientation: landscape)');
+let manual = false, peekT = 0;
+function setClean() {
+  const on = manual || (touchLand.matches && !touchLand._off) || isFs();
+  document.body.classList.toggle('clean', on);
+  if (!on) document.body.classList.remove('peek');
+  $('fsBtn').textContent = on ? '전체 화면 끄기' : '전체 화면';
+  lastN = -1; layout();
+}
+function peek(on) {
+  clearTimeout(peekT);
+  document.body.classList.toggle('peek', on);
+  $('peek').textContent = on ? '메뉴 닫기' : '메뉴';
+  if (on) peekT = setTimeout(() => peek(false), 8000);
+  lastN = -1; layout();
+}
+$('peek').onclick = () => peek(!document.body.classList.contains('peek'));
 $('fsBtn').onclick = () => {
-  const el = document.documentElement;
-  if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-  else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  const on = document.body.classList.contains('clean');
+  if (on) {
+    manual = false; peek(false);
+    if (touchLand.matches) touchLand._off = true;   // 가로인 채로 끄면 다시 돌릴 때까지 꺼 둬요
+    if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    manual = true; keepAwake();
+    if (fsOk) { const el = document.documentElement; try { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  }
+  setClean();
 };
+const onLand = () => { touchLand._off = false; setClean(); };
+if (touchLand.addEventListener) touchLand.addEventListener('change', onLand); else if (touchLand.addListener) touchLand.addListener(onLand);
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!isFs()) manual = false; setClean(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('codeBox').hidden = true; $('goalBox').hidden = true; } });
 
 layout();
 keepAwake();
+setClean();
 setInterval(draw, 250);
 // 단체 훈련: 이 기기에 센서를 직접 붙여요 (sensors.js). 붙인 아이도 다른 칸처럼 나오고, 다른 단체 화면에도 보내요
 if (!demo && window.DaeseSensors) {
