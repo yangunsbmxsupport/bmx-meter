@@ -116,11 +116,28 @@
   }
   // 블루파이(아이폰)는 서비스로 거르면 목록이 비어 나와서, 흔한 센서 이름(앞글자)으로도 걸러요. 그래도 안 보이면 모든 기기 보기
   const SENSOR_NAMES = ['ASSIOMA','CYCPLUS','Cycplus','RDR','CAD','Cad','SPD','Spd','Wahoo','WAHOO','RPM','Magene','MAGENE','S3','XOSS','iGS','IGS','COOSPO','Coospo','MOOFIT','Moofit','Stages','4iiii','Garmin','Favero','Rally','Vector','Cadence','CADENCE','Speed','SPEED','BK','Polar','ZWIFT','Zwift','SRAM','Power','POWER'];
-  async function pickSensor(L, two, all) {
+  // 아이마다 기억한 센서 이름 (아이 정보 → 기록장 아이정보 탭이라 다른 기기에서도 따라와요)
+  const kidSen = kid => (kid && DS.prof ? String(DS.prof(kid).sen || '') : '').split(',').map(x => x.trim()).filter(Boolean);
+  function mineFor(L, two) { const n = kidSen(L.kid); return two ? n.filter(x => !(L.s && L.s.name === x)) : n; }
+  // 페달을 돌려 회전(파워미터는 파워)이 잡힌 센서 이름을 그 아이 것으로 기억해요
+  function remember(L) {
+    if (!L.kid || !DS.setProf) return;
+    const ok = [L.s, L.s2].filter(x => x && x.ok && x.name && x.name !== '센서').map(x => x.name);
+    if (!ok.length) return;
+    const old = kidSen(L.kid);
+    if (ok.length === 1 && old.includes(ok[0])) return;   // 듀오 한쪽만 확인됐을 때 기억한 짝을 지우지 않아요
+    const v = ok.join(',').slice(0, 60);
+    if (v === old.join(',')) return;
+    DS.setProf(L.kid, { sen: v });
+    DS.toast(`${L.kid} 센서로 기억했어요: ${ok.join(' + ')}`);
+  }
+  async function pickSensor(L, two, mode) {
     if (!bt) return;
     let device;
     release();   // 같은 폰의 대세 페달 화면이 쥐고 있는 센서를 놓게 해요
-    const opt = all ? { acceptAllDevices: true, optionalServices: [CSC, CP] }
+    const mine = mode ? [] : mineFor(L, two);
+    const opt = mode === 'all' ? { acceptAllDevices: true, optionalServices: [CSC, CP] }
+      : mine.length ? { filters: mine.map(n => ({ namePrefix: n })), optionalServices: [CSC, CP] }   // 기억한 센서만 보여요
       : { filters: [{ services: [CSC] }, { services: [CP] }].concat(SENSOR_NAMES.map(n => ({ namePrefix: n }))), optionalServices: [CSC, CP] };
     try { device = await bt.requestDevice(opt); }
     catch (e) {
@@ -264,9 +281,16 @@
     const bad = lanes.filter(L => L.q).length;
     if (bad >= 2 || (bad >= 1 && linked() >= 4)) { slowFor += dt; if (slowFor > 20 && t - slowSaid > 120) { slowSaid = t; DS.toast(`센서 ${bad}개 신호가 늦게 와요. 이 기기에 센서가 너무 많은 것 같아요. 한두 명은 다른 기기에서 붙여 주세요`, 'bad', { label: '센서 보기', run: openSheet }); } }
     else slowFor = 0;
+    // 붙인 다음 페달을 돌려 회전이 잡히면 그 센서를 확인했다고 표시하고 아이 것으로 기억해요
+    lanes.forEach(L => {
+      let ch = false;
+      if (L.s && !L.s.ok && L.s.state === 'connected' && (L.calc.rate > 0 || (L.s.pw && L.s.pw.w > 0))) { L.s.ok = true; ch = true; }
+      if (L.s2 && !L.s2.ok && L.s2.state === 'connected' && L.s2.pw && L.s2.pw.w > 0) { L.s2.ok = true; ch = true; }
+      if (ch) { remember(L); if (box && !box.hidden) drawSheet(); }
+    });
     drawBar();
     // 센서 창이 열려 있으면 페달을 돌린 센서가 어느 아이 줄인지 바로 보여요
-    if (box && !box.hidden) box.querySelectorAll('[data-rpm]').forEach(el => { const L = lanes[+el.dataset.rpm]; if (L && L.s && L.s.state === 'connected') el.textContent = (L.live && L.cad >= 1 ? Math.round(L.cad) + 'rpm 돌리는 중' + (L.real && L.power != null ? ` · 실제 ${L.power}W` : '') : '연결됨') + (L.q === 2 ? ' · 신호 끊김' : L.q === 1 ? ' · 신호 느림' : L.rx.length ? ` · 신호 좋음 (초당 ${L.rate.toFixed(1)}번)` : ''); el.style.color = L.q ? '#ff8a5c' : ''; });
+    if (box && !box.hidden) box.querySelectorAll('[data-rpm]').forEach(el => { const L = lanes[+el.dataset.rpm]; if (L && L.s && L.s.state === 'connected') el.textContent = (L.live && L.cad >= 1 ? Math.round(L.cad) + 'rpm 돌리는 중 ✓' + (L.real && L.power != null ? ` · 실제 ${L.power}W` : '') : L.s.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요') + (L.q === 2 ? ' · 신호 끊김' : L.q === 1 ? ' · 신호 느림' : L.rx.length ? ` · 신호 좋음 (초당 ${L.rate.toFixed(1)}번)` : ''); el.style.color = L.q ? '#ff8a5c' : ''; });
   }
 
   // ---------- 저장 ----------
@@ -403,12 +427,12 @@ ${note ? `<div id="snNote">${note}</div>` : ''}
 ${!bt ? `<div id="snNote">${isApple ? '<b>아이폰·아이패드 사파리와 크롬은 블루투스 센서를 못 붙여요.</b> App Store의 <b>Bluefy</b>로 이 주소를 열어 주세요.' : '<b>이 브라우저는 블루투스 센서를 못 붙여요.</b> 크롬이나 엣지로 열어 주세요.'}</div>` : ''}
 ${lanes.map((L, i) => {
       const s = L.s, st = s ? s.state : '';
-      const sen = !bt ? '<span>블루투스 안 됨</span>' : !s ? `<button data-a="sensor" data-i="${i}">센서 붙이기</button><button class="lk" data-a="sensorAll" data-i="${i}">안 보이면 모든 기기</button>`
+      const sen = !bt ? '<span>블루투스 안 됨</span>' : !s ? (kidSen(L.kid).length ? `<button data-a="sensor" data-i="${i}">${esc(L.kid)} 센서 붙이기</button><small>${esc(kidSen(L.kid).join(' + '))}</small><button class="lk" data-a="sensorAny" data-i="${i}">다른 센서</button>` : `<button data-a="sensor" data-i="${i}">센서 붙이기</button>`) + `<button class="lk" data-a="sensorAll" data-i="${i}">안 보이면 모든 기기</button>`
         : `<i class="${st === 'connected' ? 'ok' : st === 'connecting' ? 'wait' : ''}"></i><span>${esc(s.name)} · <b data-rpm="${i}">${st === 'connected' ? '연결됨' : st === 'connecting' ? '연결 중' : '끊김'}</b></span>${st === 'idle' ? `<button data-a="relink" data-i="${i}">연결</button>` : ''}<button data-a="unsensor" data-i="${i}" aria-label="센서 빼기">✕</button>`;
       const s2 = L.s2, st2 = s2 ? s2.state : '';
       const duo = !bt || !isDuo(L.s) ? '' : s2
-        ? `<div class="snR"><div class="snS"><i class="${st2 === 'connected' ? 'ok' : st2 === 'connecting' ? 'wait' : ''}"></i><span>반대쪽 ${esc(s2.name)} · ${st2 === 'connected' ? '연결됨' : st2 === 'connecting' ? '연결 중' : '끊김'}</span>${st2 === 'idle' ? `<button data-a="relink2" data-i="${i}">연결</button>` : ''}<button data-a="unsensor2" data-i="${i}" aria-label="반대쪽 페달 빼기">✕</button></div></div>`
-        : `<div class="snR"><button data-a="sensor2" data-i="${i}">듀오 반대쪽 페달 붙이기</button><button class="lk" data-a="sensor2All" data-i="${i}">안 보이면 모든 기기</button><small>듀오는 페달 두 개를 다 붙여야 양발 파워가 나와요</small></div>`;
+        ? `<div class="snR"><div class="snS"><i class="${st2 === 'connected' ? 'ok' : st2 === 'connecting' ? 'wait' : ''}"></i><span>반대쪽 ${esc(s2.name)} · ${st2 === 'connected' ? (s2.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요') : st2 === 'connecting' ? '연결 중' : '끊김'}</span>${st2 === 'idle' ? `<button data-a="relink2" data-i="${i}">연결</button>` : ''}<button data-a="unsensor2" data-i="${i}" aria-label="반대쪽 페달 빼기">✕</button></div></div>`
+        : `<div class="snR"><button data-a="sensor2" data-i="${i}">듀오 반대쪽 페달 붙이기</button>${mineFor(L, true).length ? `<button class="lk" data-a="sensor2Any" data-i="${i}">다른 센서</button>` : ''}<button class="lk" data-a="sensor2All" data-i="${i}">안 보이면 모든 기기</button><small>듀오는 페달 두 개를 다 붙여야 양발 파워가 나와요</small></div>`;
       const g = L.g;
       const info = !L.kid ? '<small>이니셜을 눌러 누가 타는지 골라요</small>'
         : g.w > 0 ? `<small>${g.w}kg · 자전거 ${g.bike}kg · ${g.ring}/${g.cog} · ${esc(g.tire)}</small><button data-a="prof" data-i="${i}">아이 정보</button>`
@@ -454,8 +478,10 @@ ${lanes.map((L, i) => {
     if (!L) return;
     if (a === 'sensor') pickSensor(L);
     else if (a === 'sensor2') pickSensor(L, true);
-    else if (a === 'sensorAll') pickSensor(L, false, true);
-    else if (a === 'sensor2All') pickSensor(L, true, true);
+    else if (a === 'sensorAny') pickSensor(L, false, 'any');
+    else if (a === 'sensorAll') pickSensor(L, false, 'all');
+    else if (a === 'sensor2Any') pickSensor(L, true, 'any');
+    else if (a === 'sensor2All') pickSensor(L, true, 'all');
     else if (a === 'relink' || a === 'relink2') { const x = a === 'relink' ? L.s : L.s2; if (x) { x.want = true; x.tries = 0; link(L, x); } }
     else if (a === 'unsensor') { drop(L, L.s2); drop(L, L.s); L.devId = L.devId2 = ''; keepLanes(); drawAll(); }
     else if (a === 'unsensor2') { drop(L, L.s2); L.devId2 = ''; keepLanes(); drawAll(); }

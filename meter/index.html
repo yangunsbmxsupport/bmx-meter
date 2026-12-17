@@ -187,6 +187,7 @@ main.pm{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"trq c
   <div class="box">
    <div class="row"><h2 style="flex:1">센서</h2><button class="go" id="addBtn">센서 추가</button></div>
    <p class="note">크랭크를 돌리거나 바퀴를 굴려 센서를 깨운 뒤 센서 추가를 눌러 목록에서 골라요. <b>파워미터</b>(아시오마 등)는 하나만 연결하면 실제 파워와 케이던스가 같이 나와요. 케이던스 센서와 속도 센서를 같이 쓰려면 한 번 더 눌러 하나 더 연결해요. 속도 센서가 없으면 케이던스와 기어비로 속도를 구해요.</p>
+   <button class="link" id="anyBtn" hidden>기억한 센서 말고 다른 센서 보기</button>
    <button class="link" id="allBtn">목록에 센서가 안 보이면 모든 기기 보기</button>
    <div id="sensors"></div>
   </div>
@@ -218,7 +219,7 @@ main.pm{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"trq c
   </div>
  </div>
 </div>
-<script src="../daese.js?v=42"></script>
+<script src="../daese.js?v=43"></script>
 <script src="fun.js?v=1"></script>
 <script>
 {
@@ -342,12 +343,35 @@ const uuid16 = n => '0000' + n + '-0000-1000-8000-00805f9b34fb';
 const CSC = uuid16('1816'), CSC_MEAS = uuid16('2a5b'), BAT = uuid16('180f'), BAT_LEVEL = uuid16('2a19'), CP = uuid16('1818'), CP_MEAS = uuid16('2a63');
 // 블루파이는 서비스로 거르면 목록이 비어 나와서, 흔한 센서 이름(앞글자)으로도 걸러요
 const SENSOR_NAMES = ['ASSIOMA','CYCPLUS','Cycplus','RDR','CAD','Cad','SPD','Spd','Wahoo','WAHOO','RPM','Magene','MAGENE','S3','XOSS','iGS','IGS','COOSPO','Coospo','MOOFIT','Moofit','Stages','4iiii','Garmin','Favero','Rally','Vector','Cadence','CADENCE','Speed','SPEED','BK','Polar','ZWIFT','Zwift','SRAM','Power','POWER'];
-async function pick(all) {
+// 아이마다 기억한 센서 이름 (아이 정보 → 기록장 아이정보 탭이라 단체 화면·다른 폰에서도 따라와요)
+const curKid = () => { const r = DS.rider ? DS.rider() : ''; return r && r !== '-' ? r : ''; };
+const kidSen = kid => (kid && DS.prof ? String(DS.prof(kid).sen || '') : '').split(',').map(x => x.trim()).filter(Boolean);
+// 페달을 돌려 회전(파워미터는 파워)이 잡힌 센서를 지금 아이 것으로 기억해요
+function rememberSen() {
+  const kid = curKid(); if (!kid || !DS.setProf) return;
+  const ok = [...sensors.values()].filter(s => s.ok && s.state === 'connected' && s.device.name).map(s => s.device.name);
+  if (!ok.length) return;
+  const old = kidSen(kid);
+  if (ok.every(n => old.includes(n))) return;   // 이미 기억한 센서면 그대로 (듀오 한쪽만 잡혀도 짝을 안 지워요)
+  const v = ok.join(',').slice(0, 60);
+  DS.setProf(kid, { sen: v });
+  DS.toast(`${kid} 센서로 기억했어요: ${ok.join(' + ')}`);
+}
+function senBtns() {
+  if (!bt) return;
+  const kid = curKid(), mine = kidSen(kid);
+  $('addBtn').textContent = mine.length ? `${kid} 센서 추가` : '센서 추가';
+  $('anyBtn').hidden = !mine.length;
+}
+window.addEventListener('daese-prof', senBtns);
+async function pick(mode) {
   if (!bt) return;
   keepAwake();
+  const mine = mode ? [] : kidSen(curKid()).filter(n => ![...sensors.values()].some(s => s.state === 'connected' && s.device.name === n));
   // 블루파이(아이폰)는 0x1816 같은 숫자를 못 읽어서, 모든 브라우저가 아는 긴 문자열 주소로 보내요
-  const opt = all
+  const opt = mode === 'all'
     ? { acceptAllDevices: true, optionalServices: [CSC, CP, BAT] }
+    : mine.length ? { filters: mine.map(n => ({ namePrefix: n })), optionalServices: [CSC, CP, BAT] }   // 기억한 센서만 보여요
     : { filters: [{ services: [CSC] }, { services: [CP] }].concat(SENSOR_NAMES.map(n => ({ namePrefix: n }))), optionalServices: [CSC, CP, BAT] };
   let device;
   try { device = await bt.requestDevice(opt); }
@@ -480,6 +504,14 @@ function tick() {
   const t = now(), dt = t - lastTick; lastTick = t; if (dt <= 0) return;
   let wheelRevs = 0;
   for (const c of crankCSC.values()) c.check(t);
+  // 붙인 다음 페달을 돌려 회전(파워)이 잡히면 확인 표시하고 지금 아이 센서로 기억해요
+  let okNew = false;
+  sensors.forEach(s => {
+    if (s.ok || s.state !== 'connected') return;
+    const id = s.device.id, c = crankCSC.get(id), wv = wheels.get(id), p = pms.get(id);
+    if ((c && c.rate > 0) || (wv && wv.rate > 0) || (p && p.w > 0)) { s.ok = true; okNew = true; }
+  });
+  if (okNew) { rememberSen(); render(); }
   for (const c of wheels.values()) { c.check(t); wheelRevs += c.take(); }
   const w = cfg.demo ? null : fresh(wheels, t);
   if (cfg.demo) { S.cadence = cfg.demoRpm; S.cadLive = true; S.cadFrom = '체험 모드'; }
@@ -600,9 +632,10 @@ function show() {
 
 function render() {
   const list = [...sensors.values()];
+  senBtns();
   $('sensors').innerHTML = list.map(s => {
     const parts = [s.kind ? (s.hasCP ? s.kind : s.kind + ' 센서') : '센서'];
-    if (s.state === 'connected') parts.push('연결됨');
+    if (s.state === 'connected') parts.push(s.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요');
     if (s.battery != null) parts.push('배터리 ' + s.battery + '%');
     const btn = s.state === 'connected' ? '<button data-id="ID">끊기</button>'
       : s.state === 'connecting' ? '<button data-id="ID">연결 중… (취소)</button>'
@@ -804,6 +837,7 @@ function clearSession() {
   sessionId = null; saveFailed = false;
 }
 function riderLabel() {
+  senBtns();
   const b = $('riderBtn'), r = DS.rider();
   b.hidden = !DS.configured && !r;
   b.textContent = r || '누구?'; b.classList.toggle('none', !r);
@@ -854,8 +888,9 @@ $('resetBtn').addEventListener('click', async () => {
 });
 $('riderBtn').addEventListener('click', () => chooseRider());
 DS.kidBar($('kids'), riderLabel, { locked: () => S.rec ? '기록 중에는 아이를 바꿀 수 없어요. 끝·저장을 먼저 눌러요.' : '' });
-$('addBtn').addEventListener('click', () => pick(false));
-$('allBtn').addEventListener('click', () => pick(true));
+$('addBtn').addEventListener('click', () => pick());
+$('anyBtn').addEventListener('click', () => pick('any'));
+$('allBtn').addEventListener('click', () => pick('all'));
 const wheel = $('wheel'), demo = $('demo'), demoRpm = $('demoRpm');
 $('live').checked = cfg.live;
 $('live').addEventListener('change', () => { cfg.live = $('live').checked; store.set('live', cfg.live); if (!cfg.live && LV) LV.sender().stop(); liveTag(); });
