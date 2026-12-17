@@ -13,6 +13,8 @@
  * - 장난 입력 막기: 말이 안 되는 숫자(LIMITS)와 하루에 너무 많은 새 기록(DAY_MAX)은 받지 않아요.
  * - 지우기: 대세 보드에서 관리자 코드를 넣은 기기만 기록을 지울 수 있어요.
  *   시트에서 줄을 직접 지워도 돼요.
+ * - 기록 옮기기: 아이를 안 바꾸고 잰 기록은 저장 직후 폰에서, 또는 대세 보드 관리 모드에서 다른 아이로 옮겨요 (move).
+ * - 아이 정보: 아이정보 탭에 아이마다 한 줄 (몸무게·키·크랭크·자전거·기어·타이어). 다른 폰에서도 이니셜만 누르면 따라와요.
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: HD → YHD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
  *   옛 이니셜은 기억해 두어서, 아직 옛 이니셜을 쓰는 기기에서 저장해도 새 이니셜로 들어가고
  *   그 기기도 다음에 기록장에 연결될 때 새 이니셜로 저절로 바뀌어요.
@@ -24,7 +26,8 @@ const ADMIN_CODE = '여기에-관리자코드'; // ← 정모님만 아는 지�
 
 const RIDER_TAB = '선수';
 const FIXED = ['날짜시간', '이니셜', '기록ID'];
-const NOT_RECORDS = ['숨은비밀', '생일'];   // 훈련 기록이 아닌 탭 (선수 탭의 기록 수에 안 세요)
+const NOT_RECORDS = ['숨은비밀', '생일', '아이정보'];   // 훈련 기록이 아닌 탭 (선수 탭의 기록 수에 안 세요)
+const PROF_TAB = '아이정보';                 // 아이마다 몸무게·키·크랭크·자전거·기어·타이어 한 줄 (팀 코드가 있어야 받아요)
 const MAX_ROWS = 3000;               // 탭마다 보드로 보내는 최근 기록 수
 
 function doGet(e) { return handle_(e && e.parameter || {}); }
@@ -55,6 +58,8 @@ function handle_(p) {
       case 'delete': return withLock_(() => delete_(p));
       case 'deleteRider': return withLock_(() => deleteRider_(p));
       case 'renameRider': return withLock_(() => renameRider_(p));
+      case 'move': return withLock_(() => move_(p));
+      case 'profiles': return out_({ ok: true, profiles: profiles_() });
       default: return out_({ ok: false, error: 'action' });
     }
   } catch (err) {
@@ -153,7 +158,8 @@ const LIMITS = {
   '제자리 멀리뛰기(cm)': [20, 350], '점프 스쿼트(회)': [0, 300], '푸시업(회)': [0, 200], '플랭크(초)': [0, 900],
   '윗몸일으키기(회)': [0, 300], '벽 앉기(초)': [0, 900], '1분 버피(회)': [0, 50],
   '최대 파워(W)': [0, 2500], '평균 파워(W)': [0, 2500], '가장 빠른 랩(초)': [3, 900], '평균 랩(초)': [3, 900], '랩 수(바퀴)': [0, 200],
-  '힐 타임(초)': [0, 30], '반응 시간(초)': [0, 10], '손가락 반응(초)': [0, 10]
+  '힐 타임(초)': [0, 30], '반응 시간(초)': [0, 10], '손가락 반응(초)': [0, 10],
+  '몸무게(kg)': [15, 150], '키(cm)': [80, 220], '크랭크(mm)': [80, 190], '자전거 무게(kg)': [4, 20], '체인링(개)': [20, 60], '코그(개)': [9, 30], '바퀴 둘레(mm)': [1000, 2300]
 };
 const DAY_MAX = 60;   // 한 아이가 한 도구에 하루에 새로 저장할 수 있는 기록 수
 function dayCount_(app, rider) {
@@ -271,6 +277,35 @@ function history_(p) {
       rows: mine.map(r => [Math.round(r[0].getTime() / 60000), String(r[2])].concat(cols.map(c => typeof r[c] === 'number' ? r[c] : null)))
     };
   });
+}
+
+// ---------- 기록 하나를 다른 아이로 옮기기 ----------
+// 아이를 안 바꾸고 잰 기록을 바로잡아요. 기록ID로 줄을 찾아 이니셜만 바꾸고, 두 아이 기록 수를 다시 세요.
+function move_(p) {
+  const app = cleanApp_(p.app), to = alias_(cleanRider_(p.to));
+  if (riders_().indexOf(to) < 0) return { ok: false, error: 'rider' };
+  const id = String(p.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40);
+  const sh = SpreadsheetApp.getActive().getSheetByName(app);
+  const cell = id && sh && sh.getLastRow() > 1 ? sh.getRange(2, 3, sh.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).findNext() : null;
+  if (!cell) return { ok: false, error: 'gone' };
+  const rc = sh.getRange(cell.getRow(), 2), from = String(rc.getValue());
+  if (from !== to) {
+    rc.setValue(to);
+    if (NOT_RECORDS.indexOf(app) < 0) { recountRider_(from); recountRider_(to); }
+  }
+  return { ok: true, id: id, from: from, rider: to };
+}
+
+// ---------- 아이 정보 (대세 페달·폼이 이니셜만 누르면 불러와요) ----------
+function profiles_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(PROF_TAB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  return sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues().map(r => {
+    const o = { at: r[0] instanceof Date ? r[0].toISOString() : '', rider: String(r[1]) };
+    for (let c = 3; c < headers.length; c++) if (r[c] !== '' && r[c] != null) o[headers[c]] = r[c];
+    return o;
+  }).filter(o => o.rider);
 }
 
 // ---------- 지우기 (관리자 코드가 맞을 때만) ----------

@@ -38,6 +38,8 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .t.gone{opacity:.4}
 .top{flex:none;display:flex;align-items:center;gap:2cqw}
 .who{font:800 clamp(16px,min(15cqh,13cqw),64px)/1 var(--num);letter-spacing:.04em;color:var(--acc)}
+/* 센서 신호가 늦을 때 */
+.pace.slow{background:#5a2a00;color:#ffb27a}
 .pace{padding:.2em .8em;border-radius:999px;background:#333;color:#fff;font:400 clamp(11px,min(7cqh,5cqw),26px)/1.3 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
 .pace.hot{background:var(--acc);color:#000}.pace.fire{background:var(--fire);color:#000}
 .goal{margin-left:auto;flex:none;display:flex;align-items:baseline;gap:.35em;padding:.25em .7em;border-radius:12px;border:1px dashed #555;background:#0d0d0d;color:var(--dim);font:700 clamp(11px,min(6.5cqh,4.2cqw),24px)/1.2 "Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
@@ -80,7 +82,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 </style>
 </head>
 <body>
-<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="대세 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>대세 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../meter/" title="대세 페달로">대세 단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn">전체 화면</button><button id="codeBtn">팀 코드</button></header>
+<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="대세 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>대세 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../meter/" title="대세 페달로">대세 단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn">전체 화면</button><button id="senBtn" title="이 기기에 케이던스 센서를 직접 붙여요 (단체 훈련)">센서 붙이기</button><button id="codeBtn">팀 코드</button></header>
 <main id="grid" aria-live="off"></main>
 <div id="codeBox" hidden>
  <form id="codeForm">
@@ -100,8 +102,9 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
   <div class="row"><button type="button" class="left" id="goalDel">목표 지우기</button><button type="button" id="goalCancel">닫기</button><button class="go">확인</button></div>
  </form>
 </div>
-<script src="../daese.js?v=36"></script>
+<script src="../daese.js?v=37"></script>
 <script src="../live.js?v=1"></script>
+<script src="sensors.js?v=1"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -129,7 +132,7 @@ function layout() {
   const g = $('grid'), n = riders.size;
   if (!n) {
     g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
-    g.innerHTML = `<div class="empty"><b>아이들을 기다리는 중</b>아이들이 자기 폰에서 <b style="display:inline;font:700 16px 'Noto Sans KR'">대세 페달</b>을 켜고 페달을 돌리면 여기에 한 명씩 칸이 생겨요. 이 화면과 같은 팀 코드를 쓰는 폰만 나와요. 칸 위쪽 <b style="display:inline;font:700 16px 'Noto Sans KR'">목표</b>를 누르면 아이마다 목표 파워를 정해 지금 몇 %인지 볼 수 있어요.</div>`;
+    g.innerHTML = `<div class="empty"><b>아이들을 기다리는 중</b>아이들이 자기 폰에서 <b style="display:inline;font:700 16px 'Noto Sans KR'">대세 페달</b>을 켜고 페달을 돌리면 여기에 한 명씩 칸이 생겨요. 이 화면과 같은 팀 코드를 쓰는 폰만 나와요. 칸 위쪽 <b style="display:inline;font:700 16px 'Noto Sans KR'">목표</b>를 누르면 아이마다 목표 파워를 정해 지금 몇 %인지 볼 수 있어요.<br>단체 훈련 때는 오른쪽 위 <b style="display:inline;font:700 16px 'Noto Sans KR'">센서 붙이기</b>로 이 기기에 아이들 센서를 바로 붙여도 돼요.</div>`;
     lastN = 0; return;
   }
   const r = g.getBoundingClientRect(), W = r.width - 16, H = r.height - 16, gap = 8;
@@ -171,8 +174,8 @@ function draw() {
     const lost = now - x.at > LOST;
     const c = lost || !d.live ? 0 : +d.c || 0;
     q('.who').textContent = x.key;
-    const pc = q('.pace'); pc.textContent = lost ? (x.bye ? '나감' : '끊김') : pace(c);
-    pc.className = 'pace' + (c >= FIRE ? ' fire' : c >= 95 ? ' hot' : '');
+    const pc = q('.pace'); pc.textContent = lost ? (x.bye ? '나감' : '끊김') : d.q === 2 ? '센서 신호 끊김' : d.q === 1 ? '센서 신호 느림' : pace(c);   // q: 단체 화면에 직접 붙인 센서의 수신 상태
+    pc.className = 'pace' + (d.q && !lost ? ' slow' : c >= FIRE ? ' fire' : c >= 95 ? ' hot' : '');
     const tm = q('.time'); tm.textContent = d.t > 0 ? clock(d.t) : ''; tm.className = 'time' + (d.rec ? ' rec' : '');
     q('.pw .v').textContent = lost ? '--' : num(d.p);
     q('.cd .v').textContent = lost || !d.live ? '--' : num(d.c);
@@ -282,6 +285,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('codeBox
 layout();
 keepAwake();
 setInterval(draw, 250);
+// 단체 훈련: 이 기기에 센서를 직접 붙여요 (sensors.js). 붙인 아이도 다른 칸처럼 나오고, 다른 단체 화면에도 보내요
+if (!demo && window.DaeseSensors) {
+  window.DaeseSensorsCount = n => { $('senBtn').textContent = n ? `센서 ${n}` : '센서 붙이기'; };
+  DaeseSensors.mount({ onPack: onData, after: $('grid') });
+  $('senBtn').onclick = () => DaeseSensors.open();
+} else $('senBtn').hidden = true;
 if (demo) { $('codeBtn').hidden = true; runDemo(); } else start();
 }
 </script>

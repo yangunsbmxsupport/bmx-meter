@@ -71,21 +71,258 @@
   const sameItem = (a, b) => a.app === b.app && a.id === b.id && a.at === b.at;
   function keepOut(item) { const a = outbox().filter(x => !(x.app === item.app && x.id === item.id)); a.push(item); setOut(a); }
 
-  async function save(app, values, id) {
+  // ---------- 다른 아이로 옮긴 기록 ----------
+  // 저장한 뒤 "다른 아이로 옮기기"를 누르면, 그 기록ID를 나중에 다시 저장해도(랩타임은 바퀴마다 같은 줄을 고쳐 써요) 옮긴 아이로 가요.
+  const K_MOVED = 'daese_moved';
+  const movedMap = () => { try { return JSON.parse(get(K_MOVED) || '{}') || {}; } catch (e) { return {}; } };
+  function setMoved(app, id, from, to) {
+    const m = movedMap(); m[app + '|' + id] = { from, to, t: Date.now() };
+    const keys = Object.keys(m).sort((a, b) => m[b].t - m[a].t).slice(0, 60), out = {};
+    keys.forEach(k => { out[k] = m[k]; });
+    set(K_MOVED, JSON.stringify(out));
+  }
+  /** 이 기록이 누구 것으로 가야 하는지. 페이지가 다른 아이를 직접 골랐으면 그 아이예요 */
+  function whoFor(app, id, rider) {
+    const m = movedMap()[app + '|' + id];
+    return m && m.from === rider ? m.to : rider;
+  }
+  const lastItems = {};   // 이 폰에서 방금 저장한 기록 (옮길 때 다시 보내려고 기억해요)
+  const QUIET_APPS = () => [EGG_APP, BDAY_APP, PROF_APP];
+
+  /** 기록 저장. opts.rider: 이 아이로 (안 주면 지금 고른 아이), opts.quiet: 저장 뒤 '다른 아이로' 줄을 안 띄워요 */
+  async function save(app, values, id, opts) {
     if (!API) throw fail('noapi');
+    opts = opts || {};
+    id = id || newId();
     // 첫 기다림 전에 이니셜을 읽어요 (페이지가 저장을 부르고 바로 이니셜을 되돌려 놔요)
-    const item = { code: get(K_CODE), action: 'save', app, rider: get(K_RIDER), id: id || newId(), at: new Date().toISOString(), values };
+    const rider = whoFor(app, id, opts.rider || get(K_RIDER));
+    const item = { code: get(K_CODE), action: 'save', app, rider, id, at: new Date().toISOString(), values };
+    lastItems[app + '|' + id] = { at: item.at, values, rider };
+    const quiet = opts.quiet || QUIET_APPS().includes(app);
     try {
       const j = await send(item, true);
       setOut(outbox().filter(x => !(x.app === item.app && x.id === item.id)));   // 같은 기록의 옛 보관본은 이제 필요 없어요
       setTimeout(flush, 300);
+      if (!quiet) moveBar(app, id, (j && j.rider) || rider);
       return j;
     } catch (e) {
       if (e.kind !== 'net') throw e;
       keepOut(item);
+      if (!quiet) moveBar(app, id, rider);
       return { ok: true, id: item.id, rider: item.rider, queued: true };
     }
   }
+
+  /** 기록 하나를 다른 아이 이니셜로 옮겨요. src: { at, values } (보드에서 옮길 때 그 줄 값) */
+  async function move(app, id, to, src) {
+    if (!RIDER_RE.test(to || '')) throw fail('', '이니셜이 맞지 않아요.');
+    const key = app + '|' + id;
+    const box = outbox(), q = box.find(x => x.app === app && x.id === id);
+    let from = q ? q.rider : (lastItems[key] || {}).rider || (src && src.rider) || '';
+    if (q) {   // 아직 못 보낸 기록이면 보관함에서 이니셜만 바꿔요
+      q.rider = to; setOut(box);
+      done();
+      return { ok: true, queued: true };
+    }
+    let j;
+    try { j = await call({ action: 'move', app, id, to }, true); }
+    catch (e) {
+      // 기록장 스크립트가 아직 옛 버전이거나 그 줄을 못 찾으면: 같은 기록ID로 새 이니셜과 같은 값을 다시 보내서 그 줄을 고쳐 써요
+      if (e.kind !== 'action' && e.kind !== 'gone') throw e;
+      const s = src || lastItems[key];
+      if (!s || !s.values) throw fail('', '이 기록은 여기서 옮길 수 없어요. 보드 관리 모드에서 옮겨 주세요.');
+      const item = { code: get(K_CODE), action: 'save', app, rider: to, id, at: s.at || new Date().toISOString(), values: s.values };
+      try { j = await send(item, true); }
+      catch (e2) { if (e2.kind !== 'net') throw e2; keepOut(item); j = { ok: true, queued: true }; }
+    }
+    if (j && j.from) from = j.from;
+    done();
+    return j;
+    function done() {
+      if (from) setMoved(app, id, from, to);
+      if (lastItems[key]) lastItems[key].rider = to;
+      try { window.dispatchEvent(new CustomEvent('daese-moved', { detail: { app, id, from, to } })); } catch (e) {}
+    }
+  }
+
+  // 저장한 뒤 몇 초 동안 화면 아래에 "YHD 기록 · 다른 아이로" 줄을 띄워요 (아이를 안 바꾸고 잰 기록을 바로 옮기게)
+  let mvEl = null, mvTimer = 0;
+  const mvHidden = {};   // ✕로 닫은 기록은 다시 안 띄워요
+  function moveBar(app, id, rider, force) {
+    if (!force && (kids().length < 2 || mvHidden[app + '|' + id])) return;
+    style();
+    clearTimeout(mvTimer);
+    if (!mvEl) { mvEl = document.createElement('div'); mvEl.className = 'ds-mv'; mvEl.setAttribute('role', 'status'); document.body.appendChild(mvEl); }
+    const others = kids().filter(r => r !== rider);
+    mvEl.innerHTML = `<div class="ds-mvTop"><span>저장한 기록</span><b>${esc(rider)}</b><button type="button" data-mv="open">다른 아이로 옮기기</button><button type="button" class="ds-mvX" data-mv="x" aria-label="닫기">✕</button></div>`;
+    mvEl.hidden = false;
+    const hide = () => { if (mvEl) mvEl.hidden = true; clearTimeout(mvTimer); };
+    const arm = ms => { clearTimeout(mvTimer); mvTimer = setTimeout(hide, ms); };
+    arm(9000);
+    mvEl.onclick = async e => {
+      const b = e.target.closest('button[data-mv]'); if (!b) return;
+      const act = b.dataset.mv;
+      if (act === 'x') { mvHidden[app + '|' + id] = 1; hide(); return; }
+      if (act === 'open') {
+        arm(20000);
+        mvEl.innerHTML = `<div class="ds-mvTop"><span><b>${esc(rider)}</b> 기록을 누구 것으로?</span><button type="button" class="ds-mvX" data-mv="x" aria-label="닫기">✕</button></div><div class="ds-mvKids">${others.map(r => `<button type="button" data-mv="to" data-r="${esc(r)}">${esc(r)}</button>`).join('')}<button type="button" class="ds-mvMore" data-mv="more">다른 이니셜</button></div>`;
+        return;
+      }
+      let to = b.dataset.r;
+      if (act === 'more') {
+        hide();
+        const keep = get(K_RIDER);
+        to = await pick({ title: `${rider} 기록을 누구 것으로 옮길까요?`, note: '고른 아이 기록으로 옮겨요. 지금 고른 아이는 그대로예요.', remember: false });
+        set(K_RIDER, keep);
+        if (!to || to === rider) return;
+      }
+      if (!to) return;
+      hide();
+      try {
+        await move(app, id, to);
+        const cur = get(K_RIDER);
+        if (cur === rider) toast(`${to} 기록으로 옮겼어요. 지금은 ${rider} 차례로 되어 있어요`, 'ok', { label: `${to}로 바꾸기`, run: () => { set(K_RIDER, to); notify(); } });
+        else toast(`${to} 기록으로 옮겼어요 ✓`, 'ok');
+      } catch (err) { toast(err.message, 'bad'); }
+    };
+  }
+
+  /** 재는 화면에 지금 누구 기록인지 크게 보여 줘요. rider: 이니셜, '-'는 연습, ''는 아직 안 고름 */
+  function whoTag(el, rider) {
+    if (!el) return;
+    style();
+    el.classList.add('ds-who');
+    const r = rider === undefined ? get(K_RIDER) : rider;
+    el.classList.toggle('none', !r || r === '-');
+    el.innerHTML = r === '-' ? '<small>지금</small><b>연습</b><small>저장 안 함</small>' : r ? `<small>지금 기록</small><b>${esc(r)}</b>` : '<small>지금 기록</small><b>누구?</b><small>이니셜을 골라요</small>';
+  }
+
+  // ---------- 아이 정보 (폰에 먼저 저장하고 기록장 아이정보 탭에도 맞춰 둬요. 공개 저장소에는 절대 안 올라가요) ----------
+  // 몸무게·키·크랭크 길이·자전거 무게·기어·타이어. 이니셜만 누르면 대세 페달·여러 명·폼이 저절로 불러와요.
+  const K_PROF = 'daese_prof';
+  const TIRES = [['20x1-1/8', '20 x 1-1/8 (451)', 1555], ['20x1-3/8', '20 x 1-3/8 (451)', 1595], ['20x1.5', '20 x 1.5 (406)', 1475], ['20x1.6', '20 x 1.6 (406)', 1490], ['20x1.75', '20 x 1.75 (406)', 1515], ['20x1.85', '20 x 1.85 (406)', 1530], ['20x2.0', '20 x 2.0 (406)', 1555], ['24x1.75', '24 x 1.75 크루저 (507)', 1825]];
+  const PROF_FIELDS = [
+    ['w', '몸무게', 'kg', 15, 150, '예: 30'], ['h', '키', 'cm', 80, 220, '예: 130'], ['crank', '크랭크 길이', 'mm', 80, 190, '예: 140'],
+    ['bike', '자전거 무게', 'kg', 4, 20, '예: 9'], ['ring', '체인링 이빨', '개', 20, 60, '예: 44'], ['cog', '코그 이빨', '개', 9, 30, '예: 16']
+  ];
+  const PROF_APP = '아이정보', PROF_ID = r => 'p-' + r;
+  const PROF_COLS = { w: '몸무게(kg)', h: '키(cm)', crank: '크랭크(mm)', bike: '자전거 무게(kg)', ring: '체인링(개)', cog: '코그(개)', tire: '타이어', wheel: '바퀴 둘레(mm)' };
+  const profAll = () => { try { const m = JSON.parse(get(K_PROF) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
+  const prof = r => (r && profAll()[r]) || {};
+  /** 아이 정보 바꾸기. 이 폰에 넣고 기록장 아이정보 탭에도 보내요 (신호가 없으면 보관했다가 보내요) */
+  function setProf(r, patch, local) {
+    if (!RIDER_RE.test(r || '')) return;
+    const m = profAll(), o = Object.assign({}, m[r] || {});
+    let changed = false;
+    Object.keys(patch).forEach(k => {
+      if (!PROF_COLS[k]) return;
+      const v = patch[k];
+      if (v === '' || v == null || (typeof v === 'number' && !(isFinite(v) && v > 0))) { if (k in o) { delete o[k]; changed = true; } }
+      else if (o[k] !== v) { o[k] = v; changed = true; }
+    });
+    if (o.tire && !o.wheel) { const t = TIRES.find(x => x[0] === o.tire); if (t) { o.wheel = t[2]; changed = true; } }
+    if (!changed && !local) return;
+    o._t = local || Date.now();
+    m[r] = o;
+    set(K_PROF, JSON.stringify(m));
+    try { window.dispatchEvent(new CustomEvent('daese-prof', { detail: { rider: r } })); } catch (e) {}
+    if (!local) profPush(r, o);
+  }
+  // 기록장 스크립트가 아이정보를 받는 새 버전일 때만 보내요 (옛 버전은 훈련 기록으로 세어 버려요)
+  const K_PROF_SRV = 'daese_prof_srv';
+  function profPush(r, o) {
+    if (!API || !get(K_CODE) || !get(K_PROF_SRV)) return;
+    const values = {};
+    Object.keys(PROF_COLS).forEach(k => { values[PROF_COLS[k]] = o[k] != null ? o[k] : ''; });
+    save(PROF_APP, values, PROF_ID(r), { rider: r, quiet: true }).catch(() => {});
+  }
+  // 기록장에 있는 아이 정보가 이 폰 것보다 새것이면 받아 와요 (다른 폰에서 넣은 값)
+  function profMerge(rows) {
+    if (!Array.isArray(rows)) return;
+    const m = profAll(); let ch = [];
+    rows.forEach(x => {
+      const r = String(x.rider || ''); if (!RIDER_RE.test(r)) return;
+      const t = Date.parse(x.at || '') || 0, mine = m[r];
+      if (mine && (mine._t || 0) >= t) return;
+      const o = { _t: t };
+      Object.keys(PROF_COLS).forEach(k => { const v = x[PROF_COLS[k]]; if (v !== '' && v != null) o[k] = k === 'tire' ? String(v) : +v; });
+      m[r] = o; ch.push(r);
+    });
+    if (!ch.length) return;
+    set(K_PROF, JSON.stringify(m));
+    ch.forEach(r => { try { window.dispatchEvent(new CustomEvent('daese-prof', { detail: { rider: r } })); } catch (e) {} });
+  }
+  function profRows(apps) {   // 보드처럼 기록장 전체를 받을 때 같이 들어 있는 아이정보 탭
+    const t = (apps || []).find(a => a && a.name === PROF_APP); if (!t) return;
+    profMerge(t.rows.map(row => { const o = { at: row[0], rider: row[1] }; t.headers.forEach((h, i) => { if (i > 2) o[h] = row[i]; }); return o; }));
+  }
+  let profAt = 0, profP = null;
+  function profFetch(force) {
+    if (!API || !get(K_CODE)) return Promise.resolve();
+    if (profP) return profP;
+    if (!force && Date.now() - profAt < 60e3) return Promise.resolve();
+    profAt = Date.now();
+    profP = call({ action: 'profiles' }).then(j => {
+      if (!Array.isArray(j.profiles)) return;
+      set(K_PROF_SRV, '1');
+      profMerge(j.profiles);
+      // 이 폰에서 고치고 아직 기록장에 없는(또는 더 새) 정보는 올려요
+      const srv = {}; j.profiles.forEach(x => { srv[x.rider] = Date.parse(x.at || '') || 0; });
+      const m = profAll();
+      Object.keys(m).forEach(r => { const o = m[r]; if (o && Object.keys(o).some(k => PROF_COLS[k]) && (o._t || 0) > (srv[r] || 0) + 1000) profPush(r, o); });
+    }).catch(() => {}).then(() => { profP = null; });
+    return profP;
+  }
+  // 예전에 폼(크랭크·키)과 페달(몸무게·자전거)에 따로 넣어 둔 값을 한 번 옮겨 와요
+  (function migrate() {
+    if (get('daese_prof_v1')) return;
+    try {
+      const m = profAll();
+      const body = JSON.parse(localStorage.getItem('daese_form_body') || '{}') || {};
+      Object.keys(body).forEach(r => {
+        if (!RIDER_RE.test(r)) return;
+        const b = body[r] || {}, o = m[r] = m[r] || {};
+        if (b.c > 0 && !o.crank) o.crank = +b.c;
+        if (b.h > 0 && !o.h) o.h = +b.h;
+      });
+      const me = get(K_RIDER);
+      if (RIDER_RE.test(me)) {
+        const g = k => { try { const v = localStorage.getItem('bmxpc_' + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } };
+        const o = m[me] = m[me] || {};
+        if (+g('wgt') > 0 && !o.w) o.w = +g('wgt');
+        if (+g('bike') > 0 && !o.bike) o.bike = +g('bike');
+        if (+g('ring') > 0 && !o.ring) o.ring = +g('ring');
+        if (+g('cog') > 0 && !o.cog) o.cog = +g('cog');
+        if (g('tire') && !o.tire) o.tire = String(g('tire'));
+        if (+g('wheel') > 0 && !o.wheel) o.wheel = +g('wheel');
+      }
+      Object.keys(m).forEach(r => { if (!Object.keys(m[r] || {}).length) delete m[r]; else m[r]._t = m[r]._t || Date.now(); });
+      if (Object.keys(m).length) set(K_PROF, JSON.stringify(m));
+    } catch (e) {}
+    set('daese_prof_v1', '1');
+  })();
+  /** 아이 정보 칸들 (고르기 창 안에 넣어요) */
+  function profHtml(r) {
+    const o = prof(r);
+    return PROF_FIELDS.map(([k, l, u, mn, mx, ph]) => `<label class="ds-pf">${l} <small>${u}</small><input class="ds-code" type="number" inputmode="decimal" data-pf="${k}" min="${mn}" max="${mx}" placeholder="${ph}" value="${o[k] != null ? esc(o[k]) : ''}"></label>`).join('')
+      + `<label class="ds-pf ds-pfw">타이어<select data-pf="tire"><option value="">모름</option>${TIRES.map(t => `<option value="${t[0]}"${o.tire === t[0] ? ' selected' : ''}>${t[1]}</option>`).join('')}</select></label>`;
+  }
+  function profRead(box, r) {
+    const p = {};
+    box.querySelectorAll('[data-pf]').forEach(el => {
+      const k = el.dataset.pf;
+      if (k === 'tire') {   // 타이어를 바꾸면 바퀴 둘레도 그 크기 기본값으로
+        p.tire = el.value;
+        if (!el.value) p.wheel = '';
+        else if (prof(r).tire !== el.value) { const t = TIRES.find(x => x[0] === el.value); if (t) p.wheel = t[2]; }
+        return;
+      }
+      const f = PROF_FIELDS.find(x => x[0] === k), v = parseFloat(el.value);
+      p[k] = v >= f[3] && v <= f[4] ? v : '';
+    });
+    return p;
+  }
+
 
   let flushing = false;
   async function flush() {
@@ -107,7 +344,7 @@
       }
     } finally { flushing = false; }
     if (done.length) setOut(outbox().filter(x => !done.some(d => sameItem(d, x))));
-    const shown = sent.filter(x => x.app !== EGG_APP && x.app !== BDAY_APP);   // 숨은 비밀은 조용히 보내요
+    const shown = sent.filter(x => x.app !== EGG_APP && x.app !== BDAY_APP && x.app !== PROF_APP);   // 숨은 비밀은 조용히 보내요
     if (shown.length) {
       try { window.dispatchEvent(new CustomEvent('daese-sent', { detail: { items: shown.map(x => ({ app: x.app, id: x.id, rider: x.rider })) } })); } catch (e) {}
       toast(`이 폰에 보관해 둔 기록 ${shown.length}개를 보드에 보냈어요 ✓`, 'ok');
@@ -119,7 +356,7 @@
     const els = document.querySelectorAll('[data-ds-outbox]');
     if (!els.length) return;
     style();
-    const n = outbox().filter(x => x.app !== EGG_APP).length;
+    const n = outbox().filter(x => x.app !== EGG_APP && x.app !== PROF_APP).length;
     els.forEach(el => {
       el.hidden = !n;
       el.className = 'ds-out';
@@ -709,6 +946,29 @@
     } catch (e) {}
   }
 
+  /** 한 아이 정보만 고치는 창 (여러 명 페달처럼 고르기 창 없이 바로). need: 'w' 면 몸무게 칸에 먼저 맞춰요 */
+  function profEdit(r, opts) {
+    opts = opts || {};
+    style();
+    return new Promise(resolve => {
+      if (!RIDER_RE.test(r || '')) { resolve(null); return; }
+      const back = document.createElement('div'); back.className = 'ds-back';
+      back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsPT">
+  <h2 id="dsPT">${esc(r)} 아이 정보</h2>
+  <p>${esc(opts.note || '모르는 칸은 비워 둬요. 이 폰과 팀 기록장에 저장해서 다른 폰에서도 이니셜만 누르면 불러와요.')}</p>
+  <div class="ds-pfs">${profHtml(r)}</div>
+  <div class="ds-row"><button id="dsPCancel">닫기</button><button class="ds-go" id="dsPOk">저장</button></div>
+</div>`;
+      document.body.appendChild(back);
+      const end = v => { back.remove(); resolve(v); };
+      back.querySelector('#dsPCancel').onclick = () => end(null);
+      back.querySelector('#dsPOk').onclick = () => { const p = profRead(back, r); setProf(r, p); end(prof(r)); };
+      back.addEventListener('click', e => { if (e.target === back) end(null); });
+      const f = back.querySelector(`[data-pf="${opts.need || 'w'}"]`);
+      if (f) setTimeout(() => { try { f.focus(); } catch (e) {} }, 50);
+    });
+  }
+
   const D = {
     configured: !!API,
     rider: () => get(K_RIDER),
@@ -719,7 +979,7 @@
     fileId,
     riders: () => call({ action: 'riders' }).then(j => { tidyKids(j.riders); return j.riders; }),
     /** 기록 탭들 ('숨은비밀' 탭은 빼고, 아이들 찾은 비밀로 따로 챙겨요) */
-    list: () => call({ action: 'list' }).then(j => { eggRows(j.apps); bdayRows(j.apps); return (j.apps || []).filter(a => a.name !== EGG_APP && a.name !== BDAY_APP); }),
+    list: () => call({ action: 'list' }).then(j => { eggRows(j.apps); bdayRows(j.apps); profRows(j.apps); return (j.apps || []).filter(a => a.name !== EGG_APP && a.name !== BDAY_APP && a.name !== PROF_APP); }),
     /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
     history: (rider, since, apps) => call({ action: 'history', rider, since: since || '', apps: (apps || []).join(',') }).then(j => j.apps),
     /** 관리자: 새 아이 이니셜 넣기 */
@@ -728,8 +988,18 @@
     left: () => readList(K_LEFT),
     /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. 신호가 없으면 이 폰에 보관하고 { queued: true }를 돌려줘요 */
     save,
+    /** 기록 하나를 다른 아이로 옮기기 (app, id, 새 이니셜, 보드에서 옮길 때 { at, values, rider }) */
+    move,
+    /** 재는 화면에 지금 누구 기록인지 크게: whoTag(넣을 곳, 이니셜) */
+    whoTag,
+    /** 아이 정보 (폰 + 기록장 아이정보 탭): prof(이니셜) → { w 몸무게, h 키, crank, bike, ring, cog, tire, wheel }, setProf(이니셜, 바꿀 값) */
+    prof,
+    setProf,
+    profFetch,
+    profEdit,
+    TIRES,
     /** 보관해 둔 기록 수, 지금 보내기 */
-    pending: () => outbox().filter(x => x.app !== EGG_APP).length,
+    pending: () => outbox().filter(x => x.app !== EGG_APP && x.app !== PROF_APP).length,
     flush,
     /** 개인·팀 신기록인지 보고 축하해요. 돌려주는 값: 'team' | 'me' | '' */
     best,
@@ -753,9 +1023,10 @@
     setBday,
     EGGS,
     /** 페이지를 닫거나 다른 앱으로 넘어갈 때 조용히 보내기 */
-    beacon(app, values, id) {
-      if (!API || !navigator.sendBeacon || !get(K_RIDER)) return false;
-      const body = JSON.stringify({ code: get(K_CODE), action: 'save', app, rider: get(K_RIDER), id, at: new Date().toISOString(), values });
+    beacon(app, values, id, rider) {
+      const who = rider || get(K_RIDER);
+      if (!API || !navigator.sendBeacon || !who || who === '-') return false;
+      const body = JSON.stringify({ code: get(K_CODE), action: 'save', app, rider: whoFor(app, id, who), id, at: new Date().toISOString(), values });
       try { return navigator.sendBeacon(API, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e) { return false; }
     },
     /** 관리자 (지우기). 관리자 코드는 이 기기에만 저장돼요. */
@@ -860,6 +1131,30 @@
 @keyframes dsLucky{0%{opacity:0;transform:translate(-50%,30px) scale(.6)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
 @keyframes dsTw{from{opacity:.3;transform:scale(.7) rotate(0)}to{opacity:1;transform:scale(1.2) rotate(45deg)}}
 .ds-snow{position:fixed;inset:0;width:100%;height:100%;z-index:56;pointer-events:none}
+.ds-mv{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:58;width:min(440px,calc(100% - 24px));background:#1b1b1b;color:#fff;border:2px solid #ff3d9a;border-radius:14px;padding:8px 10px;box-shadow:0 6px 24px #000;font:700 15px "Noto Sans KR",sans-serif;box-sizing:border-box}
+.ds-mv[hidden]{display:none}
+.ds-mvTop{display:flex;align-items:center;gap:8px}
+.ds-mvTop>span{color:#bbb;font-size:13px}
+.ds-mvTop>span b{color:#ff3d9a}
+.ds-mvTop>b{font:800 26px "Barlow Condensed","Noto Sans KR",sans-serif;color:#ff3d9a;letter-spacing:.5px}
+.ds-mv button{font:700 14px "Noto Sans KR",sans-serif;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #444;background:#262626;color:#fff;cursor:pointer;touch-action:manipulation}
+.ds-mvTop button[data-mv=open]{margin-left:auto;background:#ff3d9a;color:#000;border-color:#ff3d9a}
+.ds-mvTop .ds-mvX{min-width:40px;padding:0;margin-left:auto}
+.ds-mvTop button[data-mv=open]+.ds-mvX{margin-left:0}
+.ds-mvKids{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ds-mvKids button[data-r]{font:800 21px "Barlow Condensed","Noto Sans KR",sans-serif;min-width:64px;min-height:46px}
+.ds-who{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;color:#a6a6a6;font:700 13px "Noto Sans KR",sans-serif;line-height:1.1}
+.ds-who b{font:800 clamp(34px,10vw,54px)/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:#ff3d9a;letter-spacing:1px}
+.ds-who.none b{color:#777;font-size:clamp(26px,7vw,36px)}
+.ds-pd{margin-top:14px;border:1px solid #333;border-radius:12px;padding:8px 12px}
+.ds-pd[hidden]{display:none}
+.ds-pd summary{cursor:pointer;font-weight:700;min-height:30px;color:#d0d0d0}
+.ds-pd summary span{color:#a6a6a6;font-weight:400;font-size:13px}
+.ds-pfs{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.ds-box .ds-pf{margin-top:8px;font-size:13px}
+.ds-box .ds-pf input,.ds-box .ds-pf select{min-height:42px;font-size:17px}
+.ds-box .ds-pf select{display:block;width:100%;margin-top:6px;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 8px;font:700 15px "Noto Sans KR",sans-serif;box-sizing:border-box}
+.ds-pfw{grid-column:1/-1}
 .ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ff3d9a;color:#000;cursor:pointer}
 `;
   let styled = false;
@@ -958,6 +1253,7 @@
   <label>팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드"></label>
   <div id="dsList"><label>이니셜 고르기</label><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
   <label>이니셜 쓰기 (새 아이는 관리자 폰에서만 넣어요)<input id="dsNew" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: 홍길동 → HGD"></label>
+  <details class="ds-pd" id="dsProfW" hidden><summary>아이 정보 <span id="dsProfS"></span></summary><p>한 번 넣으면 이니셜만 눌러도 대세 페달·폼이 저절로 써요. 모르는 칸은 비워 두고 나중에 채워도 돼요. 이 폰과 팀 기록장에만 저장해요.</p><div class="ds-pfs" id="dsProf"></div></details>
   <div id="dsMineW"${opts.remember === false ? ' hidden' : ''}><label>이 기기 아이 칩</label><div class="ds-mine" id="dsMine"></div></div>
   <p class="ds-err" id="dsErr"></p>
   <div class="ds-row">${opts.skipLabel ? `<button class="ds-skip" id="dsSkip">${esc(opts.skipLabel)}</button>` : ''}<button id="dsCancel">닫기</button><button class="ds-go" id="dsOk">확인</button></div>
@@ -982,6 +1278,22 @@
       const onKey = e => { if (e.key === 'Escape') close(null); };
       document.addEventListener('keydown', onKey);
 
+      // 아이 정보 (몸무게·키·자전거): 고른 아이 것을 보여 주고 확인을 누르면 저장해요
+      const profW = $('dsProfW'), profBox = $('dsProf'), profS = $('dsProfS');
+      let profFor = '', profDirty = false;
+      function drawProf(r) {
+        if (opts.remember === false || !RIDER_RE.test(r || '')) { profW.hidden = true; profFor = ''; return; }
+        profW.hidden = false; profFor = r; profDirty = false;
+        profBox.innerHTML = profHtml(r);
+        const o = prof(r), n = Object.keys(o).filter(k => PROF_COLS[k] && k !== 'wheel').length;
+        profS.textContent = `${r} · ${n ? n + '칸 채움' : '비어 있음'}`;
+        profW.open = !(o.w > 0);
+      }
+      profBox.addEventListener('input', () => { profDirty = true; });
+      window.addEventListener('daese-prof', function onP(e) { if (!document.body.contains(back)) { window.removeEventListener('daese-prof', onP); return; } if (!profDirty && e.detail && e.detail.rider === profFor) drawProf(profFor); });
+      drawProf(chosen && chosen !== '-' ? chosen : '');
+      profFetch();
+
       let roster = null;
       function drawChips(list) {
         roster = list;
@@ -992,8 +1304,13 @@
         const b = e.target.closest('button[data-r]'); if (!b) return;
         chosen = b.dataset.r; newIn.value = '';
         chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        drawProf(chosen);
       });
-      newIn.addEventListener('input', () => { if (newIn.value) chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', false)); });
+      newIn.addEventListener('input', () => {
+        if (newIn.value) chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', false));
+        const t = newIn.value.trim().toUpperCase();
+        if (NEW_RE.test(t)) { if (t !== profFor) drawProf(t); } else if (!t) drawProf(chosen); else drawProf('');
+      });
 
       async function load() {
         if (!API) { chips.innerHTML = '<p>기록장 연결 전이라 명단이 없어요. 아래에 이니셜을 써 주세요.</p>'; return; }
@@ -1039,6 +1356,7 @@
           catch (e) { err.textContent = e.message; $('dsOk').disabled = false; return; }
         }
         set(K_RIDER, r);
+        if (profFor === r && profDirty) setProf(r, profRead(profBox, r));
         if (opts.remember !== false) { const before = kids(); if (!before.length && chosenBefore && chosenBefore !== r) addKid(chosenBefore); addKid(r); }
         close(r);
         if (opts.remember !== false) notify();

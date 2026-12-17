@@ -131,6 +131,7 @@ header{padding-left:8px}
  </div>
 
  <div id="clockBox">
+  <div id="who"></div>
   <div id="state">카메라와 마이크를 켜 주세요</div>
   <div id="clock">0.00</div>
   <div id="clockSub"></div>
@@ -204,7 +205,7 @@ header{padding-left:8px}
  </div>
 </div>
 
-<script src="../daese.js?v=36"></script>
+<script src="../daese.js?v=37"></script>
 <script src="gate-onset.js"></script>
 <script>
 'use strict';
@@ -595,13 +596,21 @@ const saveRuns = () => store(K_RUNS, { day: today, list: runs });
 
 function drawRiders() {
   const box = $('riders');
+  DS.whoTag($('who'), cur);
   if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; return; }
   if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
   const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
   box.innerHTML = DS.kidsFirst(riderList).map(r => chip(r)).join('') + chip('-', '연습 (저장 안 함)') + '<button type="button" class="small" id="newRider">+ 새 이니셜</button>';
   $('newRider').onclick = addRider;
   $('riderNote').textContent = cur && cur !== '-' ? `${cur} 기록으로 저장해요` : (cur === '-' ? '저장 안 해요' : '이니셜을 골라 주세요');
+
 }
+// 저장 뒤 '다른 아이로 옮기기'를 누르면 이 폰 목록도 따라 바꿔요
+window.addEventListener('daese-moved', e => {
+  const d = e.detail || {}; if (d.app !== APP) return;
+  const run = runs.find(x => x.id === d.id); if (!run) return;
+  run.rider = d.to; saveRuns(); drawRuns();
+});
 $('riders').addEventListener('click', e => {
   const b = e.target.closest('button[data-r]'); if (!b) return;
   cur = b.dataset.r;
@@ -611,6 +620,8 @@ $('riders').addEventListener('click', e => {
   if (last && !last.rider && cur !== '-') { last.rider = cur; saveRun(last); }
   drawRiders(); drawRuns();
 });
+// '옮겼어요' 알림에서 다른 아이로 바꾸면 여기도 따라 바꿔요
+window.addEventListener('daese-rider', () => { const r = DS.rider(); if (r && r !== cur) { cur = r; drawRiders(); } });
 async function loadRiders() {
   if (!DS.configured || !DS.code()) { drawRiders(); return; }
   try { riderList = await DS.riders(); }

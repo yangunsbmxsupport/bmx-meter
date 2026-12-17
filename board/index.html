@@ -185,6 +185,7 @@ body.bOnly main>*:not(#bPage){display:none!important}
 #adminBar .orph{flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--dim)}
 button.danger{background:#3a1205;color:#ffb08a;border-color:#7a2b10}
 td.del{text-align:center}
+td.del{white-space:nowrap}
 td.del button{min-height:34px;padding:0 10px;font-size:13px}
 .home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#000;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
 .home:focus-visible{outline:3px solid var(--me,#40d9ff);outline-offset:2px}
@@ -281,7 +282,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=36"></script>
+<script src="../daese.js?v=37"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -1058,7 +1059,7 @@ function drawTable() {
   const cols = A.keys;
   $('tableTitle').textContent = V.rider ? `${V.rider}의 모든 기록` : '모든 기록 (최근 순)';
   const adm = isAdmin() && !isRace();
-  const head = '<tr>' + (adm ? '<th class="txt">지우기</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
+  const head = '<tr>' + (adm ? '<th class="txt">관리</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
   const rk = (META[A.name] || {}).ring;
   // 관리자: 그 아이 평소 기록(가운데 값)보다 두 배 넘게 크거나 절반보다 작은 숫자에 ⚠️ (장난 입력 찾기)
   const odd = new Set();
@@ -1068,7 +1069,7 @@ function drawTable() {
     const vs = mine.map(o => o.v[c]).sort((a, b) => a - b), med = vs[vs.length >> 1];
     mine.forEach(o => { if (o.v[c] > med * 2 || o.v[c] < med / 2) odd.add(o.id + '|' + c); });
   }
-  const body = recs.slice(0, V.shown).map(o => (rk && V.rider ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? `<td class="del"><button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
+  const body = recs.slice(0, V.shown).map(o => (rk && V.rider ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? `<td class="del"><button data-mv="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 다른 아이로 옮기기">옮기기</button> <button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
     cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}${odd.has(o.id + '|' + c) ? ' <span class="odd" title="평소 기록과 많이 달라요">⚠️</span>' : ''}</td>`).join('') + '</tr>').join('');
   $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 3}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
   drawAdminBar();
@@ -1110,9 +1111,25 @@ function adminFail(e) {
 async function afterDelete(msg) { D.toast(msg, 'ok'); await load(); loadOrphans(); }
 $('adminBtn').addEventListener('click', async () => {
   if (isAdmin()) { D.setAdmin(''); orphans = []; bdayAll = null; drawTable(); D.toast('관리자 모드를 껐어요'); return; }
-  if (await D.adminLogin()) { drawTable(); loadOrphans(); D.toast('관리자 모드예요. 표에 지우기 버튼이 생겼어요', 'ok'); }
+  if (await D.adminLogin()) { drawTable(); loadOrphans(); D.toast('관리자 모드예요. 표에 옮기기·지우기 버튼이 생겼어요', 'ok'); }
 });
 $('table').addEventListener('click', async e => {
+  const m = e.target.closest('button[data-mv]');
+  if (m && isAdmin()) {   // 이니셜을 잘못 고르고 잰 기록을 맞는 아이로 옮겨요
+    const o = app().recs.find(x => String(x.id) === m.dataset.mv); if (!o) return;
+    const keep = D.rider();
+    const to = await D.pick({ title: `${when(o.at)} ${o.rider} 기록을 누구 것으로 옮길까요?`, note: '고른 아이 기록으로 옮겨요. 기록 숫자는 그대로예요.', remember: false });
+    D.setRider(keep);
+    if (!to || to === '-' || to === o.rider) return;
+    m.disabled = true; m.textContent = '옮기는 중';
+    try {
+      const at = o.at instanceof Date && !isNaN(o.at) ? o.at.toISOString() : '';
+      await D.move(V.app, o.id, to, { at, values: o.v, rider: o.rider });
+      dropHist(o.rider, V.app, o.id); forgetHist(to);
+      await afterDelete(`${o.rider} 기록 1개를 ${to}로 옮겼어요`);
+    } catch (err) { m.disabled = false; m.textContent = '옮기기'; adminFail(err); }
+    return;
+  }
   const b = e.target.closest('button[data-del]'); if (!b || !isAdmin()) return;
   const o = app().recs.find(x => String(x.id) === b.dataset.del); if (!o) return;
   if (!confirm(`${when(o.at)} ${o.rider} 기록을 지울까요?\n지우면 되돌릴 수 없어요.`)) return;
