@@ -161,6 +161,7 @@
     function start(k) {
       const g = games()[k];
       if (!g) return grid();
+      if (g.run) { if (!F.turn(W)) return; W.close(); if (window[g.run]) window[g.run](); return; }
       if (g.href) { if (!F.turn(W)) return; if (window.DaeseFunPass) window.DaeseFunPass(); location.href = g.href; return; }
       W.close();
       window.DaeseFunLoad(k).then(() => Fun[k]()).catch(() => window.Daese && Daese.toast('인터넷이 있어야 열려요', 'err'));
