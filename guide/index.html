@@ -231,6 +231,15 @@ const pickPop = (code, list, on, typed, pf) => `<div class="shade"></div><div cl
  ${on ? `<div class="bx" id="prof"><h4>아이 정보 <span class="dim">${on} · ${pf ? '3칸 채움' : '비어 있음'}</span></h4><div class="row">${fld('몸무게', pf ? '32 kg' : '<span class="dim">kg</span>')}${fld('체인링·코그', pf ? '40 / 16' : '<span class="dim">-</span>')}</div></div>` : ''}
  <div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">닫기</span><span class="bt go" id="ok" style="flex:none">확인</span></div></div>`;
 
+// 대세 단체 화면 (센서 여러 개)
+const liveTile = (r, w, rpm, q) => `<div class="tile"><b>${r}</b><span class="num">${w}</span><i>W</i><div class="dim" style="font-size:8px">${rpm} rpm · <span style="color:${q === '느림' ? '#ffb27a' : '#7be0a0'}">신호 ${q}</span></div></div>`;
+const liveScr = o => `${hd('대세 단체 화면', 'meter', o.btn || '센서 붙이기')}<div class="bd">
+ ${o.kids ? `<div class="tiles">${o.kids.map(k => liveTile(...k)).join('')}</div>` : '<div class="bx dim" style="text-align:center;font-size:10px">아직 아무도 없어요. 위 <b>센서 붙이기</b>로 센서를 붙여요.</div>'}
+ <div class="row" style="background:#161616;border-radius:9px;padding:6px;margin-top:auto"><span class="dim" style="font-size:9px">${o.info || '이 기기 0명'}</span><b class="num" style="font-size:18px;margin-left:auto">${o.clock || '00:00'}</b><span class="bt go" id="rec" style="flex:none">${o.rec || '시작'}</span></div>
+</div>`;
+const liveLane = (n, kid, st) => `<div class="row" style="background:#1a1a1a;border-radius:8px;padding:5px;gap:5px"><span class="bt" id="k${n}" style="flex:none">${kid || '누구?'}</span><span class="bt${st ? '' : ' go'}" id="s${n}" style="flex:1;font-size:9px">${st || '센서 붙이기'}</span></div>`;
+const liveSheet = (lanes, more) => `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">센서 붙이기</h3></div>${lanes.map((l, i) => liveLane(i + 1, ...l)).join('')}${more ? '' : '<span class="bt" id="more">+ 아이 하나 더</span>'}<span class="bt go" id="done">다 붙였어요</span></div>`;
+
 // 대세 페달
 const meterScr = o => `${hd('대세 페달', 'meter', '센서·설정')}<div class="bd">
  <div class="tiles"><div class="tile"><b>케이던스</b><span class="num" id="cad">${o.cad || '--'}</span><i>rpm</i></div><div class="tile"><b>예상 파워 3초</b><span class="num" id="pow">${o.pow || '--'}</span><i>W</i></div></div>
@@ -331,6 +340,21 @@ const G = {
    { say: '<b>누구?</b>를 눌러 타는 사람 이니셜을 골라요.', s: meterScr({}), tap: '#who', fx: c => c.later(() => { c.$('#who').textContent = 'ABC'; }, 500) },
    { say: '<b>시작</b>을 누르고 페달을 힘껏 밟아요.', s: meterScr({ who: 'ABC' }), tap: '#rec', fx: c => c.ride(), ms: 5200 },
    { say: '10초 넘게 탔으면 <b>끝·저장</b>! 기록이 보드에 올라가요.', s: meterScr({ who: 'ABC', cad: 108, pow: 462, clock: '00:41', st: '기록 중', rec: '끝·저장', pace: '108 rpm' }) + toast('ABC 기록을 보드에 저장했어요 ✓'), tap: '#rec', fx: c => c.later(() => c.show('#toast'), 500), ms: 3400 }
+  ]
+ },
+ live: {
+  tab: '단체 화면', ic: 'meter', title: '대세 단체 화면 (여럿이 페달)', href: '../live/',
+  what: '단체 훈련 때 노트북·패드·폰 한 대에 케이던스 센서를 여러 개 붙여서, 아이마다 칸으로 파워·케이던스를 한눈에 봐요. 끝·저장을 누르면 아이마다 자기 이니셜로 보드에 올라가요.',
+  need: ['평로라에 올린 자전거마다 <b>케이던스 센서</b> 하나', '화면 기기 한 대: 노트북·안드로이드는 <b>크롬</b>, 아이폰·아이패드는 <b>Bluefy</b>', '아이마다 <b>아이 정보</b>(몸무게·기어)를 미리 넣어 두면 좋아요'],
+  tips: ['붙일 수 있는 센서 개수는 기기마다 달라요. 정해진 숫자가 없어서 <b>한 명씩 늘려 가며</b> 확인해요.', '칸마다 <b>신호 좋음/느림/끊김</b>이 보여요. 느림이나 끊김이 뜨면 그 기기가 버거운 거예요. 한두 명은 다른 기기에서 단체 화면을 열고 붙여요.', '아이가 자기 폰으로 <b>대세 페달</b>을 켜고 타도 이 화면에 같이 나와요. 팀 코드가 같아야 해요.', '처음 한 번 확인: 아이 한 명이 일정한 박자로 페달을 돌리는 동안 센서를 하나씩 더 붙여요. rpm이 흔들리거나 느림이 처음 뜨는 개수가 그 기기의 한도예요.', '아이를 잘못 골랐으면 저장한 뒤 그 줄의 <b>다른 아이로 옮기기</b>를 눌러요.', '혼자 탈 때는 그냥 <b>대세 페달</b>을 써요.'],
+  steps: [
+   { say: '첫 화면에서 <b>단체 화면</b>을 열고 오른쪽 위 <b>센서 붙이기</b>를 눌러요.', s: liveScr({}), tap: '#hdR' },
+   { say: '<b>+ 아이 하나 더</b>로 이 기기에서 탈 아이 수만큼 줄을 만들어요.', s: liveScr({}) + liveSheet([['', '']]), tap: '#more', fx: c => c.later(() => c.swap(liveScr({}) + liveSheet([['', ''], ['', '']])), 600) },
+   { say: '줄마다 <b>누구?</b>를 눌러 아이 이니셜을 골라요. 아이 정보의 몸무게·기어가 저절로 들어가요.', s: liveScr({}) + liveSheet([['', ''], ['', '']]), tap: '#k1', fx: c => c.later(() => c.swap(liveScr({}) + liveSheet([['ABC', ''], ['DEF', '']])), 700), ms: 3600 },
+   { say: '<b>센서 붙이기</b>를 누르고, 그 아이 페달을 돌려 센서를 깨운 다음 목록에서 골라요. 줄마다 한 번씩 해요.', s: liveScr({}) + liveSheet([['ABC', ''], ['DEF', '']]), tap: '#s1', fx: c => c.later(() => c.swap(liveScr({}) + liveSheet([['ABC', '90 rpm · 신호 좋음'], ['DEF', '']])), 900), ms: 3800 },
+   { say: '모두 <b>신호 좋음</b>이면 <b>다 붙였어요</b>. 느림이 뜨면 그 아이는 다른 기기로 붙여요.', s: liveScr({}) + liveSheet([['ABC', '90 rpm · 신호 좋음'], ['DEF', '86 rpm · 신호 좋음']], true), tap: '#done' },
+   { say: '<b>시작</b>을 누르면 아이마다 칸에 파워·케이던스·신호가 실시간으로 나와요.', s: liveScr({ kids: [['ABC', 312, 92, '좋음'], ['DEF', 268, 88, '좋음']], info: '이 기기 2명' }), tap: '#rec', ms: 4200 },
+   { say: '끝나면 <b>끝·저장</b>! 10초 넘게 탄 아이마다 자기 이니셜로 보드에 올라가요.', s: liveScr({ kids: [['ABC', 340, 95, '좋음'], ['DEF', 281, 90, '좋음']], info: '이 기기 2명 기록 중', clock: '01:20', rec: '끝·저장' }) + toast('ABC·DEF 기록을 저장했어요 ✓'), tap: '#rec', fx: c => c.later(() => c.show('#toast'), 500), ms: 3400 }
   ]
  },
  hilltime: {
@@ -444,7 +468,7 @@ const G = {
   ]
  }
 };
-const ORDER = ['setup', 'meter', 'hilltime', 'gate', 'laptime', 'clip', 'form', 'weight', 'board', 'randomgate'];
+const ORDER = ['setup', 'meter', 'live', 'hilltime', 'gate', 'laptime', 'clip', 'form', 'weight', 'board', 'randomgate'];
 
 // ---------- 재생기 ----------
 const $ = id => document.getElementById(id);
