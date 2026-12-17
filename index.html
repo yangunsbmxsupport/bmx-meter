@@ -73,7 +73,7 @@ a.mini:hover,a.mini:focus-visible{border-color:var(--acc);outline:none}
 .wx-chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#000}
 .wx-days{display:grid;grid-template-columns:repeat(7,minmax(50px,1fr));gap:5px;overflow-x:auto;scrollbar-width:none}
 .wx-days::-webkit-scrollbar{display:none}
-.wx-d{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 2px;border-radius:12px;background:#0d0d0d}
+.wx-d{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 2px;border-radius:12px;background:#0d0d0d}
 .wx-d.now{outline:2px solid var(--acc)}
 .wx-d b{font:700 13px "Noto Sans KR",sans-serif}
 .wx-d.now b{color:var(--acc)}
@@ -84,6 +84,13 @@ a.mini:hover,a.mini:focus-visible{border-color:var(--acc);outline:none}
 .wx-wait{grid-column:1/-1;margin:6px 0;color:var(--dim);font-size:13px;text-align:center}
 .wx-src{margin:8px 4px 0;text-align:right;color:#6f6f6f;font-size:11px}
 .wx-src a{color:inherit}
+.wx-fairy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:57;width:min(86vw,360px);padding:18px 16px 14px;border-radius:22px;background:rgba(10,10,10,.82);border:2px solid var(--acc);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5);animation:wxIn .5s cubic-bezier(.2,1.6,.4,1);transition:opacity .8s}
+.wx-fairy.out{opacity:0}
+.wx-fairy i{display:block;font-style:normal;font-size:46px;line-height:1;animation:wxFly 1.6s ease-in-out infinite}
+.wx-fairy b{display:block;margin:6px 0 8px;font:400 26px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+.wx-fairy p{margin:4px 0;font-size:15px;line-height:1.45}
+@keyframes wxIn{from{transform:translate(-50%,-50%) scale(.4);opacity:0}}
+@keyframes wxFly{50%{transform:translateY(-8px) rotate(-8deg)}}
 @media (max-width:420px){.wx-chips{margin-left:0;width:100%}.wx-chips button{flex:1}}
 a.guide{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:16px;border:2px solid var(--acc);background:#1f0a14;color:var(--ink);text-decoration:none}
 a.guide:hover,a.guide:focus-visible{background:#2e0d1d;outline:none}
@@ -127,8 +134,8 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <p>Unauthorized copying, reproduction or distribution of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=34"></script>
-<script src="weather.js?v=3" defer></script>
+<script src="daese.js?v=35"></script>
+<script src="weather.js?v=4" defer></script>
 <script>
 // 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
