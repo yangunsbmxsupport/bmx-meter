@@ -252,7 +252,10 @@ function jumpGame() {
   // 코스: 평지 · 롤러 · 작은 롤러(우프스) · 더블(구덩이) · 테이블 · 리듬(더블 두 개 연달아) · 빅 점프
   // 점수가 오를수록 섞이는 구간이 많아지고, 100점부터는 확 어려워져요
   const vmax = () => 9.5 + 1.5 * lv().b;
-  const lv = () => ({ a: Math.min(1, st.score / 100), b: Math.max(0, Math.min(1, (st.score - 100) / 150)) });
+  const lv = () => ({ a: Math.min(1, st.score / 70), b: Math.max(0, Math.min(1, (st.score - 70) / 150)) });
+  // 단계: 1단계 0~29 · 2단계 30~49 · 3단계 50~69 · 무한 70~
+  const stage = n => n < 30 ? 1 : n < 50 ? 2 : n < 70 ? 3 : 4;
+  const STAGE_NAME = ['', '1단계', '2단계', '3단계', '∞ 무한'];
   function feat(type, len, o) { st.feats.push(Object.assign({ id: st.fid++, type, x0: st.end, len }, o || {})); st.end += len; }
   function jump(kind, o) {
     const up = o.up || 110, a = o.a || A, mid = o.mid, down = o.down || 150;
@@ -264,9 +267,9 @@ function jumpGame() {
       if (st.block++ === 0) { feat('flat', 300); continue; }
       const { a: h1, b: h2 } = lv(), sc = st.score;
       const opts = [['rollers', 3], ['double', 3]];
-      if (sc >= 15) opts.push(['table', 2]);
-      if (sc >= 40) opts.push(['whoops', 2]);
-      if (sc >= 100) opts.push(['rhythm', 2], ['big', 2], ['jumpjump', 2]);
+      if (sc >= 30) opts.push(['table', 2], ['whoops', 2]);
+      if (sc >= 50) opts.push(['jumpjump', 2]);
+      if (sc >= 70) opts.push(['rhythm', 2], ['big', 2]);
       let tot = opts.reduce((t, o) => t + o[1], 0), r = Math.random() * tot, pick = opts[0][0];
       for (const [k, w] of opts) { if ((r -= w) < 0) { pick = k; break; } }
       if (pick === st.lastPick && Math.random() < 0.7) continue; // 같은 구간이 계속 나오지 않게
@@ -315,14 +318,19 @@ function jumpGame() {
   const slope = X => (at(X).h - at(X - 4).h) / 4;
   const reset = () => {
     st = { X: 0, y: 0, v: 6, vy: 0, vyPrev: 0, ground: true, air: 0, popped: false, launch: null, feats: [], fid: 0, end: -400, block: 0,
-      score: 0, started: false, over: false, overAt: 0, why: '', crouch: 0, cd: 0, pumped: new Set(), fx: [], wheel: 0, hint: 0, pause: 0, msgs: [], party: 0, lastPick: '', fire: false, crown: false, sparks: [] };
+      score: 0, started: false, over: false, overAt: 0, why: '', crouch: 0, cd: 0, pumped: new Set(), fx: [], wheel: 0, hint: 0, pause: 0, msgs: [], party: 0, lastPick: '', stageAt: 0, fire: false, crown: false, sparks: [] };
     build();
   };
   reset();
-  const fx = (txt, col) => { st.fx = st.fx.filter(f => f.life > 0.35).slice(-2); st.fx.push({ txt, col: col || '#fff', life: 1, dy: 0, row: st.fx.length }); };
+  const fx = (txt, col) => { st.fx = st.fx.filter(f => f.life > 0.35).slice(-2); st.fx.forEach(f => f.row++); st.fx.push({ txt, col: col || '#fff', life: 1, dy: 0, row: 0 }); };
   const add = (n, txt, col) => {
     const was = st.score; st.score += n; if (txt) fx(txt, col);
-    if (was < 30 && st.score >= 30) { st.fire = true; Daese.egg('game30'); try { Daese.celebrate('me', '불꽃 바퀴 장착! 🔥', '30점 돌파!'); } catch (e) {} }
+    if (stage(was) !== stage(st.score)) {
+      const k = stage(st.score);
+      if (k === 2) { st.fire = true; Daese.egg('game30'); }
+      try { Daese.celebrate('me', ['', '', '불꽃 바퀴 장착! 🔥', '경기장 조명 켜짐 💡', '어디까지 갈 수 있을까? ∞'][k], ['', '', '2단계!', '3단계!', '무한 모드!'][k]); } catch (e) {}
+      st.stageAt = performance.now();
+    }
     if (Math.floor(was / 100) < Math.floor(st.score / 100)) party();
   };
   // 100점마다: 게임을 잠깐 멈추고 화면 가득 축하
@@ -419,6 +427,7 @@ function jumpGame() {
     build();
   }
 
+  const STARS = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * 0.9, r: 0.6 + Math.random() * 1.4, p: Math.random() * 6, d: 0.3 + Math.random() }));
   const S = (X, y) => [W * 0.3 + (X - st.X) * Z, base - y * Z];
   function drawRider(ang, c) {
     const [sx, sy] = S(st.X, st.y);
@@ -449,6 +458,27 @@ function jumpGame() {
   function draw(now) {
     const u = dpr;
     g.clearRect(0, 0, W, H);
+    // 단계마다 하늘이 바뀌어요: 까만 밤 → 노을 → 경기장 조명 → 별밤
+    const sg = stage(st.score);
+    if (sg >= 2) {
+      const gr = g.createLinearGradient(0, 0, 0, base);
+      if (sg === 2) { gr.addColorStop(0, '#120a1c'); gr.addColorStop(0.6, '#3a1430'); gr.addColorStop(1, '#7a2a2a'); }
+      else if (sg === 3) { gr.addColorStop(0, '#05070f'); gr.addColorStop(1, '#16203a'); }
+      else { gr.addColorStop(0, '#060312'); gr.addColorStop(1, '#1c1240'); }
+      g.fillStyle = gr; g.fillRect(0, 0, W, base);
+    }
+    if (sg === 3) {
+      for (const lx of [0.15, 0.85]) {
+        const gx = W * lx, gl = g.createRadialGradient(gx, H * 0.05, 0, gx, H * 0.05, H * 0.55);
+        gl.addColorStop(0, 'rgba(255,255,230,.32)'); gl.addColorStop(1, 'rgba(255,255,230,0)');
+        g.fillStyle = gl; g.beginPath(); g.moveTo(gx - 6 * u, H * 0.05); g.lineTo(gx - W * 0.25, base); g.lineTo(gx + W * 0.25, base); g.closePath(); g.fill();
+        g.fillStyle = '#fffbe0'; g.beginPath(); g.arc(gx, H * 0.05, 7 * u, 0, 7); g.fill();
+      }
+    }
+    if (sg === 4) {
+      for (const t of STARS) { const x = ((t.x * W - st.X * Z * 0.05 * t.d) % W + W) % W; g.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(now / 600 + t.p)); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, t.y * base, t.r * u, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+    }
     // 코스
     const x0 = st.X - W * 0.3 / Z - 10, x1 = st.X + W * 0.7 / Z + 10;
     g.beginPath(); g.moveTo(...S(x0, -400));
@@ -491,6 +521,17 @@ function jumpGame() {
     const [rx, ry] = S(st.X, st.y);
     for (const f of st.fx) { f.life -= 0.02; f.dy += 1.2 * u; g.globalAlpha = Math.max(0, f.life); g.fillStyle = f.col; g.font = `700 ${17 * u}px "Noto Sans KR",sans-serif`; g.fillText(f.txt, rx + 10 * u, ry - 110 * Z - f.dy - f.row * 24 * u); }
     g.globalAlpha = 1; st.fx = st.fx.filter(f => f.life > 0);
+    // 왼쪽 위: 지금 단계 (바뀔 때 잠깐 커져요)
+    {
+      const pop = Math.max(0, 1 - (now - (st.stageAt || -1e9)) / 900), txt = STAGE_NAME[sg];
+      g.save(); g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.font = `400 ${(18 + 10 * pop) * u}px "Black Han Sans","Noto Sans KR",sans-serif`;
+      const tw = g.measureText(txt).width, px = 14 * u, py = (box.querySelector('button').offsetTop + 6) * u, ph = (32 + 10 * pop) * u;
+      g.fillStyle = ['', '#2a2a2a', '#5a1f3c', '#1f3a5a', '#3a2370'][sg]; g.beginPath(); g.roundRect ? g.roundRect(px, py, tw + 24 * u, ph, ph / 2) : g.rect(px, py, tw + 24 * u, ph); g.fill();
+      g.fillStyle = ['', '#ffffff', '#ffb36b', '#9fd8ff', '#ffd23f'][sg]; g.fillText(txt, px + 12 * u, py + ph / 2 + 1 * u);
+      if (sg < 4) { g.font = `${11 * u}px "Noto Sans KR",sans-serif`; g.fillStyle = '#8a8a8a'; g.fillText(`${[0, 30, 50, 70][sg]}점에 다음 단계`, px + 4 * u, py + ph + 12 * u); }
+      g.restore();
+    }
     if (st.hint > 0) { st.hint--; g.fillStyle = '#ffd23f'; g.font = `700 ${16 * u}px "Noto Sans KR",sans-serif`; g.fillText('누르지 말고 쓸어요 ⬇ 펌핑 · ⬆ 점프', W / 2, H * 0.9); }
     // 100점 축하 글씨가 화면 곳곳에 펑펑
     if (st.msgs.length) {
