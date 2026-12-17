@@ -223,11 +223,12 @@ const homeScr = me => `<div class="bd home"><div class="row" style="align-items:
  <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '대세 페달'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['laptime', '대세 랩타임'], ['form', '대세 폼'], ['weight', '대세 웨이트']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
  <div class="harr">▼ 기록이 저절로 모여요 ▼</div><div class="hc hb"><span class="ic">${IC('board')}</span><b>훈련 기록</b></div></div>
  <div class="hp"><div class="hc"><span class="ic">${IC('race')}</span><b>경기 실적</b></div><div class="hc"><span class="ic">${IC('randomgate')}</span><b>랜덤게이트</b></div></div></div>`;
-const pickPop = (code, list, on, typed) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
+const pickPop = (code, list, on, typed, pf) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
  <div class="dim" style="font-size:9px">한 번 고르면 모든 대세 도구에 똑같이 적용돼요.</div>
  <div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}
  <div class="dim">이니셜 고르기</div>${list ? chips(on) : '<div class="dim" style="font-size:9px">팀 코드를 넣고 확인을 누르면 명단이 나와요.</div>'}
  <div class="dim">처음이면 이니셜 쓰기</div>${fld('', '<span class="dim">예: YHD</span>')}
+ ${on ? `<div class="bx" id="prof"><h4>아이 정보 <span class="dim">${on} · ${pf ? '3칸 채움' : '비어 있음'}</span></h4><div class="row">${fld('몸무게', pf ? '32 kg' : '<span class="dim">kg</span>')}${fld('체인링·코그', pf ? '40 / 16' : '<span class="dim">-</span>')}</div></div>` : ''}
  <div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">닫기</span><span class="bt go" id="ok" style="flex:none">확인</span></div></div>`;
 
 // 대세 페달
@@ -306,13 +307,14 @@ const G = {
   tab: '처음 한 번', ti: '1', title: '처음 한 번: 팀 코드와 내 이니셜', href: '../',
   what: '기기마다 딱 한 번만 하면, 그다음부터는 모든 대세 도구가 내 이니셜로 기록을 저장해요.',
   need: ['코치님께 받은 <b>팀 코드</b>', '내 <b>이니셜</b> (성까지 영어 세 글자, 예: 홍길동 → HGD)'],
-  tips: ['팀 코드나 이니셜을 안 넣으면 기록을 재도 <b>보드에 저장되지 않아요</b>. 결과 아래 <b>팀 코드 넣기</b> 버튼이 보이면 저장이 안 된 거예요.', '팀 코드와 이니셜은 <b>기기마다, 브라우저마다</b> 따로 넣어요. 폰을 바꾸거나 다른 앱으로 열면 다시 넣어요.', '카메라·마이크를 써도 되냐고 물으면 <b>허용</b>을 눌러요. 실수로 막았으면 주소창 옆 설정에서 허용하고 다시 눌러요.', '연습만 할 때는 이니셜 대신 <b>연습 (저장 안 함)</b>을 고르면 보드에 안 올라가요.', '<b>아이가 여럿</b>이면 내 이니셜을 눌러 한 명씩 골라 두세요. 위쪽에 <b>우리 아이</b> 칩이 생겨서 한 번 눌러 바꿔요. 빼려면 이니셜 창의 칩 옆 ✕.', '한 기기로 여러 명이 탈 때는 대세 힐타임·게이트 화면의 <b>다음 라이더</b>에서 그때그때 골라요.', '사이트가 막 고쳐진 뒤에는 예전 화면이 10분쯤 더 보일 수 있어요. 조금 기다렸다가 <b>새로고침</b>해요.', '기록장에는 이니셜과 기록 숫자만 들어가요. 이름·생일·몸무게는 안 올라가요.'],
+  tips: ['팀 코드나 이니셜을 안 넣으면 기록을 재도 <b>보드에 저장되지 않아요</b>. 결과 아래 <b>팀 코드 넣기</b> 버튼이 보이면 저장이 안 된 거예요.', '팀 코드와 이니셜은 <b>기기마다, 브라우저마다</b> 따로 넣어요. 폰을 바꾸거나 다른 앱으로 열면 다시 넣어요.', '카메라·마이크를 써도 되냐고 물으면 <b>허용</b>을 눌러요. 실수로 막았으면 주소창 옆 설정에서 허용하고 다시 눌러요.', '연습만 할 때는 이니셜 대신 <b>연습 (저장 안 함)</b>을 고르면 보드에 안 올라가요.', '<b>아이가 여럿</b>이면 내 이니셜을 눌러 한 명씩 골라 두세요. 위쪽에 <b>우리 아이</b> 칩이 생겨서 한 번 눌러 바꿔요. 빼려면 이니셜 창의 칩 옆 ✕.', '한 기기로 여러 명이 탈 때는 대세 힐타임·게이트 화면의 <b>다음 라이더</b>에서 그때그때 골라요.', '사이트가 막 고쳐진 뒤에는 예전 화면이 10분쯤 더 보일 수 있어요. 조금 기다렸다가 <b>새로고침</b>해요.', '아이 정보(몸무게·키·자전거·기어)는 이 기기와 팀 기록장에만 저장되고, 공개 사이트에는 이니셜과 기록 숫자만 보여요. 이름은 어디에도 안 넣어요.'],
   steps: [
    { say: '첫 화면 오른쪽 위 <b>내 이니셜</b>을 눌러요.', s: homeScr(), tap: '#me' },
    { say: '코치님께 받은 <b>팀 코드</b>를 넣어요.', s: homeScr() + pickPop('', false, '', true), tap: '#code', fx: c => c.type('#codeV', '••••••') },
    { say: '<b>확인</b>을 누르면 우리 팀 명단이 나와요.', s: homeScr() + pickPop('••••••', false), tap: '#ok', fx: c => c.later(() => c.swap(homeScr() + pickPop('••••••', true)), 500) },
    { say: '명단에서 <b>내 이니셜</b>을 눌러요. 처음이면 아래 칸에 써요.', s: homeScr() + pickPop('••••••', true), tap: '#rABC', fx: c => c.on('#rABC') },
-   { say: '<b>확인</b>을 눌러요.', s: homeScr() + pickPop('••••••', true, 'ABC'), tap: '#ok' },
+   { say: '아래 <b>아이 정보</b>에 몸무게·키·자전거·기어를 먼저 넣어 두세요. 그다음부터는 이니셜만 눌러도 페달·폼·단체 화면이 이 값을 써요. 모르는 칸은 비워도 돼요.', s: homeScr() + pickPop('••••••', true, 'ABC'), tap: '#prof', fx: c => c.later(() => c.swap(homeScr() + pickPop('••••••', true, 'ABC', false, true)), 900), ms: 5200 },
+   { say: '<b>확인</b>을 눌러요.', s: homeScr() + pickPop('••••••', true, 'ABC', false, true), tap: '#ok' },
    { say: '끝! 오른쪽 위에 내 이니셜이 보이면 준비 완료예요.', s: homeScr('ABC'), ms: 3400 }
   ]
  },
