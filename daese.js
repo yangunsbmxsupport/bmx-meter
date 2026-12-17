@@ -357,7 +357,7 @@
   // 이니셜을 고르기 전에 찾은 것은 이 폰에 두었다가, 이니셜을 고르면 그 아이 것으로 옮겨요.
   const EGGS = { wheelie: '윌리 자전거', backwheelie: '거꾸로 윌리', secret: '비밀 팀 기록판', grape: '포도 냠냠', credits: '만든 사람들',
     owl: '밤 올빼미', rooster: '새벽 꼬끼오', clock: '행운의 시계', lucky: '행운의 숫자', fest: '기념일 인사', fools: '만우절 장난',
-    roll: '바렐 롤', swarm: '자전거 떼', game: 'BMX 펌핑 게임', game30: '펌핑 30점', game100: '펌핑 100점', word: '비밀 이니셜',
+    roll: '바렐 롤', swarm: '자전거 떼', game: 'BMX 펌핑 게임', game30: '펌핑 2단계', game50: '펌핑 3단계', game70: '펌핑 무한 모드', game100: '펌핑 100점', word: '비밀 이니셜',
     dance: '순위 춤', tilt: '기울어진 리포트', flex: '근육 자랑', guide: '사용법 박사' };
   const EGG_APP = '숨은비밀', K_EGG = 'daese_eggs_by', K_EGG_SENT = 'daese_eggs_sent', K_EGG_WAIT = 'daese_eggs_wait';
   set('daese_eggs', '');   // 이니셜별 저장 전(폰에만 모으던 때) 것은 테스트였어서 새로 시작해요
