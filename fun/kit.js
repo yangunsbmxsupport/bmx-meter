@@ -1,0 +1,98 @@
+// 숨은 게임 공통 도구: 전체 화면 창, 아이별 최고 기록(이 기기에만), 오늘 날짜 씨앗, 소리
+(function () {
+  const F = window.Fun = window.Fun || {};
+  if (F.open) return;
+  const css = `
+#dsFun{position:fixed;inset:0;z-index:55;background:#000;color:#f4f4f4;display:flex;flex-direction:column;font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;word-break:keep-all}
+#dsFun .fh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #222}
+#dsFun .fh h2{margin:0;font:400 22px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#ff3d9a;flex:1;min-width:0}
+#dsFun .fh small{color:#a6a6a6;font:700 13px "Noto Sans KR",sans-serif}
+#dsFun .fx{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #444;background:#1a1a1a;color:#fff;font-size:20px;cursor:pointer}
+#dsFun .fb{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:14px;gap:12px}
+#dsFun .fbtn{font:700 17px "Noto Sans KR",sans-serif;min-height:50px;padding:0 20px;border-radius:14px;border:2px solid #ff3d9a;background:#ff3d9a;color:#000;cursor:pointer;touch-action:manipulation}
+#dsFun .fbtn.ghost{background:#1a1a1a;color:#f4f4f4;border-color:#444}
+#dsFun .fbtn:disabled{opacity:.35}
+#dsFun .fcard{width:min(100%,460px);padding:16px;border-radius:18px;background:#161616;border:1px solid #2a2a2a;text-align:center}
+#dsFun .fcard h3{margin:0 0 6px;font:400 26px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#ff3d9a}
+#dsFun .fcard p{margin:6px 0;color:#d6d6d6}
+#dsFun .big{font:800 54px/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:#ffd23f}
+#dsFun .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#dsFun .dim{color:#a6a6a6;font-size:13px}
+#dsFun .new{color:#40ff8a;font-weight:700}`;
+  F.open = function (title, note) {
+    if (!document.getElementById('dsFunCss')) { const s = document.createElement('style'); s.id = 'dsFunCss'; s.textContent = css; document.head.appendChild(s); }
+    const box = document.createElement('div');
+    box.id = 'dsFun'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', title);
+    box.innerHTML = `<div class="fh"><h2></h2><small></small><button class="fx" type="button" aria-label="닫기">✕</button></div><div class="fb"></div>`;
+    box.querySelector('h2').textContent = title;
+    const small = box.querySelector('small'); small.textContent = note || '';
+    document.body.appendChild(box);
+    const html = document.documentElement, was = html.style.overflow; html.style.overflow = 'hidden';
+    const outs = [];
+    const close = () => { outs.forEach(f => { try { f(); } catch (e) {} }); html.style.overflow = was; box.remove(); removeEventListener('keydown', esc); };
+    const esc = e => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', esc);
+    box.querySelector('.fx').onclick = close;
+    return { box, body: box.querySelector('.fb'), note: t => { small.textContent = t; }, close, onClose: f => outs.push(f) };
+  };
+  // 아이별 최고 기록 (이 기기에만 남아요. 기록장에는 안 보내요)
+  const K = 'daese_fun_best';
+  const all = () => { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { return {}; } };
+  F.rider = () => (window.Daese && Daese.rider && Daese.rider()) || '';
+  F.get = k => (all()[F.rider() || '_'] || {})[k];
+  /** 새 기록이면 저장하고 { best, isNew, prev } */
+  F.best = function (k, v, lowWins) {
+    const a = all(), r = F.rider() || '_', m = a[r] = a[r] || {}, prev = m[k];
+    const isNew = prev == null || (lowWins ? v < prev : v > prev);
+    if (isNew) { m[k] = v; try { localStorage.setItem(K, JSON.stringify(a)); } catch (e) {} }
+    return { best: isNew ? v : prev, isNew, prev };
+  };
+  F.egg = k => window.Daese && Daese.egg && Daese.egg(k);
+  // 오늘 날짜 (한국 시간) 와 씨앗 숫자로 만드는 같은 무작위
+  F.today = () => { try { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+  F.seed = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  F.rng = function (seed) { let a = seed >>> 0 || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  F.pick = (arr, rnd) => arr[Math.floor((rnd || Math.random)() * arr.length)];
+  F.sec = (ms, d) => (ms / 1000).toFixed(d == null ? 2 : d);
+  let ac = null;
+  F.beep = function (freq, dur, vol) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.frequency.value = freq || 880; o.type = 'square';
+      g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.12));
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + (dur || 0.12) + 0.02);
+    } catch (e) {}
+  };
+
+  // 연속 5판 하면 30분 쉬기 (이 기기에서). 판을 시작할 때마다 F.turn(창) — 쉬는 중이면 안내를 띄우고 false
+  F.ls = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const TK = 'daese_fun_turn', REST = 30 * 60e3;
+  F.resting = () => { const s = F.ls.get(TK, {}); return s.until && Date.now() < s.until ? s.until : 0; };
+  F.turn = function (W) {
+    const s = F.ls.get(TK, {}), now = Date.now();
+    if (s.until && now < s.until) { F.rest(W, s.until); return false; }
+    if (!s.last || now - s.last > REST) s.n = 0;
+    s.n = (s.n || 0) + 1; s.last = now; s.until = 0;
+    if (s.n >= 5) { s.until = now + REST; s.n = 0; }
+    F.ls.set(TK, s); return true;
+  };
+
+  // 학년: 아이(이니셜)마다 한 번 고르면 이 기기에 남고, 3월마다 한 학년씩 저절로 올라가요. 9 = 중3 이상
+  const KG = 'daese_fun_grade', sy = d => d.getMonth() >= 2 ? d.getFullYear() : d.getFullYear() - 1;
+  F.grade = () => { const m = F.ls.get(KG, {})[F.rider() || '_']; return m ? Math.min(9, m.g + sy(new Date()) - m.y) : 0; };
+  F.setGrade = g => { const a = F.ls.get(KG, {}); a[F.rider() || '_'] = { g, y: sy(new Date()) }; F.ls.set(KG, a); };
+  F.gradeName = g => g <= 6 ? `초${g}` : g <= 8 ? `중${g - 6}` : '중3 이상';
+  /** 쉬는 시간 안내 */
+  F.rest = function (W, until, head, text) {
+    const m = Math.max(1, Math.ceil((until - Date.now()) / 60e3));
+    W.body.innerHTML = `<div class="fcard"><h3></h3><p class="big">${m}<small style="font-size:20px">분</small></p><p></p><div class="row"><button class="fbtn ghost" type="button">닫기</button></div></div>`;
+    W.body.querySelector('h3').textContent = head || '게임 5판 했어요';
+    W.body.querySelectorAll('p')[1].textContent = text || '눈이랑 손가락 좀 쉬고, 조금 있다 다시 와요';
+    W.body.querySelector('button').onclick = W.close;
+    W.note('');
+  };
+  F.vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  F.cheer = (label, title) => window.Daese && Daese.celebrate && Daese.celebrate('me', label, title);
+})();
