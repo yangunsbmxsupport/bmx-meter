@@ -4,7 +4,7 @@
 // 게임 코드는 열 때만 받아서 첫 화면 무게는 그대로예요. 대세 도구 쓰는 데는 아무 영향이 없어요.
 // 새 게임 넣기: GAMES에 한 줄 (모양, 이름, 그림, 숨은 비밀 키 = 파일 이름) + fun/<키>.js 에 Fun.<키> = function () {…}
 (function () {
-  const V = 12;
+  const V = 13;
   const GAMES = window.DaeseFunGames = {
     puzzle: { shape: 'O', name: '대세 퍼즐', icon: '🧩' },
     gonogo: { shape: 'V', name: '출발 신호 참기', icon: '🚦' },
@@ -25,6 +25,8 @@
   /** 게임 열기. 이 폰 아이가 2명 넘으면 '누가 해요?' 먼저. 이미 찾은 게임이면 퀴즈부터 (room). arg: 라인 그리기 경기장 */
   async function open(key, arg) {
     if (busy || document.getElementById('dsFun')) return;
+    // 인터넷이 없으면 숨은 게임·게임방은 안 열려요 (처음 찾을 때도). 훈련 도구는 그대로예요
+    if (!navigator.onLine) { window.Daese && Daese.toast('인터넷이 있어야 열려요', 'err'); return; }
     busy = true;
     try {
       const D = window.Daese;
