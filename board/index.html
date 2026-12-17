@@ -284,7 +284,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=41"></script>
+<script src="../daese.js?v=42"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -1439,9 +1439,9 @@ const BADGES = [
   { e: '🧠', n: '퀴즈 왕', g: '퀴즈', why: '게임방 퀴즈를 50문제 넘게 푼 아이 중 정답률 1위' },
   { e: '💫', n: '연속 정답 30', g: '퀴즈', why: '퀴즈 30문제 연달아 맞힘' },
   { e: '✨', n: '연속 정답 10', g: '퀴즈', why: '퀴즈 10문제 연달아 맞힘' },
-  { e: '📜', n: '정답 1000', g: '퀴즈', why: '퀴즈 모두 1000문제 맞힘' },
-  { e: '📚', n: '정답 500', g: '퀴즈', why: '퀴즈 모두 500문제 맞힘' },
-  { e: '📗', n: '정답 100', g: '퀴즈', why: '퀴즈 모두 100문제 맞힘' },
+  { e: '📜', n: '정답 1000', g: '퀴즈', why: '퀴즈 정답을 모두 합쳐 1000개' },
+  { e: '📚', n: '정답 500', g: '퀴즈', why: '퀴즈 정답을 모두 합쳐 500개' },
+  { e: '📗', n: '정답 100', g: '퀴즈', why: '퀴즈 정답을 모두 합쳐 100개' },
   // 계절·기념일
   { e: '❄️', n: '겨울전사', g: '계절·기념일', why: '한 겨울(12~2월)에 10일 넘게 훈련' },
   { e: '🌞', n: '여름전사', g: '계절·기념일', why: '한 여름(6~8월)에 10일 넘게 훈련' },
@@ -1723,14 +1723,14 @@ $('bBook') && $('bBook').addEventListener('click', async e => {
   const c = e.target.closest('button[data-eggclear]');
   if (c && isAdmin()) {
     const r = c.dataset.eggclear;
-    if (!confirm(`${r}가 찾은 숨은 비밀 ${D.eggsOf(r).length}개를 모두 지울까요? 기록장에서도 지워져요.`)) return;
+    if (!confirm(`${r} 아이가 찾은 숨은 비밀 ${D.eggsOf(r).length}개를 모두 지울까요? 기록장에서도 지워져요.`)) return;
     c.disabled = true; c.textContent = '지우는 중…';
     try { await D.eggClear(r); D.toast(`${r} 숨은 비밀을 지웠어요`, 'ok'); }
     catch (err) { D.toast(err.message, 'bad'); }
     drawAll(); return;
   }
 });
-$('bBook') && $('bBook').addEventListener('click', e => { const sp = e.target.closest('span.on'); if (sp) D.toast(sp.textContent.trim() + ': ' + sp.title, 'ok'); });
+$('bBook') && $('bBook').addEventListener('click', e => { const sp = e.target.closest('span.on'); if (sp) { const nm = [...sp.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join('').trim(), ic = sp.querySelector('i'); D.toast(`${ic ? ic.textContent + ' ' : ''}${nm}: ${sp.title}`, 'ok'); } });
 
 // 관리자만: 배지 전체 목록, 받는 기준, 지금 가진 선수
 function badgeAllOpen() {

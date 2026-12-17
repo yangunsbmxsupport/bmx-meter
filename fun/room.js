@@ -7,14 +7,14 @@
   if (F.room) return;
   const PACKS = 8, packs = {};
   F.qpack = (i, txt) => { packs[i] = txt.split('\n').map(l => l.split('|')); };
-  const KS = 'daese_fun_seen', KQ = 'daese_fun_quiz', KC = 'daese_fun_right';
+  const KS = 'daese_fun_seen', KQ = 'daese_fun_quiz';
   const who = () => F.rider() || '_';
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const games = () => window.DaeseFunGames || {};
   const css = `
 #dsFun .qq{font:800 24px/1.35 "Noto Sans KR",sans-serif;color:#fff;margin:6px 0 14px;word-break:keep-all}
-#dsFun .qa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#dsFun .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #dsFun .qa.one{grid-template-columns:1fr}
 #dsFun .qa button{font:700 17px/1.3 "Noto Sans KR",sans-serif;min-height:60px;padding:8px 10px;border-radius:14px;border:2px solid #444;background:#1a1a1a;color:#f4f4f4;cursor:pointer;touch-action:manipulation;word-break:keep-all}
 #dsFun .qa button{display:flex;align-items:center;justify-content:center;gap:8px}
@@ -108,7 +108,7 @@
       W.body.innerHTML = `<div class="fcard"><h3></h3><p>학년에 맞는 문제를 내 줄게요</p>
         <div class="qa" style="grid-template-columns:repeat(3,1fr)">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(g => `<button type="button" data-g="${g}">${F.gradeName(g)}</button>`).join('')}</div>
         <p class="dim">한 번만 물어봐요. 3월마다 저절로 한 학년 올라가요</p></div>`;
-      W.body.querySelector('h3').textContent = (r ? r + '는 ' : '') + '몇 학년이에요?';
+      W.body.querySelector('h3').textContent = (r ? r + ', ' : '') + '몇 학년이에요?';
       W.body.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { F.setGrade(+b.dataset.g); next(); }; });
     }
     async function ask() {
@@ -116,7 +116,7 @@
       W.body.innerHTML = `<div class="fcard"><p class="dim">문제 가져오는 중…</p></div>`;
       const g = F.grade(), Q = await question(g);
       if (!alive) return;
-      const opts = mix([Q.a, ...Q.w]), long = opts.some(o => o.length > 11);
+      const opts = mix([Q.a, ...Q.w]), long = opts.some(o => o.length > 11 || o.split(' ').some(w => w.length > 5));   // 좁은 폰에서 넘치지 않게 한 줄에 하나
       W.body.innerHTML = `<div class="fcard"><p class="dim"></p><div class="qq"></div><div class="qa${long ? ' one' : ''}"></div><p class="dim" data-m></p></div>`;
       const nm = G ? G.name : '게임방', c = nm.charCodeAt(nm.length - 1), jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0;   // 받침 있으면 '이', 없으면 '가'
       W.body.querySelector('.dim').textContent = `맞히면 ${G ? G.icon + ' ' : ''}${nm}${jong ? '이' : '가'} 열려요`;
@@ -133,12 +133,11 @@
       function answer(b, right) {
         box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.o === Q.a) x.classList.add('ok'); });
         const s = F.ls.get(KQ, {});
-        if (window.Daese && Daese.quizAnswer) Daese.quizAnswer(right);   // 퀴즈 성적은 배지가 돼요 (게임 기록은 아니에요)
+        const qo = window.Daese && Daese.quizAnswer ? Daese.quizAnswer(right) : null;   // 퀴즈 성적은 배지가 돼요 (게임 기록은 아니에요). 관리자 폰은 안 세요
         if (right) {
           F.beep(1320, 0.12); F.vib(20);
           s.wrong = 0; F.ls.set(KQ, s);
-          const c = F.ls.get(KC, {}); c[who()] = (c[who()] || 0) + 1; F.ls.set(KC, c);
-          if (c[who()] >= 100) F.egg('quiz100');
+          if (qo && qo.ok >= 100) F.egg('quiz100');   // 기록장 값과 같은 수 (다른 폰에서 맞힌 것도 쳐요)
           W.body.querySelector('[data-m]').textContent = '딩동댕! 🎉';
           setTimeout(() => alive && go(), 700);
         } else {
@@ -146,7 +145,7 @@
           s.wrong = (s.wrong || 0) + 1;
           if (s.wrong >= 3 && !F.admin()) { s.wrong = 0; s.until = Date.now() + 10 * 60e3; }
           F.ls.set(KQ, s);
-          W.body.querySelector('[data-m]').textContent = `정답은 "${Q.a}"예요. ${s.until && s.until > Date.now() ? '' : '다른 문제 나가요!'}`;
+          W.body.querySelector('[data-m]').textContent = `정답: ${Q.a}${s.until && s.until > Date.now() ? '' : ' · 다른 문제 나가요!'}`;
           setTimeout(() => {
             if (!alive) return;
             if (s.until && s.until > Date.now()) F.rest(W, s.until, '퀴즈를 3번 연속 틀렸어요', '조금 쉬었다가 다시 와요. 새 문제가 기다리고 있어요');
@@ -162,7 +161,7 @@
     function start(k) {
       const g = games()[k];
       if (!g) return grid();
-      if (g.href) { if (!F.turn(W)) return; location.href = g.href; return; }
+      if (g.href) { if (!F.turn(W)) return; if (window.DaeseFunPass) window.DaeseFunPass(); location.href = g.href; return; }
       W.close();
       window.DaeseFunLoad(k).then(() => Fun[k]()).catch(() => window.Daese && Daese.toast('인터넷이 있어야 열려요', 'err'));
     }
@@ -180,7 +179,7 @@
         b.querySelector('span').textContent = g.name; b.onclick = () => start(k);
         box.appendChild(b);
       });
-      if (Object.keys(all).some(k => !mine.includes(k))) box.insertAdjacentHTML('beforeend', '<button type="button" disabled><i>❓</i><span>또 숨어 있어요</span></button>');
+      if (Object.keys(all).some(k => !mine.includes(k))) box.insertAdjacentHTML('beforeend', '<button type="button" disabled><i>❓</i><span>아직 더 숨어 있어요</span></button>');
       W.body.querySelector('.lk').onclick = () => askGrade(grid);
     }
   };

@@ -145,9 +145,9 @@ a.guide .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=41"></script>
-<script src="weather.js?v=8" defer></script>
-<script src="fun/hidden.js?v=10" defer></script>
+<script src="daese.js?v=42"></script>
+<script src="weather.js?v=9" defer></script>
+<script src="fun/hidden.js?v=11" defer></script>
 <script>
 // 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
@@ -676,8 +676,15 @@ function jumpGame() {
 }
 {
   const img = document.querySelector('h1 img');
-  hold(img, 800, jumpGame);
-  img.addEventListener('click', () => { if (!navigator.onLine) jumpGame(); });
+  // 이 폰 아이가 2명 넘으면 '누가 해요?' 먼저 (고른 아이로 숨은 비밀이 남아요)
+  let busy = false;
+  const go = async () => {
+    if (busy || document.getElementById('jg')) return;
+    busy = true;
+    try { if (Daese.whoPlays && (await Daese.whoPlays()) === null) return; jumpGame(); } finally { busy = false; }
+  };
+  hold(img, 800, go);
+  img.addEventListener('click', () => { if (!navigator.onLine) go(); });
 }
 // 숨은 재미: 만우절에는 첫 화면 이름이 잠깐 바뀌어요
 if (Daese.fest && Daese.fest() === 'fools' && Daese.once('fools-home')) {

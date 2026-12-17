@@ -659,12 +659,19 @@
     eggPut(K_EGG, r, server.concat(unsent));
   }
   // 다른 폰에서 찾은 비밀 받아 오기 (보드·리포트는 기록을 받을 때 같이 받아요)
+  // 받기에 성공했을 때만 '받았음' 표시를 해요 (실패하면 다음에 다시 받아요)
+  const eggGot = {};
   function eggFetch() {
     const r = get(K_RIDER);
-    if (!API || !get(K_CODE) || !r || !navigator.onLine) return;
-    try { if (sessionStorage.getItem('daese_egg_got') === r) return; sessionStorage.setItem('daese_egg_got', r); } catch (e) {}
-    call({ action: 'history', rider: r, since: '', apps: EGG_APP }).then(j => eggRows(j.apps, r)).catch(() => {});
+    if (!API || !get(K_CODE) || !r || !navigator.onLine) return Promise.resolve();
+    try { if (sessionStorage.getItem('daese_egg_got') === r) return Promise.resolve(); } catch (e) {}
+    if (eggGot[r]) return eggGot[r];
+    return (eggGot[r] = call({ action: 'history', rider: r, since: '', apps: EGG_APP })
+      .then(j => { eggRows(j.apps, r); try { sessionStorage.setItem('daese_egg_got', r); } catch (e) {} })
+      .catch(() => {}).then(() => { delete eggGot[r]; }));
   }
+  /** 게임 열기 전: 지금 아이가 다른 폰에서 찾은 비밀까지 받아 둬요 (오래 걸리면 ms 뒤에 그냥 가요) */
+  const eggReady = ms => Promise.race([eggFetch(), new Promise(ok => setTimeout(ok, ms || 3000))]);
   // history 줄: [분, 기록ID, …] (한 아이), list 줄: [날짜, 이니셜, 기록ID, …] (모든 아이)
   function eggRows(apps, onlyRider) {
     const t = (apps || []).find(a => a && a.name === EGG_APP), by = {};
@@ -708,21 +715,26 @@
   }
   function quizSend(r) {
     if (!API || !get(K_CODE)) return;
+    // 다른 폰에서 푼 것을 아직 못 받았으면 먼저 받아요 (작은 값으로 오늘 줄을 덮어쓰지 않게)
+    if (!quizHave[r]) { if (navigator.onLine && get(K_RIDER) === r) quizFetch().then(() => { if (quizHave[r]) quizSend(r); }); return; }
     const o = quizOf(r), values = {};
     Object.keys(QUIZ_COLS).forEach(k => { values[QUIZ_COLS[k]] = o[k]; });
     save(QUIZ_APP, values, 'quiz-' + idPart(r) + '-' + ymd(new Date()), { rider: r, quiet: true }).catch(() => {});
   }
   const rowQuiz = (headers, get2) => { const o = {}; Object.keys(QUIZ_COLS).forEach(k => { const i = headers.indexOf(QUIZ_COLS[k]); o[k] = i >= 0 ? +get2(i) || 0 : 0; }); return o; };
   // 다른 폰에서 푼 것 받아 오기 (게임방을 열 때, 한 번만)
+  const quizHave = {}, quizGot = {};
   function quizFetch() {
     const r = get(K_RIDER);
-    if (!API || !get(K_CODE) || !r || !navigator.onLine) return;
-    try { if (sessionStorage.getItem('daese_quiz_got') === r) return; sessionStorage.setItem('daese_quiz_got', r); } catch (e) {}
-    call({ action: 'history', rider: r, since: '', apps: QUIZ_APP }).then(j => {
-      const t = (j.apps || []).find(a => a && a.name === QUIZ_APP); if (!t || !t.rows) return;
-      let b = null; t.rows.forEach(x => { const o = rowQuiz(t.headers, i => x[i + 2]); if (!b || o.n > b.n) b = o; });
-      quizTake(r, b);
-    }).catch(() => {});
+    if (!API || !get(K_CODE) || !r || !navigator.onLine) return Promise.resolve();
+    try { if (sessionStorage.getItem('daese_quiz_got') === r) { quizHave[r] = true; return Promise.resolve(); } } catch (e) {}
+    if (quizGot[r]) return quizGot[r];
+    return (quizGot[r] = call({ action: 'history', rider: r, since: '', apps: QUIZ_APP }).then(j => {
+      const t = (j.apps || []).find(a => a && a.name === QUIZ_APP);
+      let b = null; if (t && t.rows) t.rows.forEach(x => { const o = rowQuiz(t.headers, i => x[i + 2]); if (!b || o.n > b.n) b = o; });
+      quizTake(r, b); quizHave[r] = true;
+      try { sessionStorage.setItem('daese_quiz_got', r); } catch (e) {}
+    }).catch(() => {}).then(() => { delete quizGot[r]; }));
   }
   // 보드처럼 기록장 전체를 받을 때: 모든 아이 퀴즈 줄을 이 폰에 넣어 둬요 (배지 계산용)
   function quizRows(apps) {
@@ -732,6 +744,7 @@
     set(K_QUIZ_TAB, JSON.stringify(rows));
     const last = {}; rows.forEach(o => { if (!last[o.rider] || o.n > last[o.rider].n) last[o.rider] = o; });
     Object.keys(last).forEach(r => quizTake(r, last[r]));
+    Object.keys(readMap(K_QUIZ)).concat(Object.keys(last)).forEach(r => { quizHave[r] = true; });
   }
   /** 기록장 퀴즈 탭 줄들 [{ at, rider, n, ok, best, run }] (하루 한 줄, 그날까지 센 값) */
   function quizTab() { try { const a = JSON.parse(get(K_QUIZ_TAB) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -786,8 +799,8 @@
     else set(K_EGG_WAIT, JSON.stringify(have.concat(id)));
     const n = have.length + 1, all = Object.keys(EGGS).length;
     // 남은 개수는 안 알려 줘요 (찾는 재미). 다 찾으면 그때만 크게 축하해요
-    if (n === all) celebrate('team', '숨은 비밀을 모두 찾았어요', '🕵️ 비밀 탐정!');
-    else toast(`🥚 숨은 비밀 발견! ${EGGS[id]} · 지금까지 ${n}개`, 'ok');
+    if (n === all) celebrate('team', `${r && kids().length > 1 ? r + ', ' : ''}숨은 비밀을 모두 찾았어요`, '🕵️ 비밀 탐정!');
+    else toast(`🥚 ${r && kids().length > 1 ? r + ' ' : ''}숨은 비밀 발견! ${EGGS[id]} · 지금까지 ${n}개`, 'ok');
     return true;
   }
   // 밤 12시~새벽 5시에 열면 올빼미가 나와요 (하루 한 번)
@@ -822,6 +835,42 @@
   ready(owl); ready(clockEggs);
   ready(() => setTimeout(() => { eggSync(); if (!measuring()) eggFetch(); }, 2500));
   window.addEventListener('daese-rider', () => setTimeout(() => { eggSync(); eggFetch(); }, 800));
+  /**
+   * 게임·퀴즈를 열 때: 이 폰에 아이가 2명 넘으면 '누가 해요?' 이니셜을 한 번 골라요 (고른 아이로 숨은 비밀·퀴즈가 남아요).
+   * 한 명뿐이면 묻지 않아요. 고른 이니셜을 돌려주고, 닫으면 null
+   */
+  function whoPlays() {
+    const a = kids(), cur = get(K_RIDER);
+    if (a.length < 2) return Promise.resolve(cur || '');
+    style();
+    return new Promise(resolve => {
+      const back = document.createElement('div'); back.className = 'ds-back'; back.style.zIndex = 58;
+      back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsWT"><h2 id="dsWT">누가 해요?</h2><p>고른 아이 이름으로 숨은 비밀과 퀴즈가 남아요</p>
+  <div class="ds-kids ds-whop">${a.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}">${esc(r)}</button>`).join('')}</div>
+  <div class="ds-row"><button type="button" id="dsWX">닫기</button></div></div>`;
+      document.body.appendChild(back);
+      const close = v => { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = e => { if (e.key === 'Escape') close(null); };
+      document.addEventListener('keydown', onKey);
+      back.addEventListener('click', e => {
+        if (e.target === back || e.target.id === 'dsWX') return close(null);
+        const b = e.target.closest('button[data-r]'); if (!b) return;
+        const r = b.dataset.r;
+        if (r !== get(K_RIDER)) { set(K_RIDER, r); notify(); }
+        close(r);
+      });
+    });
+  }
+  // 재는 화면 이니셜 줄: 평소엔 이 폰 아이만, '다른 아이'를 누르면 이 화면에서는 팀 전체가 보여요
+  let allRiders = false;
+  function chipList(list, cur) {
+    list = list || [];
+    const mine = kids().filter(r => list.includes(r));
+    if (!mine.length && list.includes(get(K_RIDER))) mine.push(get(K_RIDER));
+    if (cur && cur !== '-' && list.includes(cur) && !mine.includes(cur)) mine.push(cur);
+    if (allRiders || !mine.length) return { list: mine.concat(list.filter(r => !mine.includes(r))), more: false };
+    return { list: mine, more: list.some(r => !mine.includes(r)) };
+  }
   function festival() {
     if (!festId) return;
     const F = FESTS[festId], forced = /[?&](fest=|snow\b)/.test(location.search);
@@ -1087,6 +1136,10 @@
     once,
     /** 게임방 퀴즈: quizAnswer(맞았나) 성적 더하기, quizOf(이니셜), quizFetch() 다른 폰 것 받기, quizTab() 모든 아이 줄 */
     quizAnswer, quizOf, quizFetch, quizTab,
+    /** 게임·퀴즈 열 때 이 폰 아이가 2명 넘으면 '누가 해요?' (고른 이니셜, 닫으면 null). eggReady(ms): 지금 아이 숨은 비밀 받아 두기 */
+    whoPlays, eggReady,
+    /** 재는 화면 이니셜 칩: chipList(팀 명단, 지금 이니셜) → { list, more }. more면 '다른 아이' 버튼, 누르면 showAllRiders() */
+    chipList, showAllRiders: () => { allRiders = true; },
     /** 숨은 비밀 찾음 (처음이면 알려 주고 true). eggs: 지금 아이가 찾은 비밀들, eggsOf(이니셜), EGGS: 모든 비밀 이름 */
     egg,
     eggs,
@@ -1182,6 +1235,8 @@
 .ds-kids button{min-height:40px;min-width:52px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;font:800 19px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px;cursor:pointer;touch-action:manipulation}
 .ds-kids button[aria-pressed=true]{background:#ff3d9a;color:#000;border-color:#ff3d9a}
 .ds-kids button.ds-add{min-width:0;border-style:dashed;color:#a6a6a6;font:700 14px "Noto Sans KR",sans-serif}
+.ds-whop{margin-top:14px;justify-content:center;gap:10px}
+.ds-whop button{min-height:56px;min-width:84px;font-size:24px}
 .ds-mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ds-mine span{display:inline-flex;align-items:center;gap:2px;padding:0 2px 0 10px;border:1px solid #5a2340;border-radius:10px;font:800 16px "Barlow Condensed","Noto Sans KR",sans-serif}
 .ds-mine button{min-height:36px;min-width:36px;border:0;background:none;color:#a6a6a6;font-size:16px;cursor:pointer}

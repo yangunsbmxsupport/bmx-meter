@@ -19,7 +19,7 @@
       cancelAnimationFrame(raf); W.note('');
       const b = F.get('stp');
       W.body.innerHTML = `<div class="fcard"><h3>🎨 글자 말고 <span style="color:#3d8bff">색깔</span>!</h3>
-        <p>"<b style="color:#3d8bff">빨강</b>"이라고 써 있어도 파란색이면 <b style="color:#3d8bff">파랑</b>을 눌러요.</p>
+        <p>"<b style="color:#3d8bff">빨강</b>"이라고 쓰여 있어도 파란색이면 <b style="color:#3d8bff">파랑</b>을 눌러요.</p>
         <p class="dim">${N}문제 · 틀리면 1초 더해져요 · ${b != null ? `내 최고 ${F.sec(b, 1)}초` : '아직 기록 없음'}</p>
         <div class="row"><button class="fbtn" type="button">시작</button></div></div>`;
       W.body.querySelector('button').onclick = play;
