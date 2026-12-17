@@ -113,6 +113,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
   grid-template-rows:52fr 28fr 20fr auto;
   grid-template-areas:"cad pow stats" "stage stage stats" "stage stage graph" "stage stage rec"}
  .tile .v{font-size:min(72cqh,46cqw)}
+ #clock{font-size:clamp(22px,2.4vw,34px)}#rec button{padding:0 10px}   /* 패드·노트북 가로: 오른쪽 좁은 칸에 버튼이 다 들어가게 */
 }
 /* 폰 가로처럼 낮은 화면: 그래프를 빼고 기록 숫자와 시계가 잘리지 않게 */
 @media (orientation:landscape) and (max-height:500px){
@@ -207,7 +208,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
   </div>
  </div>
 </div>
-<script src="../daese.js?v=30"></script>
+<script src="../daese.js?v=31"></script>
 <script src="fun.js?v=1"></script>
 <script>
 {
