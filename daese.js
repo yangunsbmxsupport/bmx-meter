@@ -1247,6 +1247,7 @@
 .ds-kids button{min-height:40px;min-width:52px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;font:800 19px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px;cursor:pointer;touch-action:manipulation}
 .ds-kids button[aria-pressed=true]{background:#ff3d9a;color:#000;border-color:#ff3d9a}
 .ds-kids button.ds-add{min-width:0;border-style:dashed;color:#a6a6a6;font:700 14px "Noto Sans KR",sans-serif}
+.ds-kids button.ds-first{border-style:solid;border-color:#ff3d9a;color:#ff3d9a}
 .ds-whop{margin-top:14px;justify-content:center;gap:10px}
 .ds-whop button{min-height:56px;min-width:84px;font-size:24px}
 .ds-mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1330,17 +1331,20 @@
     style(); opts = opts || {};
     el.classList.add('ds-kids');
     const draw = () => {
-      const a = kids(), cur = get(K_RIDER);
-      el.hidden = a.length < 2;
+      const cur = get(K_RIDER), a = kids();
+      if (opts.always && cur && RIDER_RE.test(cur) && !a.includes(cur)) a.unshift(cur);   // 예전에 고른 아이 하나만 있는 기기
+      // always: 첫 화면처럼 아이가 0·1명이어도 칩 줄을 보여요 (0명이면 '+ 내 이니셜' 하나)
+      el.hidden = !opts.always && a.length < 2;
       if (el.hidden) { el.innerHTML = ''; return; }
-      el.innerHTML = '<span class="ds-kl">우리 아이</span>' + a.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}" aria-label="${esc(r)}${r === cur ? ' (지금)' : ''}">${esc(r)}</button>`).join('') + '<button type="button" class="ds-add" data-add="1">+ 아이</button>';
+      el.innerHTML = '<span class="ds-kl">우리 아이</span>' + a.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}" aria-label="${esc(r)}${r === cur ? ' (지금)' : ''}">${esc(r)}</button>`).join('') + (a.length ? '<button type="button" class="ds-add" data-add="1">+ 아이</button>' : '<button type="button" class="ds-add ds-first" data-add="1" id="me">+ 내 이니셜</button>');
     };
     el.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return;
       const why = opts.locked && opts.locked();
       if (why) { toast(why, 'bad'); return; }
-      if (b.dataset.add) { await pick({ title: '아이 더하기' }); }
+      if (b.dataset.add) { await pick({ title: kids().length ? '아이 더하기' : '이 기기로 누가 타나요?' }); }
       else if (b.dataset.r !== get(K_RIDER)) { set(K_RIDER, b.dataset.r); notify(); }
+      else if (opts.always) { await pick({ title: '이 기기로 누가 타나요?' }); draw(); if (onChange) onChange(); }
       else return;
     });
     window.addEventListener('daese-rider', () => { draw(); if (onChange) onChange(); });
