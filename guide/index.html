@@ -320,8 +320,8 @@ const boardScr = o => `${hd('보드', 'board', 'ABC')}<div class="bd">
  <div class="ch" id="secB">${['기록', '리포트', '경기 실적'].map(t => `<span class="all${t === '기록' ? ' on' : ''}" id="s${t.replace(' ', '')}">${t}</span>`).join('')}</div>
  <div class="ch" id="tabsB">${['페달', '힐타임', '게이트', '랩타임', '자세', '웨이트'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
  <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['ABC', 'DEF', 'GHI'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
- <div style="margin-top:6px"><div class="fld" id="metric"><b>${o.metric || '힐 타임(초)'} ▾</b></div></div></div>
- <div class="bx" style="min-height:120px">${o.chart}</div>
+ </div>
+ <div class="bx" style="min-height:120px"><div class="fld" id="metric" style="margin-bottom:6px"><b>${o.metric || '힐 타임(초)'} ▾</b></div>${o.chart}</div>
  ${o.table ? `<div class="bx"><h4>최근 기록</h4><table class="tbl"><tr><th>날짜</th><th>이니셜</th><th>힐 타임(초)</th></tr><tr><td>12/14</td><td>ABC</td><td>2.43</td></tr><tr><td>12/14</td><td>DEF</td><td>2.51</td></tr><tr><td>12/13</td><td>ABC</td><td>2.49</td></tr></table></div>` : ''}
  ${o.admin ? `<div class="row" style="justify-content:flex-end"><span class="dim" style="font-size:9px">기록장과 연결됨</span><span class="bt" id="admin" style="flex:none">관리</span></div>` : ''}
 </div>`;
@@ -506,7 +506,7 @@ const G = {
   steps: [
    { say: '맨 위 탭에서 <b>기록</b>·<b>리포트</b>·<b>경기 실적</b>을 골라요. 첫 화면 보드 칸 세 개도 같은 탭으로 바로 열려요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank(false, true) }), tap: '#s리포트', fx: c => c.$('#secB').classList.add('hot') },
    { say: '<b>기록</b> 탭에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank(false, true) }), tap: '#t힐타임' },
-   { say: '이름 칩 아래 <b>상자</b>에서 볼 항목을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
+   { say: '그래프 위 <b>상자</b>에서 볼 항목을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
    { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '힐타임', chart: rank(true) })), 400) },
    { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '힐타임', chart: rank(true) }), tap: '#bABC', fx: c => c.later(() => { c.swap(boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
    { say: '아래 <b>최근 기록</b> 표에서 날짜별 기록을 봐요.', s: boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart.replace('stroke-dashoffset="260"', 'stroke-dashoffset="0"'), table: 1, admin: 1 }).replace('<div class="bd">', '<div class="bd" id="bd" style="transition:transform 1s ease">'), fx: c => c.later(() => { c.$('#bd').style.transform = 'translateY(-150px)'; }, 400), ms: 3400 },
