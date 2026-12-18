@@ -36,7 +36,6 @@ button.run{background:#0d2730;color:var(--me);border-color:var(--me)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 #kids{max-width:720px;margin:0 auto;padding:8px 8px 0}
-#who{max-width:720px;margin:6px auto 0}
 main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 .it{background:var(--tile);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
 .it.on{box-shadow:inset 0 0 0 2px #f4f4f4}
@@ -68,10 +67,9 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
  <button id="me" title="누구 기록인지 고르기">내 이니셜</button>
 </header>
 <div id="kids"></div>
-<div id="who"></div>
 <main id="list"></main>
 <div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
-<script src="../daese.js?v=53"></script>
+<script src="../daese.js?v=54"></script>
 <script>
 'use strict';
 const APP = '웨이트';
@@ -112,12 +110,12 @@ function refresh() {
   let n = 0;
   ITEMS.forEach((it, i) => { const on = val(i) != null; if (on) n++; $('it' + i).classList.toggle('on', on); });
   $('save').disabled = !n || busy;
-  $('save').textContent = busy ? '저장하는 중…' : n ? `보드에 저장 (${n}개)` : '보드에 저장';
+  const r = DS.rider(), who = r && r !== '-' ? r + ' ' : '';
+  $('save').textContent = busy ? '저장하는 중…' : n ? `${who}보드에 저장 (${n}개)` : `${who}보드에 저장`;
 }
 function drawLast() {
   const L = lastAll[DS.rider()] || {};
   ITEMS.forEach((it, i) => { const x = L[it.k]; $('last' + i).textContent = x ? `지난번 ${x[0]}${it.u} (${md(x[1])})` : ''; });
-  DS.whoTag($('who'));
   const r = DS.rider(); $('me').textContent = r || '내 이니셜'; $('me').classList.toggle('none', !r);
 }
 $('list').addEventListener('input', refresh);
@@ -220,8 +218,8 @@ async function save() {
 }
 $('save').addEventListener('click', save);
 $('clear').addEventListener('click', () => { stopRun(false); ITEMS.forEach((it, i) => { inp(i).value = ''; const c = $('cd' + i); if (c) c.textContent = ''; }); refresh(); });
-$('me').addEventListener('click', async () => { await DS.pick({ title: '누구 기록이에요?' }); drawLast(); });
-DS.kidBar($('kids'), drawLast);
+$('me').addEventListener('click', async () => { await DS.pick({ title: '누구 기록이에요?' }); drawLast(); refresh(); });
+DS.kidBar($('kids'), () => { drawLast(); refresh(); }, { always: true });   // 우리 아이 줄 하나로 누구 기록인지 보여요 (지금 기록 줄은 겹쳐서 뺐어요)
 drawLast(); refresh();
 // 숨은 재미: 위쪽 아령 그림을 5번 누르면 근육 자랑 💪
 {

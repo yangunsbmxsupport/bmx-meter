@@ -218,7 +218,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </div>
 
-<script src="../daese.js?v=53"></script>
+<script src="../daese.js?v=54"></script>
 <script>
 'use strict';
 const APP = '랩타임';
@@ -713,6 +713,9 @@ $('riders').addEventListener('click', e => {
 window.addEventListener('daese-rider', () => { const r = DS.rider(); if (r && r !== cur) { cur = r; drawRiders(); drawAll(); } });
 async function loadRiders() {
   if (!DS.configured || !DS.code()) { drawRiders(); return; }
+  // 지난번 명단으로 이니셜과 칩을 바로 그리고, 새 명단이 오면 다시 그려요 (늦게 뜨지 않게)
+  if (!riderList.length) riderList = DS.ridersCached ? DS.ridersCached() : [];
+  if (riderList.length) drawRiders(); else DS.whoTag($('who'), cur);
   try { riderList = await DS.riders(); }
   catch (e) { if (e.kind === 'code') DS.setCode(''); $('riderNote').textContent = e.message; }
   drawRiders();
