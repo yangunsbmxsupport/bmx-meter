@@ -98,7 +98,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .bx h4 i{margin-left:auto;font-style:normal;font-weight:400}
 .scr .ch{display:flex;gap:5px;flex-wrap:wrap}
 .scr .ch span{border:1px solid #444;background:#262626;border-radius:8px;padding:3px 9px;font:800 13px var(--num);transition:.25s}
-.scr .ch span.on{background:var(--acc);color:#000;border-color:var(--acc)}
+.scr .ch span.on{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .scr .ch span.all{font:700 10px "Noto Sans KR",sans-serif;padding:5px 8px}
 .scr .dim{color:var(--dim)}
 .scr .num{font:800 30px/1 var(--num)}
@@ -120,7 +120,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .shade{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:3}
 .scr .sheet{position:absolute;left:0;right:0;bottom:0;top:16%;z-index:4;background:#111;border-radius:14px 14px 0 0;padding:9px;display:flex;flex-direction:column;gap:7px;border-top:2px solid #333;animation:up .35s ease}
 .scr .pop{position:absolute;left:10px;right:10px;top:20%;z-index:4;background:#141414;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 30px #000;animation:up .3s ease}
-.scr .pop h3,.scr .sheet h3{margin:0;font:400 14px "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+.scr .pop h3,.scr .sheet h3{margin:0;font:400 14px "Black Han Sans","Noto Sans KR",sans-serif;color:#f4f4f4}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 .scr .row{display:flex;gap:6px;align-items:center}
 .scr .row .bt{flex:1}
@@ -140,7 +140,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .vbars div{display:flex;align-items:center;gap:5px}
 .scr .vbars b{width:22px;font:800 12px var(--num)}
 .scr .vbars span{height:12px;border-radius:3px;background:#555;transition:width .8s}
-.scr .vbars span.me{background:var(--acc)}
+.scr .vbars span.me{background:#40d9ff}
 .scr .vbars em{font:800 11px var(--num);font-style:normal;color:var(--dim)}
 .scr .tbl{width:100%;border-collapse:collapse;font-size:10px}
 .scr .tbl td,.scr .tbl th{padding:3px 2px;border-bottom:1px solid #262626;text-align:left}
@@ -149,13 +149,15 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .ok{background:#163d24;color:#8af0ad}.scr .mid{background:#3a3214;color:#ffe08a}.scr .fix{background:#3d1616;color:#ff9c9c}
 .scr .tl{position:relative;height:16px;border-radius:4px;background:#2a2a2a}
 .scr .tl .sel{position:absolute;top:0;bottom:0;background:rgba(255,61,154,.4);border-left:2px solid var(--acc);border-right:2px solid var(--acc);transition:all .8s}
-.scr .home h1{margin:0;font:400 34px/1 "Black Han Sans",sans-serif;color:var(--acc)}
+.scr .home h1{margin:0;font:400 34px/1 "Black Han Sans",sans-serif;color:#f4f4f4}
 .scr .hc{display:flex;align-items:center;gap:7px;background:#161616;border-radius:10px;padding:6px}
-.scr .hc .ic{width:30px;height:30px;border-radius:8px;background:var(--acc);display:grid;place-items:center;flex:none}
+.scr .hc .ic{width:30px;height:30px;display:grid;place-items:center;flex:none}
+.scr .hc .ic .m{display:block;width:24px;height:24px;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;background:var(--acc)}
+.scr .hp .hc .ic .m{background:#40d9ff}
 .scr .hc .ic img{width:21px;height:21px}
 .scr .hc b{font:400 12px "Black Han Sans",sans-serif}
 .scr .hg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.scr .hbox{display:flex;flex-direction:column;gap:4px;align-self:stretch;padding:5px;border:1px solid #5a2340;border-radius:10px}
+.scr .hbox{display:flex;flex-direction:column;gap:4px;align-self:stretch;padding:5px;border:1px solid #262626;border-radius:10px}
 .scr .hh{font:400 11px "Black Han Sans",sans-serif}
 .scr .hp{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .scr .hp.h3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -172,12 +174,12 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .cam.shaky{box-shadow:inset 0 0 0 3px #ff2d2d}
 .scr .cam .stp{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-size:9px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap}
 .scr .cam.steady .stp{background:#2bff6a;color:#000}.scr .cam.shaky .stp{background:#ff2d2d;color:#fff}
-.scr .wt.on{box-shadow:inset 0 0 0 1px var(--acc)}
+.scr .wt.on{box-shadow:inset 0 0 0 1px #f4f4f4}
 .scr .wv{min-width:34px;text-align:center;font:800 20px 'Barlow Condensed',sans-serif}
-.scr .hc.hb{border:1px solid var(--acc);background:#2e0d1d}
-.scr .hc.hb b{color:var(--acc);font-size:14px}
+.scr .hc.hb{border:1px solid #3a3a3a;background:#1c1c1c}
+.scr .hc.hb b{color:#f4f4f4;font-size:14px}
 .scr .me{border:1px solid #444;background:#222;border-radius:8px;padding:5px 8px;font-weight:700;transition:.3s}
-.scr .me.set{border-color:var(--acc);background:var(--acc);color:#000;font:800 15px var(--num)}
+.scr .me.set{border-color:#f4f4f4;background:#f4f4f4;color:#000;font:800 15px var(--num)}
 .scr .typed::after{content:"|";animation:blink .8s steps(1) infinite;color:var(--acc)}
 @keyframes blink{50%{opacity:0}}
 .scr .spin{display:inline-block;animation:rot .8s linear infinite}
@@ -224,11 +226,12 @@ const toast = (t) => `<div class="toast" id="toast">${t}</div>`;
 const crankSvg = `<svg viewBox="0 0 120 70" width="100%" height="70"><circle cx="30" cy="50" r="17" fill="none" stroke="#666" stroke-width="3"/><circle cx="92" cy="50" r="17" fill="none" stroke="#666" stroke-width="3"/><path d="M30 50 L58 50 L72 24 L46 24 Z M58 50 L92 50" stroke="#888" stroke-width="3" fill="none"/><g class="crank" id="crank" style="transform-box:fill-box"><circle cx="58" cy="50" r="12" fill="none" stroke="#ff3d9a" stroke-width="3"/><path d="M58 50 L58 38 M58 50 L58 62" stroke="#ff3d9a" stroke-width="4" stroke-linecap="round"/></g></svg>`;
 
 // 첫 화면 (대세)
-const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div><h1>대세 연구소</h1><div class="dim" style="font-size:9px">대전BMX유소년팀 훈련 연구소</div></div><span style="margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid var(--acc);border-radius:99px;color:var(--acc);padding:2px 6px;font:700 8px/1.2 sans-serif">? 사용법 보기</span></div>
- <div class="row" style="align-items:center;gap:4px"><span class="dim" style="font-size:8px">우리 아이</span>${me ? `<span class="me set">${me}</span><span class="me" style="border-style:dashed;color:#a6a6a6">+ 아이</span>` : `<span class="me" id="me" style="border-color:var(--acc);color:var(--acc)">+ 내 이니셜</span>`}</div>
- <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '페달'], ['hilltime', '힐타임'], ['gate', '게이트'], ['laptime', '랩타임'], ['form', '자세'], ['weight', '웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트'], ['interval', '인터벌']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
+const MK = n => `<i class="m" style="--m:url(../icons/${n}.svg)"></i>`;
+const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div><h1>대세 연구소</h1><div class="dim" style="font-size:9px">대전BMX유소년팀 훈련 연구소</div></div><span style="margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid #555;border-radius:99px;color:#f4f4f4;padding:2px 6px;font:700 8px/1.2 sans-serif">? 사용법 보기</span></div>
+ <div class="row" style="align-items:center;gap:4px"><span class="dim" style="font-size:8px">우리 아이</span>${me ? `<span class="me set">${me}</span><span class="me" style="border-style:dashed;color:#a6a6a6">+ 아이</span>` : `<span class="me" id="me" style="border-color:#555;color:#f4f4f4">+ 내 이니셜</span>`}</div>
+ <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '페달'], ['hilltime', '힐타임'], ['gate', '게이트'], ['laptime', '랩타임'], ['form', '자세'], ['weight', '웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트'], ['interval', '인터벌']].map(([i, t]) => `<div class="hc"><span class="ic">${MK(i)}</span><b>${t}</b></div>`).join('')}</div>
 </div>
- <div class="hbox"><div class="hh">보드 <span class="dim" style="font:400 8px sans-serif">도구로 잰 건 저절로 모여요</span></div><div class="hp h3"><div class="hc hb"><span class="ic">${IC('board')}</span><b>기록</b></div><div class="hc"><span class="ic">${IC('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${IC('race')}</span><b>경기 실적</b></div></div></div></div>`;
+ <div class="hbox"><div class="hh">보드 <span class="dim" style="font:400 8px sans-serif">도구로 잰 건 저절로 모여요</span></div><div class="hp h3"><div class="hc hb"><span class="ic">${MK('board')}</span><b>기록</b></div><div class="hc"><span class="ic">${MK('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${MK('race')}</span><b>경기 실적</b></div></div></div></div>`;
 const pickPop = (code, list, on, typed, pf) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
  <div class="dim" style="font-size:9px">한 번 고르면 모든 대세 도구에 똑같이 적용돼요.</div>
  <div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}
