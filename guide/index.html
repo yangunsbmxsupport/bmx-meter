@@ -323,6 +323,16 @@ const rank = (grow) => `<div class="row" style="margin-bottom:6px"><span class="
  <div class="vbars">${(grow ? [['DEF', 90, '−0.12'], ['ABC', 66, '−0.08'], ['GHI', 30, '−0.03']] : [['ABC', 92, '2.43'], ['DEF', 84, '2.51'], ['GHI', 70, '2.66']]).map(([r, w, v]) => `<div><b>${r}</b><span style="width:${w}%"${r === 'ABC' ? ' class="me"' : ''}></span><em>${v}</em></div>`).join('')}</div>`;
 const lineChart = `<h4>ABC · 힐 타임(초) 변화 <i>작을수록 좋아요</i></h4><svg viewBox="0 0 200 80" width="100%" height="86"><path d="M0 20 H200 M0 50 H200" stroke="#262626"/><path id="ln" d="M10 18 L50 26 L90 30 L130 44 L170 52 L190 62" stroke="#ff3d9a" stroke-width="3" fill="none" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 1.6s ease"/><g fill="#ff3d9a">${[[10, 18], [50, 26], [90, 30], [130, 44], [170, 52], [190, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g></svg>`;
 
+// 결산 카드 (리포트에서 열어요)
+const recapScr = o => `<div class="hd"><span class="hm">← 리포트</span><span>결산</span><span class="r">${o.n} / 7</span></div><div class="bd" style="display:flex;flex-direction:column;justify-content:center">
+ <div class="bx" id="rcCard" style="text-align:center;padding:18px 10px;transition:transform .5s ease,opacity .5s ease">${o.card}</div>
+ <div class="row" style="justify-content:center;gap:5px">${[1, 2, 3, 4, 5, 6, 7].map(i => `<span style="width:6px;height:6px;border-radius:50%;background:${i === o.n ? '#f4f4f4' : '#444'}"></span>`).join('')}</div>
+ ${o.btn ? `<div style="margin-top:8px">${bt('그림으로 만들기', 'rcShot', 'go wide')}</div>` : ''}
+</div>`;
+const rcDays = `<div class="dim" style="font-size:10px">ABC · 12월</div><div style="font-weight:700;margin-top:4px">훈련한 날</div><div class="giant">14<span style="font-size:22px">일</span></div><div style="font-size:11px">지난달보다 3일 더</div>`;
+const rcBest = `<div class="dim" style="font-size:10px">ABC · 12월</div><div style="font-weight:700;margin-top:4px">가장 좋아진 기록</div><div class="dim" style="font-size:10px;margin-top:4px">힐타임 · 힐 타임(초)</div><div style="font:400 30px 'Black Han Sans';margin-top:2px">2.61 → <span style="color:var(--acc)">2.43</span></div><div style="font-size:11px">7% 빨라졌어요</div>`;
+const rcEnd = `<div style="font:400 26px 'Black Han Sans';color:var(--acc)">ABC</div><div style="font-weight:700">12월 결산</div><div class="dim" style="font-size:10px;margin-top:6px">훈련 14일 · 새 배지 2개 · 최고 기록 3번</div>`;
+
 // ---------- 안내 내용 ----------
 const G = {
  setup: {
@@ -486,13 +496,15 @@ const G = {
   tab: '보드', ic: 'board', title: '대세 보드', href: '../board/',
   what: '모든 도구의 기록이 저절로 모이는 팀 기록판이에요. 순위, 내 기록 변화 그래프, 최근 기록 표를 봐요.',
   need: ['처음 한 번 넣은 <b>팀 코드</b> (안 넣었으면 <b>처음 한 번</b> 안내를 봐요)'],
-  tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요. <b>연습</b>으로 잰 기록은 안 올라와요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요. 같은 기록이 두 줄로 들어갔을 때도 여기서 지워요.'],
+  tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요. <b>연습</b>으로 잰 기록은 안 올라와요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요. 같은 기록이 두 줄로 들어갔을 때도 여기서 지워요.', '<b>결산 카드</b>는 <b>리포트</b>에서 열어요. 아이나 팀, 달이나 해를 고르면 <b>🎁 결산 카드</b> 버튼이 생겨요. 매달 1일~7일에는 리포트 위에 지난달(1월엔 지난해) 결산 알림이 떠요.', '결산 카드 마지막 장의 <b>그림으로 만들기</b>로 한 장짜리 그림을 만들어 단톡방에 올려요. 이니셜과 기록만 들어가요.'],
   steps: [
    { say: '위에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank() }), tap: '#t힐타임' },
    { say: '<b>항목</b>에서 볼 기록을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
    { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '힐타임', chart: rank(true) })), 400) },
    { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '힐타임', chart: rank(true) }), tap: '#bABC', fx: c => c.later(() => { c.swap(boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
-   { say: '아래 <b>최근 기록</b> 표에서 날짜별 기록을 봐요.', s: boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart.replace('stroke-dashoffset="260"', 'stroke-dashoffset="0"'), table: 1, admin: 1 }).replace('<div class="bd">', '<div class="bd" id="bd" style="transition:transform 1s ease">'), fx: c => c.later(() => { c.$('#bd').style.transform = 'translateY(-150px)'; }, 400), ms: 3400 }
+   { say: '아래 <b>최근 기록</b> 표에서 날짜별 기록을 봐요.', s: boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart.replace('stroke-dashoffset="260"', 'stroke-dashoffset="0"'), table: 1, admin: 1 }).replace('<div class="bd">', '<div class="bd" id="bd" style="transition:transform 1s ease">'), fx: c => c.later(() => { c.$('#bd').style.transform = 'translateY(-150px)'; }, 400), ms: 3400 },
+   { say: '<b>리포트</b>에서 <b>🎁 결산 카드</b>를 누르면 한 달·한 해 결산이 카드로 나와요. 옆으로 넘겨 봐요.', s: recapScr({ n: 2, card: rcDays }), fx: c => c.later(() => { const e = c.$('#rcCard'); if (!e) return; e.style.transform = 'translateX(-40px)'; e.style.opacity = '0'; c.later(() => c.swap(recapScr({ n: 4, card: rcBest })), 500); }, 1800), ms: 4200 },
+   { say: '마지막 장에서 <b>그림으로 만들기</b>를 누르면 한 장짜리 그림이 돼요. 단톡방에 올려요.', s: recapScr({ n: 7, card: rcEnd, btn: 1 }), tap: '#rcShot', ms: 3400 }
   ]
  }
 };
