@@ -23,6 +23,9 @@ h1,h2,h3{font-synthesis:none}
 html,body{margin:0;background:#000;color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:720px;margin:0 auto;padding:22px 16px 40px}
+/* 아이폰 사파리(iOS 26)는 맨 위에 붙은 고정 띠가 없으면 상태 막대 밑을 번지게 처리해서 제목이 그림자 진 것처럼 흐려 보여요.
+   다른 도구 화면의 머리줄처럼 맨 위에 검은 고정 띠를 두면 또렷해요 (2026-12-18) */
+.sbar{position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),2px);background:#000;z-index:40;pointer-events:none}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .top>div{min-width:0}
 .top .tr{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:8px}
@@ -105,6 +108,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 </style>
 </head>
 <body>
+<div class="sbar" aria-hidden="true"></div>
 <main>
  <div class="top">
   <div><h1>대세 연구소<img src="icons/logo-jump.webp" alt="대전 BMX 레이싱 팀 로고" width="386" height="220"></h1><p class="sub">대전BMX유소년팀 훈련 연구소</p></div>
