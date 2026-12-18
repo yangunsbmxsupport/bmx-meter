@@ -246,9 +246,9 @@ const meterScr = o => `${hd('대세 페달', 'meter', '센서·설정')}<div cla
  <div class="bx" style="height:54px;position:relative;overflow:hidden"><h4>최근 1분 <i style="color:var(--acc)">파워</i></h4><svg viewBox="0 0 200 30" width="100%" height="30" preserveAspectRatio="none"><path id="graph" d="M0 30" stroke="#ff3d9a" stroke-width="2" fill="none"/></svg></div>
  <div class="row" style="background:#161616;border-radius:9px;padding:6px"><span class="bt" id="who" style="flex:none">${o.who || '누구?'}</span><span class="dim" id="recst">${o.st || '기록 전'}</span><b class="num" style="font-size:18px;margin-left:auto" id="clock">${o.clock || '00:00'}</b><span class="bt go" id="rec" style="flex:none">${o.rec || '시작'}</span></div>
 </div>`;
-const meterSheet = connected => `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">센서·설정</h3><span class="bt" id="close" style="flex:none">닫기</span></div>
- <div class="bx"><h4>센서 <i></i></h4>${connected ? `<div class="list"><div><span>CADENCE 2134</span><span style="color:#8af0ad">● 연결됨</span></div><div><span>SPEED 8812</span><span style="color:#8af0ad">● 연결됨</span></div></div>` : '<div class="dim">아직 연결한 센서가 없어요.</div>'}
- <div style="margin-top:6px">${bt('센서 추가', 'add', 'go wide')}</div></div>
+const meterSheet = (connected, spin) => `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">센서·설정</h3><span class="bt" id="close" style="flex:none">닫기</span></div>
+ <div class="bx"><h4>센서 <i></i></h4>${connected ? `<div class="list"><div><span>CADENCE 2134</span><span id="ck" style="color:${spin ? '#ffb27a' : '#8af0ad'}">${spin ? '연결됨 · 페달을 돌려 보세요' : '연결됨 ✓'}</span></div>${spin ? '' : '<div><span>SPEED 8812</span><span style="color:#8af0ad">연결됨 ✓</span></div>'}</div>` : '<div class="dim">아직 연결한 센서가 없어요.</div>'}
+ <div style="margin-top:6px">${bt(connected ? 'ABC 센서 추가' : '센서 추가', 'add', 'go wide')}</div><div class="dim" style="font-size:8px;margin-top:4px">목록에 센서가 안 보이면 <u>모든 기기 보기</u></div></div>
  <div class="bx"><h4>라이더와 자전거</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('라이더 몸무게 (kg)', connected ? '32' : '', 'kg')}${fld('자전거 무게 (kg)', connected ? '8.5' : '')}${fld('체인링 · 코그', connected ? '40 · 16' : '')}${fld('타이어 크기', connected ? '20 x 1.75 (406)' : '')}</div></div></div>`;
 
 // 대세 힐타임
@@ -328,14 +328,15 @@ const G = {
  },
  meter: {
   tab: '페달', ic: 'meter', title: '대세 페달', href: '../meter/',
-  what: '평로라에서 페달을 밟으면 케이던스(1분에 몇 바퀴)와 예상 파워를 보여 줘요. 10초 넘게 타고 끝·저장을 누르면 보드에 올라가요.',
-  need: ['평로라에 올린 자전거', '블루투스 <b>케이던스·속도 센서</b>', '안드로이드는 <b>크롬</b>, 아이폰·아이패드는 <b>Bluefy</b> 앱 (사파리는 블루투스가 안 돼요)'],
-  tips: ['아이폰·아이패드는 <b>사파리도 크롬도</b> 블루투스가 안 돼요. <b>Bluefy</b> 앱으로 주소를 열어요. 카카오톡 안에서 연 링크도 안 되니 꼭 바깥 앱으로 열어요.', '센서가 목록에 안 나오면 페달을 몇 바퀴 돌려 깨워요. 다른 앱이 센서를 잡고 있으면 그 앱 연결을 먼저 끊어요.', '10초보다 짧게 타면 저장하지 않고 초기화돼요. 인터벌은 쉬는 동안 <b>일시정지</b>를 누르면 달린 시간만 모여요.', '파워는 진짜 파워미터가 아니라 케이던스·속도로 계산한 <b>예상값</b>이에요. 같은 로라·같은 기어끼리 비교해요.', '몸무게·기어·타이어가 틀리면 파워도 틀려요. 기어를 바꾸면 <b>센서·설정</b>도 같이 바꿔요.', '센서 없이 둘러보려면 <b>센서·설정 › 체험 모드</b>를 켜요.'],
+  what: '평로라에서 페달을 밟으면 케이던스(1분에 몇 바퀴)와 파워를 보여 줘요. 파워미터나 스마트 로라를 붙이면 <b>진짜 파워</b>, 케이던스·속도 센서만 있으면 <b>예상 파워</b>가 나와요. 10초 넘게 타고 끝·저장을 누르면 보드에 올라가요.',
+  need: ['평로라에 올린 자전거 (스마트 로라도 돼요)', '블루투스 <b>케이던스·속도 센서</b>, 또는 <b>파워미터</b>(아시오마 등)·<b>스마트 로라</b>', '안드로이드는 <b>크롬</b>, 아이폰·아이패드는 <b>Bluefy</b> 앱 (사파리는 블루투스가 안 돼요)'],
+  tips: ['아이폰·아이패드는 <b>사파리도 크롬도</b> 블루투스가 안 돼요. <b>Bluefy</b> 앱으로 주소를 열어요. 카카오톡 안에서 연 링크도 안 되니 꼭 바깥 앱으로 열어요.', '센서가 목록에 안 나오면 페달을 몇 바퀴 돌려 깨우고 <b>모든 기기 보기</b>를 눌러요. 다른 앱이 센서를 잡고 있으면 그 앱 연결을 먼저 끊어요.', '센서를 붙이고 페달을 돌리면 <b>연결됨 ✓</b>가 뜨고 그 아이 센서로 <b>기억</b>해요. 다음엔 <b>이니셜 센서 추가</b>를 누르면 그 센서만 나와요. 다른 걸 붙이려면 <b>다른 센서 보기</b>를 눌러요.', '10초보다 짧게 타면 저장하지 않고 초기화돼요. 인터벌은 쉬는 동안 <b>일시정지</b>를 누르면 달린 시간만 모여요.', '파워미터·스마트 로라가 없으면 파워는 케이던스·속도로 계산한 <b>예상값</b>이에요. 같은 로라·같은 기어끼리 비교해요.', '파워미터나 스마트 로라를 붙이면 <b>진짜 파워</b>가 나와요. 파워가 <b>페달 힘(Nm) × 회전 = 최종 파워</b> 세 칸으로 보이고, 기어로 짐작한 속도는 맞지 않아서 <b>속도·거리는 숨기고</b> 저장도 안 해요.', '아시오마 <b>듀오</b>는 페달이 이름 끝 <b>L·R</b> 두 개로 따로 보여요. 둘 다 붙여야 양발 파워와 <b>좌:우</b>가 나와요. 다른 파워미터나 스마트 로라는 <b>하나만</b> 붙이면 돼요.', '몸무게·기어·타이어가 틀리면 파워도 틀려요. 기어를 바꾸면 <b>센서·설정</b>도 같이 바꿔요.', '센서 없이 둘러보려면 <b>센서·설정 › 체험 모드</b>를 켜요.'],
   steps: [
    { say: '오른쪽 위 <b>센서·설정</b>을 눌러요.', s: meterScr({}), tap: '#hdR' },
    { say: '<b>센서 추가</b>를 눌러요. 페달을 한 바퀴 돌려 센서를 깨워요.', s: meterScr({}) + meterSheet(false), tap: '#add' },
    { say: '목록에서 내 센서를 골라 <b>페어링</b>을 눌러요. 센서가 두 개면 한 번 더 해요.', s: meterScr({}) + meterSheet(false) + `<div class="pop" style="top:26%"><h3>기기 선택</h3><div class="list"><div id="sen" style="padding:7px 3px">CADENCE 2134</div><div style="padding:7px 3px">SPEED 8812</div></div><div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">취소</span><span class="bt go" id="pair" style="flex:none">페어링</span></div></div>`, tap: '#sen', fx: c => { c.$('#sen').style.background = '#2a0d1b'; c.later(() => c.tapAt('#pair'), 900); }, ms: 3600 },
-   { say: '몸무게·자전거 무게·기어·타이어를 넣고 <b>닫기</b>. 처음 한 번만 해요.', s: meterScr({}) + meterSheet(true), tap: '#close', ms: 3600 },
+   { say: '페달을 돌려요. <b>연결됨 ✓</b>가 뜨면 이 아이 센서로 기억해서 다음엔 바로 찾아요.', s: meterScr({}) + meterSheet(true, true), fx: c => c.later(() => { const e = c.$('#ck'); e.textContent = '연결됨 ✓'; e.style.color = '#8af0ad'; }, 1400), ms: 3600 },
+   { say: '몸무게·자전거 무게·기어·타이어를 넣고 <b>닫기</b>. 처음 한 번만 해요. 파워미터를 붙였으면 파워는 진짜 값으로 나와요.', s: meterScr({}) + meterSheet(true), tap: '#close', ms: 3600 },
    { say: '<b>누구?</b>를 눌러 타는 사람 이니셜을 골라요.', s: meterScr({}), tap: '#who', fx: c => c.later(() => { c.$('#who').textContent = 'ABC'; }, 500) },
    { say: '<b>시작</b>을 누르고 페달을 힘껏 밟아요.', s: meterScr({ who: 'ABC' }), tap: '#rec', fx: c => c.ride(), ms: 5200 },
    { say: '10초 넘게 탔으면 <b>끝·저장</b>! 기록이 보드에 올라가요.', s: meterScr({ who: 'ABC', cad: 108, pow: 462, clock: '00:41', st: '기록 중', rec: '끝·저장', pace: '108 rpm' }) + toast('ABC 기록을 보드에 저장했어요 ✓'), tap: '#rec', fx: c => c.later(() => c.show('#toast'), 500), ms: 3400 }
@@ -343,16 +344,18 @@ const G = {
  },
  live: {
   tab: '단체 화면', ic: 'meter', title: '대세 단체 화면 (여럿이 페달)', href: '../live/',
-  what: '단체 훈련 때 노트북·패드·폰 한 대에 케이던스 센서를 여러 개 붙여서, 아이마다 칸으로 파워·케이던스를 한눈에 봐요. 끝·저장을 누르면 아이마다 자기 이니셜로 보드에 올라가요.',
-  need: ['평로라에 올린 자전거마다 <b>케이던스 센서</b> 하나', '화면 기기 한 대: 노트북·안드로이드는 <b>크롬</b>, 아이폰·아이패드는 <b>Bluefy</b>', '아이마다 <b>아이 정보</b>(몸무게·기어)를 미리 넣어 두면 좋아요'],
-  tips: ['붙일 수 있는 센서 개수는 기기마다 달라요. 정해진 숫자가 없어서 <b>한 명씩 늘려 가며</b> 확인해요.', '칸마다 <b>신호 좋음/느림/끊김</b>이 보여요. 느림이나 끊김이 뜨면 그 기기가 버거운 거예요. 한두 명은 다른 기기에서 단체 화면을 열고 붙여요.', '아이가 자기 폰으로 <b>대세 페달</b>을 켜고 타도 이 화면에 같이 나와요. 팀 코드가 같아야 해요.', '처음 한 번 확인: 아이 한 명이 일정한 박자로 페달을 돌리는 동안 센서를 하나씩 더 붙여요. rpm이 흔들리거나 느림이 처음 뜨는 개수가 그 기기의 한도예요.', '아이를 잘못 골랐으면 저장한 뒤 그 줄의 <b>다른 아이로 옮기기</b>를 눌러요.', '재는 동안은 단체 화면을 <b>앞에 켜 두세요</b>. 다른 탭으로 가거나 창을 내리면 브라우저가 계산을 멈춰서 그동안 시간이 빠져요.', '한 화면에는 센서 줄을 <b>12개</b>까지 넣을 수 있어요.', '혼자 탈 때는 그냥 <b>대세 페달</b>을 써요.'],
+  what: '단체 훈련 때 노트북·패드·폰 한 대에 케이던스 센서나 파워미터를 여러 개 붙여서, 아이마다 칸으로 파워·케이던스를 한눈에 봐요. 끝·저장을 누르면 아이마다 자기 이니셜로 보드에 올라가요.',
+  need: ['평로라에 올린 자전거마다 <b>케이던스 센서</b>나 <b>파워미터</b>(스마트 로라도 돼요) 하나', '화면 기기 한 대: 노트북·안드로이드는 <b>크롬</b>, 아이폰·아이패드는 <b>Bluefy</b>', '아이마다 <b>아이 정보</b>(몸무게·기어)를 미리 넣어 두면 좋아요'],
+  tips: ['폰·패드를 <b>가로로 돌리면</b> 아이 칸만 크게 보이는 전체 화면이 돼요. 노트북은 위 <b>전체 화면</b> 버튼(Esc로 나가요). 구석의 <b>원래 화면</b>·<b>메뉴</b>로 돌아가요.', '위 <b>항목</b>에서 아이 칸에 보일 숫자(파워·케이던스·페달 힘·좌:우·목표 % 등)를 골라요. 모든 아이 칸에 똑같이 나오고, 이 기기에 기억해요. 적게 고를수록 숫자가 커져요.', '파워미터가 붙은 아이는 <b>진짜 파워</b>가 나와요. 아시오마 <b>듀오</b>는 그 줄의 <b>듀오 반대쪽 페달 붙이기</b>로 페달 두 개를 다 붙여요. 다른 파워미터·스마트 로라는 하나면 돼요.', '한 번 붙인 센서는 <b>아이마다 기억</b>해요. 다음엔 <b>이니셜 센서 붙이기</b>를 누르면 그 센서만 나와요. 목록에 안 보이면 <b>안 보이면 모든 기기</b>를 눌러요.', '붙일 수 있는 센서 개수는 기기마다 달라요. 정해진 숫자가 없어서 <b>한 명씩 늘려 가며</b> 확인해요.', '칸마다 <b>신호 좋음/느림/끊김</b>이 보여요. 느림이나 끊김이 뜨면 그 기기가 버거운 거예요. 한두 명은 다른 기기에서 단체 화면을 열고 붙여요.', '아이가 자기 폰으로 <b>대세 페달</b>을 켜고 타도 이 화면에 같이 나와요. 팀 코드가 같아야 해요.', '처음 한 번 확인: 아이 한 명이 일정한 박자로 페달을 돌리는 동안 센서를 하나씩 더 붙여요. rpm이 흔들리거나 느림이 처음 뜨는 개수가 그 기기의 한도예요.', '아이를 잘못 골랐으면 저장한 뒤 그 줄의 <b>다른 아이로 옮기기</b>를 눌러요.', '재는 동안은 단체 화면을 <b>앞에 켜 두세요</b>. 다른 탭으로 가거나 창을 내리면 브라우저가 계산을 멈춰서 그동안 시간이 빠져요.', '한 화면에는 센서 줄을 <b>12개</b>까지 넣을 수 있어요.', '혼자 탈 때는 그냥 <b>대세 페달</b>을 써요.'],
   steps: [
    { say: '첫 화면에서 <b>단체 화면</b>을 열고 오른쪽 위 <b>센서 붙이기</b>를 눌러요.', s: liveScr({}), tap: '#hdR' },
    { say: '<b>+ 아이 하나 더</b>로 이 기기에서 탈 아이 수만큼 줄을 만들어요.', s: liveScr({}) + liveSheet([['', '']]), tap: '#more', fx: c => c.later(() => c.swap(liveScr({}) + liveSheet([['', ''], ['', '']])), 600) },
    { say: '줄마다 <b>누구?</b>를 눌러 아이 이니셜을 골라요. 아이 정보의 몸무게·기어가 저절로 들어가요.', s: liveScr({}) + liveSheet([['', ''], ['', '']]), tap: '#k1', fx: c => c.later(() => c.swap(liveScr({}) + liveSheet([['ABC', ''], ['DEF', '']])), 700), ms: 3600 },
-   { say: '<b>센서 붙이기</b>를 누르고, 그 아이 페달을 돌려 센서를 깨운 다음 목록에서 골라요. 줄마다 한 번씩 해요.', s: liveScr({}) + liveSheet([['ABC', ''], ['DEF', '']]), tap: '#s1', fx: c => c.later(() => c.swap(liveScr({}) + liveSheet([['ABC', '90 rpm · 신호 좋음'], ['DEF', '']])), 900), ms: 3800 },
+   { say: '<b>센서 붙이기</b>를 누르고, 그 아이 페달을 돌려 센서를 깨운 다음 목록에서 골라요. 페달을 돌리면 ✓가 뜨고 그 아이 센서로 기억해요. 듀오는 <b>반대쪽 페달</b>도 붙여요.', s: liveScr({}) + liveSheet([['ABC', ''], ['DEF', '']]), tap: '#s1', fx: c => c.later(() => c.swap(liveScr({}) + liveSheet([['ABC', '90 rpm · 신호 좋음'], ['DEF', '']])), 900), ms: 3800 },
    { say: '모두 <b>신호 좋음</b>이면 <b>다 붙였어요</b>. 느림이 뜨면 그 아이는 다른 기기로 붙여요.', s: liveScr({}) + liveSheet([['ABC', '90 rpm · 신호 좋음'], ['DEF', '86 rpm · 신호 좋음']], true), tap: '#done' },
    { say: '<b>시작</b>을 누르면 아이마다 칸에 파워·케이던스·신호가 실시간으로 나와요.', s: liveScr({ kids: [['ABC', 312, 92, '좋음'], ['DEF', 268, 88, '좋음']], info: '이 기기 2명' }), tap: '#rec', ms: 4200 },
+   { say: '위 <b>항목</b>을 누르면 아이 칸에 보일 숫자를 골라요. 모든 아이 칸에 똑같이 나와요.', s: liveScr({ kids: [['ABC', 312, 92, '좋음'], ['DEF', 268, 88, '좋음']], info: '이 기기 2명', btn: '항목' }) + `<div class="shade"></div><div class="pop"><h3>보이는 항목</h3><div class="row" style="flex-wrap:wrap;gap:4px">${['파워', '케이던스', '페달 힘', '체중당 파워', '좌:우', '목표 %', '탄 시간'].map((t, n) => `<span class="bt${n < 2 || n === 5 ? ' go' : ''}" ${n === 2 ? 'id="it"' : ''} style="flex:none;font-size:9px">${t}</span>`).join('')}</div><div class="row" style="justify-content:flex-end"><span class="bt go" id="itOk" style="flex:none">확인</span></div></div>`, tap: '#it', fx: c => { c.later(() => { c.$('#it').classList.add('go'); c.tapAt('#itOk'); }, 900); }, ms: 3800 },
+   { say: '폰·패드를 <b>가로로 돌리면</b> 아이 칸만 크게 보여요. 노트북은 <b>전체 화면</b> 버튼. 구석 <b>원래 화면</b>으로 돌아가요.', s: `<div class="bd" style="height:100%"><div class="tiles">${liveTile('ABC', 335, 94, '좋음')}${liveTile('DEF', 279, 89, '좋음')}</div><div class="row" style="margin-top:auto;justify-content:flex-end;gap:4px"><span class="bt" style="flex:none;font-size:9px">메뉴</span><span class="bt" id="back" style="flex:none;font-size:9px">원래 화면</span></div></div>`, tap: '#back', ms: 3600 },
    { say: '끝나면 <b>끝·저장</b>! 10초 넘게 탄 아이마다 자기 이니셜로 보드에 올라가요.', s: liveScr({ kids: [['ABC', 340, 95, '좋음'], ['DEF', 281, 90, '좋음']], info: '이 기기 2명 기록 중', clock: '01:20', rec: '끝·저장' }) + toast('ABC·DEF 기록을 저장했어요 ✓'), tap: '#rec', fx: c => c.later(() => c.show('#toast'), 500), ms: 3400 }
   ]
  },
