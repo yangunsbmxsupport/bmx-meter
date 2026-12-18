@@ -35,6 +35,28 @@
     if (f & 32 && dv.byteLength >= i + 4) out.crank = { revs: dv.getUint16(i, true), time: dv.getUint16(i + 2, true) };
     return out;
   }
+  // 스마트 로라 (블루투스 FTMS): 파워(W)와 케이던스(rpm)를 바로 보내요
+  function parseIBD(dv) {
+    if (dv.byteLength < 2) return null;
+    const f = dv.getUint16(0, true); let i = 2; const out = {};
+    const need = n => dv.byteLength >= i + n;
+    if (!(f & 1)) i += 2;
+    if (f & 2) i += 2;
+    if (f & 4) { if (!need(2)) return out; out.cad = dv.getUint16(i, true) / 2; i += 2; }
+    if (f & 8) i += 2;
+    if (f & 16) i += 3;
+    if (f & 32) i += 2;
+    if (f & 64) { if (!need(2)) return out; out.power = dv.getInt16(i, true); }
+    return out;
+  }
+  // rpm만 오면 크랭크가 한 바퀴 돈 순간을 계산해서 케이던스 센서처럼 넣어요
+  function virtCrank(o, rpm, t) {
+    if (o.t == null || !(rpm >= 0) || t - o.t > 5) { o.t = t; o.r = o.r || 0; return null; }
+    const r0 = o.r, r1 = r0 + rpm / 60 * (t - o.t), t0 = o.t; o.t = t; o.r = r1;
+    const k = Math.floor(r1); if (k <= Math.floor(r0)) return null;
+    const tc = t0 + (k - r0) / (r1 - r0) * (t - t0);
+    return { revs: k & 0xFFFF, time: Math.round(tc * 1024) & 0xFFFF };
+  }
   class RevCalc {
     constructor() { this.last = null; this.lastChange = 0; this.lastSeen = -100; this.rate = 0; }
     feed(s, t) {
@@ -84,11 +106,11 @@
   // ---------- 블루투스 ----------
   const bt = navigator.bluetooth;
   const uuid16 = n => '0000' + n + '-0000-1000-8000-00805f9b34fb';
-  const CSC = uuid16('1816'), CSC_MEAS = uuid16('2a5b'), CP = uuid16('1818'), CP_MEAS = uuid16('2a63');   // 블루파이(아이폰)는 0x1816 같은 숫자를 못 읽어서 긴 주소로
+  const CSC = uuid16('1816'), CSC_MEAS = uuid16('2a5b'), CP = uuid16('1818'), CP_MEAS = uuid16('2a63'), FTMS = uuid16('1826'), IBD = uuid16('2ad2');   // 블루파이(아이폰)는 0x1816 같은 숫자를 못 읽어서 긴 주소로
   const isApple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const linked = () => lanes.reduce((n, L) => n + [L.s, L.s2].filter(s => s && s.state === 'connected').length, 0);
-  const mkDev = device => ({ device, name: device.name || '센서', state: 'idle', busy: false, want: true, timer: 0, tries: 0, cp: false, both: false, pw: null });
-  const isDuo = s => !!(s && s.cp && /assioma/i.test(s.name));
+  const mkDev = device => ({ device, name: device.name || '센서', state: 'idle', busy: false, want: true, timer: 0, tries: 0, cp: false, ftms: false, both: false, pw: null });
+  const isDuo = s => !!(s && s.cp && /assioma/i.test(s.name) && /[LR]$/i.test(s.name.trim()));   // 아시오마 듀오만 (이름 끝 L·R). 우노·다른 파워미터·스마트 로라는 하나만 붙이면 돼요
   let note = '';
   const FALLBACK = '남은 아이는 <b>다른 기기</b>(노트북·폰)에서 단체 화면을 열고 센서를 붙이거나, 아이 폰에서 <b>대세 페달</b>을 켜면 이 화면에 같이 나와요.';
   function say(html) { note = html; drawSheet(); if (html) openSheet(); }
@@ -115,7 +137,7 @@
     } catch (e) {}
   }
   // 블루파이(아이폰)는 서비스로 거르면 목록이 비어 나와서, 흔한 센서 이름(앞글자)으로도 걸러요. 그래도 안 보이면 모든 기기 보기
-  const SENSOR_NAMES = ['ASSIOMA','CYCPLUS','Cycplus','RDR','CAD','Cad','SPD','Spd','Wahoo','WAHOO','RPM','Magene','MAGENE','S3','XOSS','iGS','IGS','COOSPO','Coospo','MOOFIT','Moofit','Stages','4iiii','Garmin','Favero','Rally','Vector','Cadence','CADENCE','Speed','SPEED','BK','Polar','ZWIFT','Zwift','SRAM','Power','POWER'];
+  const SENSOR_NAMES = ['ASSIOMA','CYCPLUS','Cycplus','RDR','CAD','Cad','SPD','Spd','Wahoo','WAHOO','RPM','Magene','MAGENE','S3','XOSS','iGS','IGS','COOSPO','Coospo','MOOFIT','Moofit','Stages','4iiii','Garmin','Favero','Rally','Vector','Cadence','CADENCE','Speed','SPEED','BK','Polar','ZWIFT','Zwift','SRAM','Power','POWER','THINK','Think','KICKR','Tacx','TACX','Elite','ELITE','Saris','SARIS','XPLOVA','Xplova','SRM','QUARQ','Quarq','PowerTap','POWERTAP','ROTOR','Rotor','SIGEYI','Sigeyi','INPEAK','Wattbike','JetBlack'];
   // 아이마다 기억한 센서 이름 (아이 정보 → 기록장 아이정보 탭이라 다른 기기에서도 따라와요)
   const kidSen = kid => (kid && DS.prof ? String(DS.prof(kid).sen || '') : '').split(',').map(x => x.trim()).filter(Boolean);
   function mineFor(L, two) { const n = kidSen(L.kid); return two ? n.filter(x => !(L.s && L.s.name === x)) : n; }
@@ -136,9 +158,9 @@
     let device;
     release();   // 같은 폰의 대세 페달 화면이 쥐고 있는 센서를 놓게 해요
     const mine = mode ? [] : mineFor(L, two);
-    const opt = mode === 'all' ? { acceptAllDevices: true, optionalServices: [CSC, CP] }
-      : mine.length ? { filters: mine.map(n => ({ namePrefix: n })), optionalServices: [CSC, CP] }   // 기억한 센서만 보여요
-      : { filters: [{ services: [CSC] }, { services: [CP] }].concat(SENSOR_NAMES.map(n => ({ namePrefix: n }))), optionalServices: [CSC, CP] };
+    const opt = mode === 'all' ? { acceptAllDevices: true, optionalServices: [CSC, CP, FTMS] }
+      : mine.length ? { filters: mine.map(n => ({ namePrefix: n })), optionalServices: [CSC, CP, FTMS] }   // 기억한 센서만 보여요
+      : { filters: [{ services: [CSC] }, { services: [CP] }, { services: [FTMS] }].concat(SENSOR_NAMES.map(n => ({ namePrefix: n }))), optionalServices: [CSC, CP, FTMS] };
     try { device = await bt.requestDevice(opt); }
     catch (e) {
       if (e && e.name === 'NotFoundError') return;   // 취소
@@ -162,11 +184,20 @@
       // 파워미터면 파워·케이던스를 함께 받고, 아니면 케이던스 센서로 받아요
       let ch = null;
       try { ch = await (await server.getPrimaryService(CP)).getCharacteristic(CP_MEAS); s.cp = true; } catch (e) { if (s === L.s2) throw e; }
+      if (!ch && s !== L.s2) { try { ch = await (await server.getPrimaryService(FTMS)).getCharacteristic(IBD); s.ftms = true; } catch (e) {} }   // 스마트 로라
       if (!ch) { try { ch = await (await server.getPrimaryService(CSC)).getCharacteristic(CSC_MEAS); } catch (e) { s.notSensor = true; throw e; } }
       // 블루파이는 oncharacteristicvaluechanged 속성을 안 불러서 addEventListener로 받아요
       ch.addEventListener('characteristicvaluechanged', e => {
         const v = toDV(e.target && e.target.value || ch.value); if (!v) return;
-        const t = now(), d = s.cp ? parseCP(v) : parseCSC(v); if (!d) return;
+        const t = now();
+        if (s.ftms) {
+          const d = parseIBD(v); if (!d || (d.power == null && d.cad == null)) return;
+          if (d.power != null && d.power >= 0 && d.power <= 2500) s.pw = { w: d.power, t, both: false, left: null, side: '' };
+          if (d.cad != null && s === L.s) { s.vc = s.vc || {}; const ev = virtCrank(s.vc, d.cad, t); if (ev) L.calc.feed(ev, t); else L.calc.lastSeen = t; }
+          if (s === L.s) L.rx.push(t);
+          return;
+        }
+        const d = s.cp ? parseCP(v) : parseCSC(v); if (!d) return;
         if (s.cp) { if (d.both) s.both = true; if (d.power >= 0 && d.power <= 2500) s.pw = { w: d.power, t, both: s.both, left: d.left != null ? d.left : null, side: s.name.trim().slice(-1).toUpperCase() }; }
         if (d.crank && s === L.s) L.calc.feed(d.crank, t);   // 케이던스는 첫 번째 센서에서만 (페달 두 개 회전수가 섞이지 않게)
         if (s === L.s) L.rx.push(t);
@@ -194,7 +225,7 @@
   function onDrop(L, s) {
     if (!s || (s !== L.s && s !== L.s2)) return;
     if (s === L.s) L.calc = new RevCalc();
-    s.pw = null;
+    s.pw = null; s.vc = null;
     if (s.want) { s.state = 'connecting'; s.tries = 0; clearTimeout(s.timer); s.timer = setTimeout(() => link(L, s), 1500); }
     else s.state = 'idle';
     drawAll();
