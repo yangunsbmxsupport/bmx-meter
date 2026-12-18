@@ -227,7 +227,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
  </div>
 </div>
 <script src="../daese.js?v=44"></script>
-<script src="fun.js?v=4"></script>
+<script src="fun.js?v=3"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -715,9 +715,9 @@ const joint = (a, b, l1, l2, front) => {
 const grey = (v, a = 1) => `rgba(${Math.round(v * 255)},${Math.round(v * 255)},${Math.round(v * 255)},${a})`;
 const fireOut = a => `rgba(255,82,13,${a})`, fireIn = a => `rgba(255,217,51,${a})`;
 
-function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
+function drawRider(ctx, w, h, crank, rpm, fire, time) {
   const s = Math.min(w / 380, h / 290), gy = h * 0.86;
-  const P = v => [w / 2 + ox + v[0] * s, gy - (v[1] + 50) * s];   // ox: 아이 화면에서 자전거를 오른쪽으로 옮겨 뒤 길을 보여 줘요
+  const P = v => [w / 2 + v[0] * s, gy - (v[1] + 50) * s];
   const line = (a, b, lw, col) => { const p = P(a), q = P(b); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = col; ctx.lineWidth = lw * s; ctx.lineCap = 'round'; ctx.stroke(); };
   const circ = (c, r) => { const p = P(c); ctx.beginPath(); ctx.arc(p[0], p[1], r * s, 0, Math.PI * 2); };
   const wheelAng = crank * ratio(), travelled = -wheelAng * 50 * s;
@@ -825,10 +825,9 @@ function frame(ts) {
   const [w, h, d] = fit(rc);
   rx.setTransform(d, 0, 0, d, 0, 0); rx.clearRect(0, 0, w, h);
   const fun = window.PedalFun;
-  const ox = kidView ? Math.max(0, Math.min(w * 0.16, w / 2 - 152 * Math.min(w / 380, h / 290))) : 0;   // 아이 화면: 바퀴 뒤 불길 자리를 내요
-  if (fun) fun.back(rx, w, h, M.crank * ratio(), M.time, { rpm: M.rpm, live: S.cadLive, big: kidView, ox });
-  drawRider(rx, w, h, M.crank, M.rpm, M.fire, M.time, ox);
-  if (fun) fun.front(rx, w, h, { dt, rpm: M.rpm, live: S.cadLive, rider: DS.rider(), demo: cfg.demo, dist: S.dist, big: kidView, ox });
+  if (fun) fun.back(rx, w, h, M.crank * ratio(), M.time, { rpm: M.rpm, live: S.cadLive, big: kidView });
+  drawRider(rx, w, h, M.crank, M.rpm, M.fire, M.time);
+  if (fun) fun.front(rx, w, h, { dt, rpm: M.rpm, live: S.cadLive, rider: DS.rider(), demo: cfg.demo, dist: S.dist, big: kidView });
   requestAnimationFrame(frame);
 }
 

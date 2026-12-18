@@ -45,14 +45,14 @@ window.PedalFun = (() => {
       ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 34 * s, top + 9 * s + wave); ctx.lineTo(x, top + 20 * s); ctx.closePath();
       ctx.fillStyle = i % 2 ? 'rgba(255,61,154,.38)' : 'rgba(64,217,255,.3)'; ctx.fill();
     }
-    if (o && o.big && o.live) road(ctx, w, h, travel, time, o.rpm, o.ox || 0);
+    if (o && o.big && o.live) road(ctx, w, h, travel, time, o.rpm);
   }
 
   // 아이 화면: 뒷바퀴 뒤 길에 불길이 이어져요. 빨리 밟을수록 길고 높아지고, 내 최고를 넘으면(신기록 중) 금색이 돼요
-  function road(ctx, w, h, travel, time, r, ox) {
+  function road(ctx, w, h, travel, time, r) {
     const t = Math.min(1, (r - 100) / 110); if (t <= 0) return;
     const { s, gy } = geo(w, h), gold = F.gold;
-    const x0 = w / 2 + ox - 82 * s, L = Math.min(x0 + 20, (60 + 320 * t) * s), H = (18 + 70 * t) * s * (gold ? 1.2 : 1);
+    const x0 = w / 2 - 82 * s, L = Math.min(x0 + 20, (60 + 320 * t) * s), H = (18 + 70 * t) * s * (gold ? 1.2 : 1);
     const step = 18 * s, first = x0 - ((((x0 + travel) % step) + step) % step);
     const fade = (c0, c1) => { const g = ctx.createLinearGradient(x0, 0, x0 - L, 0); g.addColorStop(0, c0); g.addColorStop(0.65, c0); g.addColorStop(1, c1); return g; };
     const layers = gold ? [[fade(GOLD, 'rgba(255,217,51,0)'), 1], [fade('#fff6cf', 'rgba(255,246,207,0)'), 0.5]]
@@ -108,7 +108,7 @@ window.PedalFun = (() => {
     } else F.wind = 0;
     if (r >= 130) {
       F.spark += dt * Math.min(70, (r - 130) * 1.1 + 10);
-      const cx = w / 2 + (o.ox || 0) - 100 * s, cy = gy - 3 * s;
+      const cx = w / 2 - 100 * s, cy = gy - 3 * s;
       for (; F.spark >= 1; F.spark--) add({ k: 's', x: cx + rnd(-6, 6) * s, y: cy, vx: -rnd(150, 420) * s, vy: -rnd(60, 260) * s, g: 900 * s, life: rnd(0.25, 0.55), age: 0, col: F.gold ? (Math.random() < 0.5 ? GOLD : '#fff') : Math.random() < 0.5 ? GOLD : (r >= 200 ? FIRE : ACC) });
     } else F.spark = 0;
 
