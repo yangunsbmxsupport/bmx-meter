@@ -67,20 +67,21 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .tile em{display:block;font-style:normal;font-size:13px;font-weight:700}
 .up{color:#f4f4f4}.down{color:#8f8f8f}.same{color:var(--dim)}
 @media (max-width:380px){.tile b{font-size:32px}}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.cal .wd{font-size:12px;color:var(--dim);padding-bottom:2px}
-.cal .d{aspect-ratio:1;border-radius:9px;background:#0d0d0d;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 15px var(--num);color:#5c5c5c;position:relative}
-.cal .d.on{color:#fff;font-size:12px;gap:2px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;container-type:inline-size}
+.cal .wd{font-size:clamp(12px,2.2cqw,15px);color:var(--dim);padding-bottom:2px}
+.cal .d{aspect-ratio:1;border-radius:9px;background:#0d0d0d;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 14px/1 var(--num);font-size:clamp(14px,3.8cqw,24px);color:#5c5c5c;position:relative}
+.cal .d.on{color:#fff;gap:3px}
 .cal .d.today{outline:2px solid var(--me);outline-offset:-2px}
-.cal .d i{font:800 19px/1 var(--num);font-style:normal;color:var(--acc)}
-.cal .d i small{font:700 10px "Noto Sans KR",sans-serif;margin-left:1px}
-.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:150px}
+.cal .d i{font:800 19px/1 var(--num);font-size:clamp(19px,5.6cqw,40px);font-style:normal;color:var(--acc)}
+.cal .d i small{font:700 10px "Noto Sans KR",sans-serif;font-size:clamp(10px,2cqw,15px);margin-left:1px}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:150px;container-type:size}
+@media (min-width:700px){.bars{height:200px}}
 .bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
 .bars s{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:#4a4a4a;text-decoration:none;min-height:2px}
 .bars s.zero{background:#2a2a2a}
-.bars b{font:800 15px var(--num);color:#f4f4f4}
+.bars b{font:800 15px var(--num);font-size:clamp(15px,2.6cqw,24px);color:#f4f4f4}
 .bars .now b{color:var(--acc)}
-.bars span{font-size:11px;color:var(--dim)}
+.bars span{font-size:clamp(11px,1.7cqw,15px);color:var(--dim)}
 .bars .now span{color:var(--me);font-weight:700}
 .bars .now s:not(.zero){background:#a6a6a6}
 .tools{display:grid;gap:8px}
