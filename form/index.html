@@ -49,8 +49,8 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #start ol b{color:var(--ink)}
 #start .go{align-self:flex-start;min-height:52px;font-size:17px}
 #start h2.up{margin:0;font:800 20px/1.2 "Noto Sans KR",sans-serif;color:var(--ink)}
-.rules{border:2px solid var(--acc);border-radius:10px;padding:10px 12px;background:rgba(255,61,154,.08);font-size:14px}
-.rules p{margin:0 0 4px;color:var(--acc)}
+.rules{border:1px solid #444;border-radius:10px;padding:10px 12px;background:#141414;font-size:14px}
+.rules p{margin:0 0 4px;color:#f4f4f4;font-weight:700}
 .rules ul{margin:0;padding-left:18px;color:var(--dim)}
 .rules li{margin:2px 0}
 .rules b{color:var(--ink)}
@@ -62,8 +62,8 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #gradeTable small{color:var(--dim);font-weight:400}
 .lv{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
 .lv.good{background:#5be37d;color:#000}.lv.ok{background:#ff3d9a;color:#000}.lv.fix{background:#ff520d;color:#000}.lv.na{background:#333;color:#aaa}
-#gradeScore b{font:800 22px "Barlow Condensed",sans-serif;color:var(--acc)}
-#fitTitle{margin:2px 0 6px;font:400 20px/1.3 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+#gradeScore b{font:800 22px "Barlow Condensed",sans-serif;color:#f4f4f4}
+#fitTitle{margin:2px 0 6px;font:400 20px/1.3 "Black Han Sans","Noto Sans KR",sans-serif;color:#f4f4f4}
 #fitLines{margin:4px 0 0;padding-left:18px;font-size:14px}
 .priv{font-size:13px;color:var(--dim);margin:0}
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -83,14 +83,14 @@ input[type=number]{width:6em}
 .note b{color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:42px;padding:0 14px;font:800 19px var(--num);letter-spacing:.5px}
-.chips button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.chips button[aria-pressed=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .chips button.small{font:700 14px "Noto Sans KR",sans-serif}
 .chips p{margin:0;color:var(--dim);font-size:14px}
 #goBtn{width:100%;min-height:56px;font-size:18px}
 #prog{height:10px;border-radius:5px;background:#2a2a2a;overflow:hidden;margin-top:8px}
 #progFill{height:100%;width:0;background:var(--acc)}
 #progText{font-size:14px;color:var(--dim);margin:6px 0 0;min-height:1.3em}
-#verdict h3{margin:2px 0 6px;font:400 22px/1.3 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+#verdict h3{margin:2px 0 6px;font:400 22px/1.3 "Black Han Sans","Noto Sans KR",sans-serif;color:#f4f4f4}
 #verdict ul{margin:6px 0 0;padding-left:18px}
 #verdict li{margin:3px 0}
 .badge{display:inline-block;font:700 13px "Noto Sans KR",sans-serif;border-radius:999px;padding:2px 10px;color:#000}
@@ -236,7 +236,7 @@ details table{margin-top:6px}
  </div>
 </main>
 
-<script src="../daese.js?v=51"></script>
+<script src="../daese.js?v=52"></script>
 <script src="analysis.js?v=f4"></script>
 <script>
 'use strict';

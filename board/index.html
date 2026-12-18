@@ -66,7 +66,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .resSum span{background:#1f1f1f;border-radius:10px;padding:6px 10px;font-size:14px;color:var(--dim)}
 .resSum b{color:var(--ink);font:800 20px var(--num);margin-right:2px}
 td.rank{font:800 20px var(--num)}
-td.rank.pod{color:var(--acc)}
+td.rank.pod{color:#f4f4f4}
 tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
@@ -74,14 +74,14 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
 .tabs button{flex:none;font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
-.tabs button[aria-selected=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.tabs button[aria-selected=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .chips button{flex:none;min-width:52px;font-family:var(--num);font-size:18px;letter-spacing:.4px}
 .chips button.all{font:700 14px "Noto Sans KR",sans-serif}
 .chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
 .chips button.mine{border-color:var(--me)}
 .repLink{display:flex;align-items:center;gap:6px;margin-top:10px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #5a2340;background:#1f0a14;color:var(--ink);text-decoration:none;font-size:14px}
-.repLink b{font:800 18px var(--num);color:var(--acc);letter-spacing:.4px}
-.repLink span{margin-left:auto;color:var(--acc);font-size:20px}
+.repLink b{font:800 18px var(--num);color:#f4f4f4;letter-spacing:.4px}
+.repLink span{margin-left:auto;color:#a6a6a6;font-size:20px}
 .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ctl label{color:var(--dim);font-size:14px}
 #chartWrap{position:relative;height:clamp(240px,46vh,420px)}
@@ -160,7 +160,7 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .grape p b{color:#ffcf3a}
 .dayShot{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#111;color:var(--ink);font-size:15px;font-weight:700;text-align:left}
 .dayShot[hidden]{display:none}
-.dayShot span{margin-left:auto;color:var(--acc);font-size:20px}
+.dayShot span{margin-left:auto;color:#a6a6a6;font-size:20px}
 .shot{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
 .shot[hidden]{display:none}
 .shotBox{width:100%;max-width:460px;max-height:100%;display:flex;flex-direction:column;gap:10px}
@@ -173,7 +173,7 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .seg[hidden]{display:none}
 .seg button{min-height:38px;font-size:14px;padding:0 12px}
 .seg button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
-.up{color:var(--acc);font-weight:700}.down{color:var(--dim)}
+.up{color:#f4f4f4;font-weight:700}.down{color:var(--dim)}
 .st b.up,.st b.down{font-size:26px}
 .foot{color:var(--dim);font-size:13px;text-align:center}
 .footRow{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
@@ -284,7 +284,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=51"></script>
+<script src="../daese.js?v=52"></script>
 <script>
 {
 const $ = id => document.getElementById(id);

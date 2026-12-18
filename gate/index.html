@@ -57,9 +57,9 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #lights i.on.y{background:#ffd400;border-color:#ffd400;box-shadow:0 0 18px #ffd400}
 #lights i.on.g{background:#2bff6a;border-color:#2bff6a;box-shadow:0 0 22px #2bff6a}
 #state{font-size:15px;color:var(--dim);min-height:1.4em}
-#state.seq{color:var(--acc)}#state.watch{color:var(--me)}#state.done{color:var(--ok)}#state.foul{color:var(--bad)}
+#state.seq{color:#f4f4f4}#state.watch{color:var(--me)}#state.done{color:var(--ok)}#state.foul{color:var(--bad)}
 #clock{font:800 clamp(64px,22vw,128px)/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:1px}
-#clock.done{color:var(--acc)}#clock.foul{color:var(--bad);font-size:clamp(40px,12vw,72px);line-height:1.6}
+#clock.done{color:#f4f4f4}#clock.foul{color:var(--bad);font-size:clamp(40px,12vw,72px);line-height:1.6}
 #clockSub{font-size:14px;color:var(--dim);min-height:1.4em}
 #ctl{display:flex;gap:8px}
 #ctl button{flex:1;min-height:58px;font-size:18px}
@@ -70,7 +70,7 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 .box h2 span{margin-left:auto;font-weight:400;font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:42px;padding:0 14px;font:800 19px var(--num);letter-spacing:.5px}
-.chips button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.chips button[aria-pressed=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .chips button.small{font:700 14px "Noto Sans KR",sans-serif}
 .chips p{margin:0;color:var(--dim);font-size:14px}
 #runs{list-style:none;margin:0;padding:0}
@@ -80,7 +80,7 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #runs .t{font:800 30px/1 var(--num);font-variant-numeric:tabular-nums;width:3.4em}
 #runs .t.best{color:var(--acc)}
 #runs .t.foul{color:var(--bad);font:700 15px "Noto Sans KR",sans-serif}
-#runs .who{min-height:36px;padding:0 10px;font:800 17px var(--num);letter-spacing:.5px;color:var(--acc);border-color:#5a1838}
+#runs .who{min-height:36px;padding:0 10px;font:800 17px var(--num);letter-spacing:.5px;color:#f4f4f4;border-color:#444}
 #runs .who.none{font:700 13px "Noto Sans KR",sans-serif;color:var(--dim);border-color:#444}
 #runs .sv{font-size:13px;color:var(--dim);flex:1;text-align:right}
 #runs .sv.ok{color:var(--ok)}#runs .sv.err{color:var(--bad)}
@@ -111,7 +111,7 @@ header{padding-left:8px}
 .desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
 .tic{flex:none;display:block;width:30px;height:30px}
-.clipBtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--acc);color:var(--acc);background:#000;font:700 15px "Noto Sans KR",sans-serif;text-decoration:none;align-self:flex-start}
+.clipBtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;color:#f4f4f4;background:#000;font:700 15px "Noto Sans KR",sans-serif;text-decoration:none;align-self:flex-start}
 .clipBox p{margin:0 0 8px;font-size:14px;color:var(--dim)}
 /* 재는 화면: 카메라는 위(가로는 왼쪽)에 붙어 있고, 초수는 작게, 그 아래 기록이 차곡차곡 */
 #camBox{position:sticky;top:var(--hh,52px);z-index:3}
@@ -239,7 +239,7 @@ header{padding-left:8px}
  </div>
 </div>
 
-<script src="../daese.js?v=51"></script>
+<script src="../daese.js?v=52"></script>
 <script src="../hilltime/gate-onset.js"></script>
 <script src="move-onset.js"></script>
 <script>
