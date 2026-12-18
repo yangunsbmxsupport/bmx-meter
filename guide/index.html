@@ -181,7 +181,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 </style>
 </head>
 <body>
-<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><h1><a href="../">대세</a> 사용법</h1></header>
+<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><h1>사용법</h1></header>
 <main>
  <p class="lead">보고 그대로 따라 하면 돼요. <span class="dot"></span> <b>분홍 동그라미</b>가 누르는 곳이에요. 단계를 누르면 그 장면으로 가요.</p>
  <div class="tabs" id="tabs" role="tablist" aria-label="무엇을 배울까요?"></div>
@@ -232,7 +232,7 @@ const pickPop = (code, list, on, typed, pf) => `<div class="shade"></div><div cl
 
 // 대세 단체 화면 (센서 여러 개)
 const liveTile = (r, w, rpm, q) => `<div class="tile"><b>${r}</b><span class="num">${w}</span><i>W</i><div class="dim" style="font-size:8px">${rpm} rpm · <span style="color:${q === '느림' ? '#ffb27a' : '#7be0a0'}">신호 ${q}</span></div></div>`;
-const liveScr = o => `${hd('대세 단체 화면', 'meter', o.btn || '센서 붙이기')}<div class="bd">
+const liveScr = o => `${hd('단체 화면', 'meter', o.btn || '센서 붙이기')}<div class="bd">
  ${o.kids ? `<div class="tiles">${o.kids.map(k => liveTile(...k)).join('')}</div>` : '<div class="bx dim" style="text-align:center;font-size:10px">아직 아무도 없어요. 위 <b>센서 붙이기</b>로 센서를 붙여요.</div>'}
  <div class="row" style="background:#161616;border-radius:9px;padding:6px;margin-top:auto"><span class="dim" style="font-size:9px">${o.info || '이 기기 0명'}</span><b class="num" style="font-size:18px;margin-left:auto">${o.clock || '00:00'}</b><span class="bt go" id="rec" style="flex:none">${o.rec || '시작'}</span></div>
 </div>`;
@@ -240,7 +240,7 @@ const liveLane = (n, kid, st) => `<div class="row" style="background:#1a1a1a;bor
 const liveSheet = (lanes, more) => `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">센서 붙이기</h3></div>${lanes.map((l, i) => liveLane(i + 1, ...l)).join('')}${more ? '' : '<span class="bt" id="more">+ 아이 하나 더</span>'}<span class="bt go" id="done">다 붙였어요</span></div>`;
 
 // 대세 페달
-const meterScr = o => `${hd('대세 페달', 'meter', '센서·설정')}<div class="bd">
+const meterScr = o => `${hd('페달', 'meter', '센서·설정')}<div class="bd">
  <div class="tiles"><div class="tile"><b>케이던스</b><span class="num" id="cad">${o.cad || '--'}</span><i>rpm</i></div><div class="tile"><b>예상 파워 3초</b><span class="num" id="pow">${o.pow || '--'}</span><i>W</i></div></div>
  <div class="bx" style="text-align:center">${crankSvg}<div class="dim" id="pace">${o.pace || '멈춤'}</div></div>
  <div class="bx" style="height:54px;position:relative;overflow:hidden"><h4>최근 1분 <i style="color:var(--acc)">파워</i></h4><svg viewBox="0 0 200 30" width="100%" height="30" preserveAspectRatio="none"><path id="graph" d="M0 30" stroke="#ff3d9a" stroke-width="2" fill="none"/></svg></div>
@@ -252,7 +252,7 @@ const meterSheet = (connected, spin) => `<div class="shade"></div><div class="sh
  <div class="bx"><h4>라이더와 자전거</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('라이더 몸무게 (kg)', connected ? '32' : '', 'kg')}${fld('자전거 무게 (kg)', connected ? '8.5' : '')}${fld('체인링 · 코그', connected ? '40 · 16' : '')}${fld('타이어 크기', connected ? '20 x 1.75 (406)' : '')}</div></div></div>`;
 
 // 대세 힐타임
-const htScr = o => `${hd('대세 힐타임', 'hilltime', '설정')}<div class="bd">
+const htScr = o => `${hd('힐타임', 'hilltime', '설정')}<div class="bd">
  <div class="cam" id="cam"><span class="tag">${o.camTag || '카메라 · 초당 60장'}</span><div class="pline" id="line" style="left:${o.line || 70}%"></div><div class="rider" id="rider" style="left:110%;top:58px">🚴</div>${bubble}</div>
  ${o.timer !== undefined ? `<div class="giant" id="timer">${o.timer}</div>` : ''}
  ${o.on ? `<div class="row">${bt('준비', 'arm', 'go wide')}${bt('손으로 출발', 'hand', 'wide')}</div>` : bt('카메라·마이크 켜기', 'start', 'go wide')}
@@ -262,7 +262,7 @@ const htScr = o => `${hd('대세 힐타임', 'hilltime', '설정')}<div class="b
 const hill = `<svg viewBox="0 0 240 200" width="100%" height="100%"><rect width="240" height="200" fill="#0d1620"/><path d="M0 60 L60 60 L170 150 L240 150 L240 200 L0 200 Z" fill="#4a3c2a"/><rect x="40" y="42" width="24" height="18" fill="#ff3d9a"/><text x="52" y="36" fill="#fff" font-size="11" text-anchor="middle" font-family="Noto Sans KR">게이트</text><path d="M200 112 L200 150" stroke="#ff3d9a" stroke-width="3" stroke-dasharray="4 3"/><text x="200" y="104" fill="#ff3d9a" font-size="11" text-anchor="middle" font-family="Noto Sans KR">결승선</text><rect x="214" y="124" width="12" height="20" rx="3" fill="#fff"/><text x="220" y="170" fill="#fff" font-size="11" text-anchor="middle" font-family="Noto Sans KR">📱 폰</text><text x="110" y="92" font-size="26">🚴</text></svg>`;
 
 // 대세 게이트
-const gateScr = o => `${hd('대세 게이트', 'gate', '설정')}<div class="bd">
+const gateScr = o => `${hd('게이트', 'gate', '설정')}<div class="bd">
  <div class="cam" id="cam" style="height:150px"><span class="tag">카메라 · 초당 60장</span>${o.roi ? `<div class="roi" id="roi" style="${o.roi}"></div>` : ''}<div class="rider" id="rider" style="left:44%;top:64px;transform:scaleX(-1)">🚴</div>${bubble}</div>
  <div class="lights" id="lights"><i></i><i></i><i></i><i></i></div>
  ${o.res ? `<div class="giant" id="res">${o.res}</div>` : ''}
@@ -271,7 +271,7 @@ const gateScr = o => `${hd('대세 게이트', 'gate', '설정')}<div class="bd"
 </div>`;
 
 // 대세 랩타임
-const ltScr = o => `${hd('대세 랩타임', 'laptime', '설정')}<div class="bd">
+const ltScr = o => `${hd('랩타임', 'laptime', '설정')}<div class="bd">
  <div class="cam${o.on ? (o.shaky ? ' shaky' : ' steady') : ''}" id="cam"><span class="tag">${o.camTag || '카메라 · 초당 60장'}</span>${o.on ? `<span class="stp" id="stp">${o.shaky ? '흔들려요 · 폰을 고정하면 시작할 수 있어요' : '멈췄어요 · 시작할 수 있어요'}</span>` : ''}${o.band !== undefined ? `<div class="band" id="band" style="left:${o.band}%"></div>` : ''}<div class="rider" id="rider" style="left:110%;top:58px">🚴</div>${bubble}</div>
  ${o.clock !== undefined ? `<div class="giant" id="clock">${o.clock}</div>` : ''}
  ${o.on ? `<div class="row">${bt(o.main || '준비', 'main', 'go wide')}${bt(o.stop || '취소', 'stop', 'wide')}</div>` : bt('카메라 켜기', 'start', 'go wide')}
@@ -280,7 +280,7 @@ const ltScr = o => `${hd('대세 랩타임', 'laptime', '설정')}<div class="bd
 const lapRow = (n, t) => `<div><span>${n}바퀴</span><b>${t}</b></div>`;
 
 // 대세 랜덤게이트 (보드 연결 없음)
-const rgScr = o => `${hd('대세 랜덤게이트', 'randomgate')}<div class="bd">
+const rgScr = o => `${hd('랜덤게이트', 'randomgate')}<div class="bd">
  <div class="bx" style="position:relative;text-align:center"><div class="lights" id="lights"><i></i><i></i><i></i><i></i></div><div style="font:400 20px 'Black Han Sans',sans-serif;color:${o.go ? '#5be37d' : '#a6a6a6'}" id="rgSt">${o.st || '준비됐어요'}</div>${bubble}</div>
  ${bt(o.btn || '출발 신호', 'go', 'go wide')}
  <div class="bx"><h4>신호 고르기</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('말소리', '<span id="vV">Riders ready</span>', 'voiceF')}${fld('무작위로 기다리는 시간', '0.1 ~ 2.7초')}${fld('저절로 계속 반복', `<span id="autoV">${o.auto ? '켜짐 · 10초' : '꺼짐'}</span>`, 'autoF')}</div></div>
@@ -291,13 +291,13 @@ const clipScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('ga
 const thumb = (t, c) => `<div style="flex:1"><div style="height:62px;border-radius:7px;background:linear-gradient(#243443 0 58%,#4a3c2a 58%);display:grid;place-items:center;font-size:28px;border:2px solid ${c}">🚴</div><div class="dim" style="text-align:center;font-size:9px">${t}</div></div>`;
 
 // 대세 폼
-const wtScr = o => `${hd('대세 웨이트', 'weight', 'ABC')}<div class="bd">${[['제자리 멀리뛰기', 'cm', o.done ? '182' : '–'], ['점프 스쿼트', '회', o.done ? '4' : '–', 1], ['푸시업', '회', '–'], ['플랭크', '초', o.done ? '62.4' : '–', 0, 1], ['윗몸일으키기', '회', '–']].map(([n, u, v, pm, tm], i) => `<div class="bx wt${v !== '–' ? ' on' : ''}" id="w${i}"><div class="row" style="justify-content:space-between;align-items:center"><b style="font:400 13px 'Black Han Sans'">${n} <span class="dim" style="font:700 9px 'Noto Sans KR'">${u}</span></b><span class="row" style="align-items:center">${pm ? bt('−', 'mi' + i) : ''}<b class="wv" id="n${i}">${v}</b>${pm ? bt('+', 'pl' + i, 'go') : ''}</span></div>${tm ? `<div style="margin-top:4px">${bt('▶ 재기 시작', 'tm' + i, 'wide')}</div>` : ''}</div>`).join('')}${bt('보드에 저장', 'wsave', 'go wide')}</div>`;
+const wtScr = o => `${hd('웨이트', 'weight', 'ABC')}<div class="bd">${[['제자리 멀리뛰기', 'cm', o.done ? '182' : '–'], ['점프 스쿼트', '회', o.done ? '4' : '–', 1], ['푸시업', '회', '–'], ['플랭크', '초', o.done ? '62.4' : '–', 0, 1], ['윗몸일으키기', '회', '–']].map(([n, u, v, pm, tm], i) => `<div class="bx wt${v !== '–' ? ' on' : ''}" id="w${i}"><div class="row" style="justify-content:space-between;align-items:center"><b style="font:400 13px 'Black Han Sans'">${n} <span class="dim" style="font:700 9px 'Noto Sans KR'">${u}</span></b><span class="row" style="align-items:center">${pm ? bt('−', 'mi' + i) : ''}<b class="wv" id="n${i}">${v}</b>${pm ? bt('+', 'pl' + i, 'go') : ''}</span></div>${tm ? `<div style="margin-top:4px">${bt('▶ 재기 시작', 'tm' + i, 'wide')}</div>` : ''}</div>`).join('')}${bt('보드에 저장', 'wsave', 'go wide')}</div>`;
 const formScr = o => `<div class="hd"><span class="hm">⌂ 처음</span>${IC('form')}<span>대세 폼</span></div><div class="bd">${o.body}</div>`;
 const sideVid = `<div class="cam" style="height:120px;display:grid;place-items:center"><span class="tag">슬로모션 240</span><span style="font-size:58px">🚴</span></div>`;
 const tline = (a, b) => `<div class="tl"><div class="sel" id="sel" style="left:${a}%;right:${100 - b}%"></div></div><div class="row" style="justify-content:space-between"><span class="dim" style="font-size:9px">보통 속도</span><span class="dim" style="font-size:9px">느린 부분</span><span class="dim" style="font-size:9px">보통 속도</span></div>`;
 
 // 대세 보드
-const boardScr = o => `${hd('대세 보드', 'board', 'ABC')}<div class="bd">
+const boardScr = o => `${hd('보드', 'board', 'ABC')}<div class="bd">
  <div class="ch" id="tabsB">${['페달', '힐타임', '게이트', '랩타임', '폼', '웨이트'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
  <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['ABC', 'DEF', 'GHI'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
  <div style="margin-top:6px">${fld('항목', o.metric || '힐 타임(초)', 'metric')}</div></div>
