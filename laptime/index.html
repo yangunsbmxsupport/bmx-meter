@@ -58,9 +58,9 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #startErr{color:var(--bad);font-size:14px;margin:0}
 #clockBox{background:var(--tile);border-radius:14px;padding:8px 14px 10px;text-align:center}
 #state{font-size:15px;color:var(--dim);min-height:1.4em}
-#state.wait{color:var(--acc)}#state.run{color:var(--me)}#state.done{color:var(--ok)}
+#state.wait{color:#f4f4f4}#state.run{color:var(--me)}#state.done{color:var(--ok)}
 #clock{font:800 clamp(60px,20vw,120px)/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:1px}
-#clock.run{color:var(--me)}#clock.done{color:var(--acc)}
+#clock.run{color:var(--me)}#clock.done{color:#f4f4f4}
 #clockSub{font-size:14px;color:var(--dim);min-height:1.4em}
 #ctl{display:flex;gap:8px}
 #ctl button{flex:1;min-height:58px;font-size:18px}
@@ -70,7 +70,7 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 .box h2 span{margin-left:auto;font-weight:400;font-size:13px;text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:42px;padding:0 14px;font:800 19px var(--num);letter-spacing:.5px}
-.chips button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.chips button[aria-pressed=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .chips button.small{font:700 14px "Noto Sans KR",sans-serif}
 .chips p{margin:0;color:var(--dim);font-size:14px}
 .sum{display:flex;gap:6px;margin-bottom:6px}
@@ -96,7 +96,7 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #runs .t{font:800 28px/1 var(--num);font-variant-numeric:tabular-nums;min-width:3.4em}
 #runs .info{font-size:13px;color:var(--dim);flex:1}
 #runs .info b{color:var(--ink);font-weight:700}
-#runs .who{min-height:36px;padding:0 10px;font:800 17px var(--num);letter-spacing:.5px;color:var(--acc);border-color:#5a1838;flex:none}
+#runs .who{min-height:36px;padding:0 10px;font:800 17px var(--num);letter-spacing:.5px;color:#f4f4f4;border-color:#444;flex:none}
 #runs .who.none{font:700 13px "Noto Sans KR",sans-serif;color:var(--dim);border-color:#444}
 #runs .sv{display:block;font-size:12px}
 #runs .sv.ok{color:var(--ok)}#runs .sv.err{color:var(--bad);text-decoration:underline}
@@ -218,7 +218,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </div>
 
-<script src="../daese.js?v=51"></script>
+<script src="../daese.js?v=52"></script>
 <script>
 'use strict';
 const APP = '랩타임';

@@ -42,7 +42,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-width:56px;font:800 19px var(--num);letter-spacing:.4px}
-.chips button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.chips button[aria-pressed=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .chips button.mine{border-color:var(--me)}
 .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .seg{display:flex;gap:0;border:1px solid #444;border-radius:12px;overflow:hidden;flex:none}
@@ -54,7 +54,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 #msg p{margin:6px 0}
 #msg .bad{color:#ffb08a}
 .hero{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 2px 0}
-.hero .who{font:800 40px/1 var(--num);color:var(--acc);letter-spacing:1px}
+.hero .who{font:800 40px/1 var(--num);color:#f4f4f4;letter-spacing:1px}
 .hero .when{font:400 22px "Black Han Sans","Noto Sans KR",sans-serif}
 .hero .vs{color:var(--dim);font-size:13px;margin-left:auto}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -63,7 +63,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .tile b{display:block;font:800 40px/1.05 var(--num);font-variant-numeric:tabular-nums}
 .tile b small{font:700 15px "Noto Sans KR",sans-serif;margin-left:2px}
 .tile em{display:block;font-style:normal;font-size:13px;font-weight:700}
-.up{color:var(--acc)}.down{color:#8f8f8f}.same{color:var(--dim)}
+.up{color:#f4f4f4}.down{color:#8f8f8f}.same{color:var(--dim)}
 @media (max-width:380px){.tile b{font-size:32px}}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .wd{font-size:12px;color:var(--dim);padding-bottom:2px}
@@ -83,16 +83,16 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .tools{display:grid;gap:8px}
 .tl{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center}
 .tl .nm{display:flex;align-items:center;gap:6px;font:400 15px "Black Han Sans","Noto Sans KR",sans-serif}
-.tl .nm img{width:22px;height:22px;background:var(--acc);border-radius:6px;padding:2px;flex:none}
+.tl .nm img{width:22px;height:22px;filter:invert(1);padding:2px;flex:none}
 .tl .bar{height:22px;background:#0d0d0d;border-radius:6px;overflow:hidden}
 .tl .bar s{display:block;height:100%;background:#5c5c5c;border-radius:6px;text-decoration:none}
 .tl.top .bar s{background:var(--acc)}
-.tl .ct em.up,.rk1 .val em.up{color:#d98fb3}
+.tl .ct em.up,.rk1 .val em.up{color:#d0d0d0}
 .tl .ct{text-align:right;font-size:13px;color:var(--dim);white-space:nowrap}
 .tl .ct b{font:800 20px var(--num);color:var(--ink);margin-right:1px}
 .tl .ct em{display:block;font-style:normal;font-weight:700;font-size:12px}
 .tcard h2{display:flex;align-items:center;gap:8px}
-.tcard h2 img{width:28px;height:28px;background:var(--acc);border-radius:8px;padding:3px}
+.tcard h2 img{width:28px;height:28px;filter:invert(1);padding:3px}
 .tcard h2 small{margin-left:auto}
 .tbl{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -182,7 +182,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  </section>
  <p class="foot" id="foot"></p>
 </main>
-<script src="../daese.js?v=51"></script>
+<script src="../daese.js?v=52"></script>
 <script>
 {
 const $ = id => document.getElementById(id);

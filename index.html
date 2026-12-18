@@ -32,12 +32,12 @@ main{max-width:720px;margin:0 auto;padding:0 16px 40px}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .top>div{min-width:0}
 .top .tr{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:8px}
-a.help{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 12px 0 6px;border-radius:999px;border:1.5px solid var(--acc);color:var(--acc);text-decoration:none;font:700 14px/1 "Noto Sans KR",sans-serif;white-space:nowrap}
-a.help i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#000;font:400 15px/1 "Black Han Sans","Noto Sans KR",sans-serif;font-style:normal}
+a.help{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 12px 0 6px;border-radius:999px;border:1.5px solid #555;color:#f4f4f4;text-decoration:none;font:700 14px/1 "Noto Sans KR",sans-serif;white-space:nowrap}
+a.help i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f4f4f4;color:#000;font:400 15px/1 "Black Han Sans","Noto Sans KR",sans-serif;font-style:normal}
 a.help:hover,a.help:focus-visible{background:#2a0a1a}
 @media (max-width:390px){.top{gap:8px}a.help{gap:4px;font-size:13px;padding:0 9px 0 5px;min-height:36px}a.help i{width:20px;height:20px;font-size:13px}}
 @media (max-width:350px){a.help{padding:0 9px}a.help i{display:none}}
-h1{margin:0;display:flex;align-items:center;gap:.12em;font:400 clamp(24px,7.6vw,64px)/1 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc);letter-spacing:2px;white-space:nowrap}
+h1{margin:0;display:flex;align-items:center;gap:.12em;font:400 clamp(24px,7.6vw,64px)/1 "Black Han Sans","Noto Sans KR",sans-serif;color:#f4f4f4;letter-spacing:2px;white-space:nowrap}
 h1 img{flex:none;display:block;width:auto;height:1.05em;margin:0 0 0 .14em}
 .sub{color:var(--dim);margin:6px 0 0}
 #kids{margin-top:12px}
@@ -60,7 +60,7 @@ a.rc{display:flex;flex-direction:column;align-items:center;justify-content:cente
 a.rc.main{border-color:#3a3a3a;background:#1c1c1c}
 a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 .rc .ic{width:42px;height:42px;margin-bottom:4px;display:grid;place-items:center}
-.rc .ic .m{display:block;width:40px;height:40px}
+.rc .ic .m{display:block;width:40px;height:40px;background:var(--me)}
 .rc b{font:400 18px/1.15 "Black Han Sans","Noto Sans KR",sans-serif;word-break:keep-all}
 .rc small{color:var(--dim);font-size:13px;line-height:1.25}
 @media (max-width:360px){.rc b{font-size:14px}.rc small{font-size:11px}}
@@ -73,16 +73,16 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 .wx-h span{color:var(--dim);font:700 13px "Noto Sans KR",sans-serif;margin-left:4px}
 .wx-chips{display:flex;gap:6px;margin-left:auto}
 .wx-chips button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 11px;border-radius:10px;border:1px solid #444;background:#222;color:var(--ink);cursor:pointer}
-.wx-chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#000}
+.wx-chips button[aria-pressed=true]{background:#f4f4f4;border-color:#f4f4f4;color:#000}
 .wx-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 4px;padding-top:7px}
 .wx-d{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0;padding:8px 1px;border-radius:12px;background:#0d0d0d}
-.wx-d.now{box-shadow:inset 0 0 0 2px var(--acc)}
+.wx-d.now{box-shadow:inset 0 0 0 2px #f4f4f4}
 .wx-d{position:relative}
 .wx-d.tr{background:#0f2229;box-shadow:inset 0 0 0 1px #1f6577}
-.wx-d.now.tr{box-shadow:inset 0 0 0 2px var(--acc)}
+.wx-d.now.tr{box-shadow:inset 0 0 0 2px #f4f4f4}
 .wx-d u{position:absolute;top:-7px;left:50%;transform:translateX(-50%);text-decoration:none;font:700 10px/1 "Noto Sans KR",sans-serif;color:#000;background:var(--me);border-radius:6px;padding:2px 5px;white-space:nowrap}
 .wx-d b{font:700 13px "Noto Sans KR",sans-serif}
-.wx-d.now b{color:var(--acc)}
+.wx-d.now b{color:#f4f4f4}
 .wx-d i{font-style:normal;font-size:24px;line-height:1.2}
 .wx-d span{font-size:12px;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
 .wx-d em{white-space:nowrap;font:800 15px "Barlow Condensed","Noto Sans KR",sans-serif;font-style:normal;color:var(--dim)}
@@ -92,7 +92,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 .wx-src>span{flex:1 1 0;min-width:0;text-align:right;word-break:keep-all;overflow-wrap:anywhere}
 .wx-src a{color:inherit}
 .wx-accb{flex:none;font:700 12px "Noto Sans KR",sans-serif;min-height:28px;margin:0;padding:0 10px;border-radius:9px;border:1px solid #444;background:#222;color:var(--ink);cursor:pointer}
-.wx-accb[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.wx-accb[aria-pressed=true]{border-color:#f4f4f4;color:#f4f4f4}
 .wx-acc{margin:10px 4px 0;padding:10px;border-radius:12px;background:#0d0d0d;font-size:13px;line-height:1.45}
 .wx-acc[hidden]{display:none}
 .wx-acc>b{display:block;margin-bottom:8px;font-size:14px}
@@ -150,7 +150,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=51"></script>
+<script src="daese.js?v=52"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}</script>
 <script src="weather.js?v=12" defer></script>
 <script src="fun/hidden.js?v=17" defer></script>

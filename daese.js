@@ -819,13 +819,13 @@
   }
   // 빠르게 여러 번 누르는 곳이 많아서, 두 번 톡톡 눌러 확대하는 것만 꺼요 (두 손가락 확대는 그대로)
   try { const st = document.createElement('style'); st.textContent = '*{touch-action:manipulation}'; (document.head || document.documentElement).appendChild(st); } catch (e) {}
-  // 위 줄(헤더)은 검정 바탕에 제목만 분홍으로 해요. 첫 화면 제목 줄(.hd)은 바탕과 같은 검정이라 빼요 (회색 줄 생김, 2026-12-18). 분홍은 제목·주요 버튼·지금 값에만 써서 덜 어지럽게 (2026-12-18)
+  // 위 줄(헤더)은 검정 바탕에 흰 제목이에요. 분홍은 화면마다 가장 중요한 것 하나(기록·큰 숫자·주 버튼)에만 써요 (정모님 규칙 2026-12-18). 첫 화면 제목 줄(.hd)은 바탕과 같은 검정이라 빼요 (회색 줄 생김, 2026-12-18). 분홍은 제목·주요 버튼·지금 값에만 써서 덜 어지럽게 (2026-12-18)
   try {
     const st = document.createElement('style');
     // 맥에서는 검정 바탕 분홍 큰 글자가 번져 보여요(그림자처럼). 글자를 또렷하게 그려요 (2026-12-18)
     st.textContent = 'html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}h1,h2,h3{font-synthesis:none}'
       + 'html body>header:not(.hd),html body>div>header{background:#0d0d0d;color:#f4f4f4;border-bottom:1px solid #262626}'
-      + 'html header h1,html header h1 a{color:#ff3d9a}'
+      + 'html header h1,html header h1 a{color:#f4f4f4}'
       + 'html header .desc{color:#9a9a9a;opacity:1}'
       + 'html header .tic{filter:invert(1);opacity:.9}'
       + 'html header a.home,html header button{background:#1d1d1d;color:#f4f4f4;border:1px solid #333}'
@@ -1239,14 +1239,14 @@
 header:not(.hd) h1{cursor:pointer}
 .ds-back{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 .ds-box{width:min(420px,100%);max-height:100%;overflow-y:auto;background:#141414;color:#f4f4f4;border-radius:16px;padding:18px;font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;box-shadow:0 10px 40px #000}
-.ds-box h2{margin:0 0 4px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#ff3d9a}
+.ds-box h2{margin:0 0 4px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#f4f4f4}
 .ds-box p{margin:6px 0;color:#a6a6a6;font-size:14px}
 .ds-box label{display:block;margin-top:14px;font-size:14px;color:#d0d0d0}
 .ds-box input{display:block;width:100%;margin-top:6px;min-height:46px;font:700 18px "Noto Sans KR",sans-serif;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 12px;text-transform:uppercase;box-sizing:border-box}
 .ds-box input.ds-code{text-transform:none}
 .ds-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ds-chips button,.ds-row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;cursor:pointer}
-.ds-chips button[aria-pressed=true]{background:#ff3d9a;color:#000;border-color:#ff3d9a}
+.ds-chips button[aria-pressed=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .ds-row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .ds-row .ds-go{background:#ff3d9a;color:#000;border-color:#ff3d9a}
 .ds-row .ds-skip{margin-right:auto;background:none;border:0;color:#a6a6a6;text-decoration:underline;font-weight:400;font-size:14px;padding:0 4px}
@@ -1257,9 +1257,9 @@ header:not(.hd) h1{cursor:pointer}
 .ds-kids[hidden]{display:none}
 .ds-kids .ds-kl{font:700 13px "Noto Sans KR",sans-serif;color:#a6a6a6;margin-right:2px}
 .ds-kids button{min-height:40px;min-width:52px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;font:800 19px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px;cursor:pointer;touch-action:manipulation}
-.ds-kids button[aria-pressed=true]{background:#ff3d9a;color:#000;border-color:#ff3d9a}
+.ds-kids button[aria-pressed=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .ds-kids button.ds-add{min-width:0;border-style:dashed;color:#a6a6a6;font:700 14px "Noto Sans KR",sans-serif}
-.ds-kids button.ds-first{border-style:solid;border-color:#ff3d9a;color:#ff3d9a}
+.ds-kids button.ds-first{border-style:solid;border-color:#555;color:#f4f4f4}
 .ds-whop{margin-top:14px;justify-content:center;gap:10px}
 .ds-whop button{min-height:56px;min-width:84px;font-size:24px}
 .ds-mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1300,7 +1300,7 @@ header:not(.hd) h1{cursor:pointer}
 .ds-mvKids{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ds-mvKids button[data-r]{font:800 21px "Barlow Condensed","Noto Sans KR",sans-serif;min-width:64px;min-height:46px}
 .ds-who{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;color:#a6a6a6;font:700 13px "Noto Sans KR",sans-serif;line-height:1.1}
-.ds-who b{font:800 clamp(34px,10vw,54px)/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:#ff3d9a;letter-spacing:1px}
+.ds-who b{font:800 clamp(34px,10vw,54px)/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:#f4f4f4;letter-spacing:1px}
 .ds-who.none b{color:#777;font-size:clamp(26px,7vw,36px)}
 .ds-pd{margin-top:14px;border:1px solid #333;border-radius:12px;padding:8px 12px}
 .ds-pd[hidden]{display:none}

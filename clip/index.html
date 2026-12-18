@@ -50,8 +50,8 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #vidBox:has(>#start:not([hidden])){height:auto;min-height:max(340px,min(56vh,74vw))}#vidBox:has(>#start:not([hidden])) #start{position:relative;inset:auto;min-height:inherit;overflow:visible}
 #start h2{margin:0;font:800 20px/1.2 "Noto Sans KR",sans-serif}
 #start .go{align-self:flex-start;min-height:52px;font-size:17px}
-.rules{border:2px solid var(--acc);border-radius:10px;padding:10px 12px;background:rgba(255,61,154,.08);font-size:14px}
-.rules p{margin:0 0 4px;color:var(--acc)}
+.rules{border:1px solid #444;border-radius:10px;padding:10px 12px;background:#141414;font-size:14px}
+.rules p{margin:0 0 4px;color:#f4f4f4;font-weight:700}
 .rules ul{margin:0;padding-left:18px;color:var(--dim)}
 .rules li{margin:2px 0}
 .rules b{color:var(--ink)}
@@ -84,7 +84,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 #resLines{margin:6px 0 0;padding-left:18px;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:42px;padding:0 14px;font:800 19px var(--num);letter-spacing:.5px}
-.chips button[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+.chips button[aria-pressed=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .chips button.small{font:700 14px "Noto Sans KR",sans-serif}
 .chips p{margin:0;color:var(--dim);font-size:14px}
 #saveNote{font-size:15px;margin:4px 0 0;color:var(--dim);text-align:center;font-weight:700}
@@ -92,7 +92,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 .steps{margin:0 0 8px;padding:0;list-style:none;display:grid;gap:4px;font-size:16px}
 .steps li{display:flex;gap:8px;align-items:center;color:var(--dim)}
 .steps li i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#2a2a2a;color:var(--ink);font-weight:700;font-size:14px}
-.steps li.now{color:var(--ink);font-weight:700}.steps li.now i{background:var(--acc);color:#000}
+.steps li.now{color:var(--ink);font-weight:700}.steps li.now i{background:#f4f4f4;color:#000}
 .steps li.done i{background:var(--ok);color:#000}
 #ov.tap{cursor:pointer}
 .thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -102,7 +102,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .pick button{display:block;padding:4px;height:auto;min-height:0;text-align:left;font-size:14px}
 .pick button span{display:block;margin-top:3px}
-.pick button[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.pick button[aria-pressed=true]{background:#f4f4f4;border-color:#f4f4f4}
 #setup input[type=number]{min-height:42px;width:90px;font:700 17px var(--num);background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 10px}
 </style>
 </head>
@@ -208,7 +208,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </main>
 
-<script src="../daese.js?v=51"></script>
+<script src="../daese.js?v=52"></script>
 <script src="motion.js?v=20"></script>
 <script src="auto.js?v=20"></script>
 <script src="mp4audio.js?v=20"></script>
