@@ -341,7 +341,8 @@ const W = () => isRace() ? '대회' : '훈련';
 const rides = n => isRace() ? `대회 ${n}번` : `${n}번 탐`;
 let races = null;
 async function loadRaces() {
-  if (races) return races;
+  const pp = loadPast();
+  if (races) { await pp; return races; }
   try {
     const res = await fetch('races.json', { cache: 'no-cache' });
     const j = await res.json(), gone = D.left ? D.left() : [];
@@ -352,7 +353,26 @@ async function loadRaces() {
       rows: j.rows.filter(r => r[vi] === p).map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) }))
       .filter(a => a.rows.length);
   } catch (e) { races = []; }
+  await pp;
   return races;
+}
+// ---------- 예전 랩타임 (화이트보드·종이에 적어 둔 기록을 past-laps.json에 옮겨 둔 것. 기록장과 따로예요) ----------
+// 랩타임 탭에서만 '예전 기록'으로 보여요. 배지, 포도송이, 공식훈련, 리포트, 훈련 요약 이미지에는 세지 않아요.
+const LAP = '랩타임', LAP_KEYS = ['가장 빠른 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정'];
+let past = null;
+async function loadPast() {
+  if (past) return past;
+  try {
+    const j = await (await fetch('past-laps.json', { cache: 'no-cache' })).json(), gone = D.left ? D.left() : [];
+    const r2 = x => Math.round(x * 100) / 100;
+    past = j.rows.filter(x => !gone.includes(x.r) && x.laps && x.laps.length).map(x => {
+      const n = x.laps.length, sum = x.laps.reduce((a, b) => a + b, 0);
+      return { at: new Date(x.d + 'T12:00:00+09:00'), rider: x.r, id: 'past-' + x.d + '-' + x.r + '-' + (x.k || 1), past: true,
+        v: { '가장 빠른 랩(초)': Math.min(...x.laps), '평균 랩(초)': r2(sum / n), '랩 수(바퀴)': n, '총 시간(초)': x.part ? null : r2(sum),
+          '랩 기록': x.laps.map(t => t.toFixed(2)).join(' '), '측정': '예전 기록 · ' + x.from } };
+    }).filter(o => !isNaN(o.at));
+  } catch (e) { past = []; }
+  return past;
 }
 const withRaces = apps => (!V.demo && races && races.length) ? apps.filter(a => !isRaceName(a.name)).concat(races) : apps;
 
@@ -453,6 +473,8 @@ function useApps(apps) {
     const capped = !isRaceName(a.name) && (typeof a.total === 'number' ? a.total > a.rows.length : a.rows.length >= 3000);
     return { name: a.name, recs, keys, nums, capped, from: capped && recs.length ? recs[0].at : null };
   });
+  if (!V.demo && past && past.length && !V.apps.some(a => a.name === LAP))
+    V.apps.push({ name: LAP, recs: [], keys: LAP_KEYS.slice(), nums: LAP_KEYS.slice(0, 4), capped: false, from: null });
   appsVer++;
   if (!V.demo && D.isBday) setTimeout(() => {   // 오늘 생일인 아이가 있으면 하루 한 번 알려 줘요
     const rs = [...new Set(V.apps.flatMap(a => a.recs.map(o => o.rider)))].filter(r => D.isBday(r)).sort();
@@ -576,6 +598,18 @@ const baseApp = () => V.apps.find(a => a.name === V.app);
 let memo = { key: '', A: null };
 // 선수를 골랐고 이 탭이 3,000줄을 넘으면, 최근 기록에 그 선수의 예전 기록을 앞에 이어 붙여요
 function app() {
+  const A = app_();
+  if (!A || A.name !== LAP || V.demo || !past || !past.length) return A;
+  const key = ['past', A.name, V.rider, histVer, appsVer, A.recs.length].join('|');
+  if (pastMemo.key === key) return pastMemo.A;
+  const recs = past.concat(A.recs).sort((x, y) => x.at - y.at);
+  const keys = A.keys.concat(LAP_KEYS.filter(k => !A.keys.includes(k)));
+  const nums = keys.filter(k => A.nums.includes(k) || LAP_KEYS.slice(0, 4).includes(k));
+  pastMemo = { key, A: Object.assign({}, A, { recs, keys, nums }) };
+  return pastMemo.A;
+}
+let pastMemo = { key: '', A: null };
+function app_() {
   const A = baseApp();
   if (!A || !A.capped || !V.rider || V.demo) return A;
   const h = HIST.get(V.rider), t = h && h.apps[A.name];
@@ -1140,7 +1174,7 @@ function drawTable() {
     const vs = mine.map(o => o.v[c]).sort((a, b) => a - b), med = vs[vs.length >> 1];
     mine.forEach(o => { if (o.v[c] > med * 2 || o.v[c] < med / 2) odd.add(o.id + '|' + c); });
   }
-  const body = recs.slice(0, V.shown).map(o => (rk && V.rider ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? `<td class="del"><button data-mv="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 다른 아이로 옮기기">옮기기</button> <button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>` : '') + '<td>' + when(o.at) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
+  const body = recs.slice(0, V.shown).map(o => (rk && V.rider ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? (o.past ? '<td class="del"><small>예전 기록</small></td>' : `<td class="del"><button data-mv="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 다른 아이로 옮기기">옮기기</button> <button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>`) : '') + '<td>' + (o.past ? day(o.at) : when(o.at)) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
     cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}${odd.has(o.id + '|' + c) ? ' <span class="odd" title="평소 기록과 많이 달라요">⚠️</span>' : ''}</td>`).join('') + '</tr>').join('');
   $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 3}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
   drawAdminBar();
