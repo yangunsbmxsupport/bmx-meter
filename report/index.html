@@ -73,17 +73,20 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .cal .d i{font:700 10px "Noto Sans KR",sans-serif;font-style:normal;line-height:1}
 .bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:150px}
 .bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
-.bars s{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--acc);text-decoration:none;min-height:2px}
+.bars s{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:#5c5c5c;text-decoration:none;min-height:2px}
 .bars s.zero{background:#2a2a2a}
 .bars b{font:800 15px var(--num)}
 .bars span{font-size:11px;color:var(--dim)}
 .bars .now span{color:var(--me);font-weight:700}
+.bars .now s:not(.zero){background:var(--acc)}
 .tools{display:grid;gap:8px}
 .tl{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center}
 .tl .nm{display:flex;align-items:center;gap:6px;font:400 15px "Black Han Sans","Noto Sans KR",sans-serif}
 .tl .nm img{width:22px;height:22px;background:var(--acc);border-radius:6px;padding:2px;flex:none}
 .tl .bar{height:22px;background:#0d0d0d;border-radius:6px;overflow:hidden}
-.tl .bar s{display:block;height:100%;background:var(--acc);border-radius:6px;text-decoration:none}
+.tl .bar s{display:block;height:100%;background:#5c5c5c;border-radius:6px;text-decoration:none}
+.tl.top .bar s{background:var(--acc)}
+.tl .ct em.up,.rk1 .val em.up{color:#d98fb3}
 .tl .ct{text-align:right;font-size:13px;color:var(--dim);white-space:nowrap}
 .tl .ct b{font:800 20px var(--num);color:var(--ink);margin-right:1px}
 .tl .ct em{display:block;font-style:normal;font-weight:700;font-size:12px}
@@ -133,14 +136,14 @@ td.sp svg{display:block;width:92px;height:30px;margin-left:auto}
 .rk1.me .nm{color:var(--me)}
 .rk1 .mid{display:grid;gap:4px}
 .rk1 .bar{height:14px;background:#262626;border-radius:5px;overflow:hidden}
-.rk1 .bar s{display:block;height:100%;background:var(--acc);border-radius:5px;text-decoration:none}
-.rk1:not(.top) .bar s{background:#c2307a}
+.rk1 .bar s{display:block;height:100%;background:#5c5c5c;border-radius:5px;text-decoration:none}
+.rk1.top .bar s{background:var(--acc)}
 .rk1 .mix{font-size:11px;color:var(--dim);line-height:1.3}
 .rk1 .val{text-align:right;white-space:nowrap}
 .rk1 .val b{font:800 26px var(--num)}
 .rk1 .val small{font-size:13px;color:var(--dim);margin-left:1px}
 .rk1 .val em{display:block;font-style:normal;font-size:12px;font-weight:700}
-.tl .ct i{display:block;font-style:normal;font-size:11px;color:var(--me)}
+.tl .ct i{display:block;font-style:normal;font-size:11px;color:var(--dim)}
 @media (max-width:380px){.rk1{grid-template-columns:24px 52px 1fr auto;gap:6px}.rk1 .nm{font-size:19px}}
 .foot{color:var(--dim);font-size:13px;text-align:center;margin:0}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
@@ -451,7 +454,7 @@ function drawRank(rows) {
     if (x[k] !== prev) { no = i + 1; prev = x[k]; }
     const d = x[k] - x[qk];
     const mix = x.mix.slice(0, 4).map(m => `${m.t.short} ${m.n}`).join(' · ') + (x.mix.length > 4 ? ' …' : '');
-    return `<button type="button" class="rk1${no <= 3 && x[k] ? ' top' : ''}${x.r === mine || kids.includes(x.r) ? ' me' : ''}" data-r="${esc(x.r)}" aria-label="${no}위 ${esc(x.r)} ${esc(name)} ${x[k]}${u}">` +
+    return `<button type="button" class="rk1${no === 1 && x[k] ? ' top' : ''}${x.r === mine || kids.includes(x.r) ? ' me' : ''}" data-r="${esc(x.r)}" aria-label="${no}위 ${esc(x.r)} ${esc(name)} ${x[k]}${u}">` +
       `<span class="no">${no}</span><span class="nm">${esc(x.r)}</span>` +
       `<span class="mid"><span class="bar"><s style="width:${x[k] / mx * 100}%"></s></span><span class="mix">${mix ? esc(mix) + '번' : '기록 없음'}</span></span>` +
       `<span class="val"><b>${x[k]}</b><small>${u}</small><em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + u}</em></span></button>`;
@@ -518,7 +521,7 @@ function drawTools(R, P, Q, team) {
     const d = x.p.length - x.q.length;
     let top = '';
     if (team && x.p.length) { const c = new Map(); x.p.forEach(o => c.set(o.rider, (c.get(o.rider) || 0) + 1)); const [r, n] = [...c].sort((a, b) => b[1] - a[1])[0]; top = `<i>가장 많이 ${esc(r)} ${n}번</i>`; }
-    return `<div class="tl"><span class="nm"><img src="../icons/${x.t.icon}.svg" alt="">${esc(x.t.short)}</span><span class="bar"><s style="width:${x.p.length / mx * 100}%"></s></span><span class="ct"><b>${x.p.length}</b>번 · ${daysOf(x.p).size}일<em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + '번'}</em>${top}</span></div>`;
+    return `<div class="tl${x.p.length && x.p.length === mx ? ' top' : ''}"><span class="nm"><img src="../icons/${x.t.icon}.svg" alt="">${esc(x.t.short)}</span><span class="bar"><s style="width:${x.p.length / mx * 100}%"></s></span><span class="ct"><b>${x.p.length}</b>번 · ${daysOf(x.p).size}일<em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + '번'}</em>${top}</span></div>`;
   }).join('');
 }
 
