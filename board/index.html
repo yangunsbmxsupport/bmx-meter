@@ -815,7 +815,7 @@ function drawRanking(A, k, recs, low) {
     cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
-    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
+    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, lx: left, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
   });
   $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${BAR}"></i>팀원</span>` : '';
 }
@@ -832,8 +832,10 @@ function drawGrowth(A, k, recs, low) {
   }
   list.sort((a, b) => b.score - a.score);
   ctTitle(`처음 ${W()}보다 ${isRace() ? '좋아진' : '늘어난'}`, '');
-  const rowH = 34, gap = 8;
-  $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
+  // 좋아진 아이만 막대로 순위를 매기고, 그대로이거나 처음보다 낮아진 아이는 아래 칸에 막대 없이 따로 적어요 (낮아진 걸 긴 막대로 그리면 많이 는 것처럼 보여서)
+  const ups = list.filter(o => o.c.good && !o.c.same), rest = list.filter(o => !(o.c.good && !o.c.same));
+  const rowH = 34, gap = 8, headH = rest.length ? 30 : 0;
+  $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + headH + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
   marks = [];
   if (!list.length) {
@@ -841,20 +843,35 @@ function drawGrowth(A, k, recs, low) {
     cx.fillText(isRace() ? '대회에 두 번 넘게 나간 선수가 생기면 보여요' : '두 번 넘게 훈련한 선수가 생기면 보여요', w / 2, 60);
     $('legend').innerHTML = ''; return;
   }
-  const mine = D.rider(), { rankX, left } = labelCols(list.map(o => o.r), list.length), right = 150, max = Math.max(...list.map(o => Math.abs(o.c.d))) || 1;
-  list.forEach((o, i) => {
+  const mine = D.rider(), { rankX, left } = labelCols(list.map(o => o.r), Math.max(1, ups.length)), right = 150, max = Math.max(...ups.map(o => Math.abs(o.c.d))) || 1;
+  const lessWord = low ? '늦어졌어요' : '줄었어요';
+  const tipHtml = o => `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · ${W()} ${o.n}번`;
+  const name = (o, y) => { cx.fillStyle = INK; cx.font = NAME_FONT; cx.textBaseline = 'middle'; cx.textAlign = 'right'; cx.fillText(o.r, left - 10, y + rowH / 2); };
+  ups.forEach((o, i) => {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * Math.abs(o.c.d) / max);
-    cx.fillStyle = !o.c.good ? '#333' : o.r === mine ? ME : i === 0 ? ACC : BAR; rrect(left, y, bw, rowH, 4); cx.fill();
-    cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
-    cx.fillText(o.r, left - 10, y + rowH / 2);
-    cx.textAlign = 'left'; cx.font = '700 15px "Noto Sans KR",sans-serif'; cx.fillStyle = o.c.good ? INK : DIM;
+    cx.fillStyle = o.r === mine ? ME : i === 0 ? ACC : BAR; rrect(left, y, bw, rowH, 4); cx.fill();
+    name(o, y);
+    cx.textAlign = 'left'; cx.font = '700 15px "Noto Sans KR",sans-serif'; cx.fillStyle = INK;
     cx.fillText(changeText(k, o.c, true), left + bw + 8, y + rowH / 2);
-    cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
+    cx.fillStyle = DIM; cx.font = RANK_FONT; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
-    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH,
-      html: `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · ${W()} ${o.n}번` });
+    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, lx: left, html: tipHtml(o) });
   });
-  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${BAR}"></i>좋아짐</span><span><i style="background:#333"></i>아직 처음보다 낮음</span>` + (mine ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span>` : '');
+  if (rest.length) {
+    const hy = 8 + ups.length * (rowH + gap);
+    cx.strokeStyle = GRID; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(4, hy + 6); cx.lineTo(w - 4, hy + 6); cx.stroke();
+    cx.fillStyle = DIM; cx.font = '700 13px "Noto Sans KR",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle';
+    cx.fillText(`처음보다 아직 ${low ? '느린' : '낮은'} 아이`, 4, hy + 20);
+    rest.forEach((o, i) => {
+      const y = hy + headH + i * (rowH + gap);
+      name(o, y);
+      cx.textAlign = 'left'; cx.font = '700 15px "Noto Sans KR",sans-serif'; cx.fillStyle = INK;
+      const pct = o.c.pct != null && isFinite(o.c.pct) ? ` (${Math.abs(o.c.pct).toFixed(0)}%)` : '';
+      cx.fillText(o.c.same ? '그대로예요' : `▼ ${fmt(k, Math.abs(o.c.d))}${unit(k) ? ' ' + unit(k) : ''} ${lessWord}${pct}`, left, y + rowH / 2);
+      marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + 60, ty: y, by: y + rowH, lx: left, html: tipHtml(o) });
+    });
+  }
+  $('legend').innerHTML = (ups.length ? `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${BAR}"></i>좋아짐</span>` : '') + (mine ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span>` : '');
 }
 
 // 한 선수: 훈련한 날마다 그날 최고 기록 꺾은선 (일주일에 한 번이라 날짜 간격은 고르게)
@@ -921,8 +938,10 @@ function showTip(m) {
   if (m === tipOn) return;
   const r = cv.getBoundingClientRect(), tip = $('tip'); tip.innerHTML = m.html; tip.hidden = false; tip.classList.remove('dn');
   const tw = tip.offsetWidth / 2, th = tip.offsetHeight;
-  tip.style.left = Math.min(r.width - tw - 4, Math.max(tw + 4, m.tx)) + 'px';
-  if (m.ty - th - 12 >= 0) tip.style.top = m.ty + 'px';
+  const up = m.ty - th - 12 >= 0;
+  // 누른 줄 아래에 보일 때는 아랫줄 이니셜을 가리지 않게 막대 쪽(이니셜 오른쪽)에 둬요
+  tip.style.left = Math.min(r.width - tw - 4, Math.max(tw + 4 + (!up && m.lx ? m.lx : 0), m.tx)) + 'px';
+  if (up) tip.style.top = m.ty + 'px';
   else { tip.classList.add('dn'); tip.style.top = (m.by + 8) + 'px'; }
   tipOn = m;
 }
