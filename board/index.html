@@ -38,9 +38,8 @@ h1 a{color:inherit;text-decoration:none;-webkit-touch-callout:none;-webkit-user-
 .secret li b{font:800 20px var(--num);color:var(--ink);white-space:nowrap}
 .secret .fun{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#2b0a1a;color:#ffb3d6;font-size:14px;text-align:center}
 header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 12px}
-#kids{margin-bottom:8px}
 #me{font-family:var(--num);font-size:19px;letter-spacing:.5px}
-main{max-width:1100px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
+main{max-width:860px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
 button,select{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
 select{padding-right:8px;max-width:100%}
 button.go{background:var(--acc);color:#000;border-color:var(--acc)}
@@ -53,7 +52,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .raceNote{margin:10px 0 0;color:var(--dim);font-size:13px;line-height:1.5}
 .raceNote[hidden]{display:none}
 .sect{display:flex;gap:6px;margin-bottom:10px}
-.sect>*{flex:1 1 0}
+.sect>*{flex:1 1 0;padding:0 6px}
 .sect [hidden]{display:none}
 .sect a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#000;border:2px solid #444;color:#f4f4f4;text-decoration:none}
 .sect[hidden]{display:none}
@@ -78,8 +77,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
 .tabs button{flex:none;font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
 .tabs button[aria-selected=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
-.chips button{flex:none;min-width:52px;font-family:var(--num);font-size:18px;letter-spacing:.4px}
-.chips button.all{font:700 14px "Noto Sans KR",sans-serif}
+.chips button{flex:none;min-width:56px;font:800 19px var(--num);letter-spacing:.4px}
+.chips button.all{font:700 15px "Noto Sans KR",sans-serif;min-width:0;padding:0 14px}
 .chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
 .chips button.mine{border-color:var(--me)}
 .repLink{display:flex;align-items:center;gap:6px;margin-top:10px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #5a2340;background:#1f0a14;color:var(--ink);text-decoration:none;font-size:14px}
@@ -100,6 +99,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #table tr.ringSel td{background:#2a1520}
 #tip{position:absolute;pointer-events:none;background:#000;border:1px solid #555;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.4;width:max-content;max-width:calc(100% - 8px);box-sizing:border-box;transform:translate(-50%,calc(-100% - 12px))}
 #tip[hidden]{display:none}
+#tip.dn{transform:translate(-50%,0)}
 #tip b{font:800 18px var(--num);display:block}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-top:6px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -214,7 +214,6 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  <button id="reload" aria-label="새로 불러오기">새로고침</button>
 </header>
 <main>
- <div id="kids"></div>
  <div data-ds-outbox hidden></div>
  <div id="msg" class="card" hidden></div>
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요. 기록장을 연결하면 팀 기록이 나와요.</div>
@@ -228,6 +227,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <p id="raceNote" class="raceNote" hidden></p>
   <div id="resView" hidden>
    <div class="card" style="margin-top:10px">
+    <div class="chips" id="resRiders" aria-label="선수" style="margin-bottom:10px"></div>
     <div class="resPick"><button id="resPrev" aria-label="이전 대회">◀</button><select id="resSel" aria-label="대회 고르기"></select><button id="resNext" aria-label="다음 대회">▶</button></div>
     <div class="resHead" id="resHead"></div>
    </div>
@@ -701,7 +701,7 @@ function drawAll_() {
   }
   const A = app();
   if (inR) $('raceNote').textContent = `${V.app.slice(3)} 경기장 대회 기록만 모았어요. 그래프와 '처음보다' 칸으로 몇 초 줄었는지 볼 수 있어요. '가장 빠른 기록'은 그날 모토 1·2·3, 준결승, 결승 가운데 가장 빠른 기록이에요. 준결승이나 결승을 안 뛴 칸은 비워 뒀어요.`;
-  const riders = [...new Set(A.recs.map(o => o.rider).concat(A.capped ? roster : []))].sort();
+  const riders = D.kidsFirst([...new Set(A.recs.map(o => o.rider).concat(A.capped ? roster : []))].sort());
   if (V.rider && !riders.includes(V.rider)) V.rider = '';
   // 주소에 있던 선수는 명단에 보이면 그때 골라요 (예전 기록 명단이 늦게 올 수 있어요)
   if (V.wantRider && riders.includes(V.wantRider)) { V.rider = V.wantRider; V.wantRider = ''; ensureHist(V.rider); }
@@ -735,10 +735,15 @@ function drawResults() {
   $('resSel').innerHTML = list.map(x => `<option value="${esc(x.key)}" ${x.key === V.race ? 'selected' : ''}>${esc(ymd(x.date).slice(2) + ' ' + x.venue + ' · ' + x.name)}</option>`).join('');
   $('resPrev').disabled = i >= list.length - 1; $('resNext').disabled = i <= 0;
   const rank = v => typeof v['순위(위)'] === 'number' ? v['순위(위)'] : 1e9;
-  const rows = R.rows.slice().sort((a, b) => rank(a) - rank(b) || String(a['이니셜']).localeCompare(b['이니셜']));
-  const pod = rows.filter(v => rank(v) <= 3).length, win = rows.filter(v => rank(v) === 1).length;
+  const all = R.rows.slice().sort((a, b) => rank(a) - rank(b) || String(a['이니셜']).localeCompare(b['이니셜']));
+  // 이 대회에 나간 선수 칩 (이 폰의 우리 아이 먼저). 고르면 그 아이 결과만 보여요
+  const who = D.kidsFirst([...new Set(all.map(v => v['이니셜']))].sort()), pick = who.includes(V.rider) ? V.rider : '', me0 = D.rider();
+  setBtns($('resRiders'), [{ key: '', label: '팀 전체', attrs: { class: 'all', 'data-r': '', 'aria-pressed': String(!pick) } }]
+    .concat(who.map(r => ({ key: r, label: r, attrs: { class: r === me0 ? 'mine' : '', 'data-r': r, 'aria-pressed': String(r === pick) } }))));
+  const rows = pick ? all.filter(v => v['이니셜'] === pick) : all;
+  const pod = all.filter(v => rank(v) <= 3).length, win = all.filter(v => rank(v) === 1).length;
   $('resHead').innerHTML = `<h3>${esc(R.name)}</h3><p>${ymd(R.date)} · ${esc(R.venue)} 경기장</p>` +
-    `<div class="resSum"><span><b>${rows.length}</b>명 출전</span><span><b>${win}</b>명 1위</span><span><b>${pod}</b>명 3위 안</span></div>`;
+    `<div class="resSum"><span><b>${all.length}</b>명 출전</span><span><b>${win}</b>명 1위</span><span><b>${pod}</b>명 3위 안</span></div>`;
   // 같은 선수의 바로 전 같은 경기장 대회 기록
   const prevOf = v => { let p = null; for (const x of list) if (x.venue === R.venue && x.date < R.date) { const o = x.rows.find(y => y['이니셜'] === v['이니셜'] && typeof y[FK] === 'number'); if (o && (!p || x.date > p.date)) p = { date: x.date, v: o[FK] }; } return p; };
   const mine = D.rider(), T = ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)'];
@@ -754,6 +759,7 @@ function drawResults() {
   $('resTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
 }
 $('resSel').addEventListener('change', () => { V.race = $('resSel').value; drawResults(); });
+onTap($('resRiders'), 'button[data-r]', b => { V.rider = b.dataset.r; drawResults(); });
 $('resPrev').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i < l.length - 1) { V.race = l[i + 1].key; drawResults(); } });
 $('resNext').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i > 0) { V.race = l[i - 1].key; drawResults(); } });
 onTap($('sect'), 'button[data-s]', b => {
@@ -810,7 +816,7 @@ function drawRanking(A, k, recs, low) {
     cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
-    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
+    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
   });
   $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${BAR}"></i>팀원</span>` : '';
 }
@@ -846,7 +852,7 @@ function drawGrowth(A, k, recs, low) {
     cx.fillText(changeText(k, o.c, true), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
-    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y,
+    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH,
       html: `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · ${W()} ${o.n}번` });
   });
   $('legend').innerHTML = `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${BAR}"></i>좋아짐</span><span><i style="background:#333"></i>아직 처음보다 낮음</span>` + (mine ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span>` : '');
@@ -884,7 +890,7 @@ function drawTrend(A, k, recs, low) {
     cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4.5, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : ACC; cx.fill();
     cx.lineWidth = 2; cx.strokeStyle = SURF; cx.stroke();
     const c = i ? change(k, s.best.v[k], ss[i - 1].best.v[k]) : null;
-    marks.push({ px: x, py: y, tx: x, ty: y, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)}${isRace() ? ' ' + esc(s.best.v['대회'] || '') + ' · ' + esc(s.best.v['종목'] || '') : ' · ' + rides(s.n)}${c ? ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
+    marks.push({ px: x, py: y, tx: x, ty: y, by: y + 8, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)}${isRace() ? ' ' + esc(s.best.v['대회'] || '') + ' · ' + esc(s.best.v['종목'] || '') : ' · ' + rides(s.n)}${c ? ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
   });
   // 이름표: 최고 기록, 그리고 마지막 날의 지난번 대비
   const label = (i, text) => {
@@ -900,22 +906,34 @@ function drawTrend(A, k, recs, low) {
 }
 
 // 마우스·손가락 위치에 가까운 기록 보여 주기
-function onPoint(e) {
-  if (!marks.length) return;
+// 누르면 나오고, 같은 곳을 한 번 더 누르면 사라져요. 다른 곳을 누르거나 화면을 움직여도 사라져요.
+// 위에 자리가 없으면(1위 줄 등) 누른 줄 아래에 보여서 누른 막대를 가리지 않아요.
+let tipOn = null;
+function markAt(e) {
+  if (!marks.length) return null;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   let m = null;
   if (marks[0].px == null) m = marks.find(k => y >= k.y0 && y <= k.y1);
   else { let d = 1e9; for (const k of marks) { const dd = Math.hypot(k.px - x, (k.py - y) * 0.6); if (dd < d) { d = dd; m = k; } } if (d > 48) m = null; }
-  if (!m) return hideTip();
-  const tip = $('tip'); tip.innerHTML = m.html; tip.hidden = false;
-  const tw = tip.offsetWidth / 2;
-  tip.style.left = Math.min(r.width - tw - 4, Math.max(tw + 4, m.tx)) + 'px';
-  tip.style.top = Math.max(tip.offsetHeight + 16, m.ty) + 'px';
+  return m || null;
 }
-function hideTip() { $('tip').hidden = true; }
-cv.addEventListener('pointermove', onPoint);
-cv.addEventListener('pointerdown', onPoint);
+function showTip(m) {
+  if (!m) return hideTip();
+  if (m === tipOn) return;
+  const r = cv.getBoundingClientRect(), tip = $('tip'); tip.innerHTML = m.html; tip.hidden = false; tip.classList.remove('dn');
+  const tw = tip.offsetWidth / 2, th = tip.offsetHeight;
+  tip.style.left = Math.min(r.width - tw - 4, Math.max(tw + 4, m.tx)) + 'px';
+  if (m.ty - th - 12 >= 0) tip.style.top = m.ty + 'px';
+  else { tip.classList.add('dn'); tip.style.top = (m.by + 8) + 'px'; }
+  tipOn = m;
+}
+function hideTip() { $('tip').hidden = true; tipOn = null; }
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') showTip(markAt(e)); });
+cv.addEventListener('pointerdown', e => { const m = markAt(e); if (m && m === tipOn) return hideTip(); showTip(m); });
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
+document.addEventListener('pointerdown', e => { if (tipOn && e.target !== cv) hideTip(); }, true);
+addEventListener('scroll', () => { if (tipOn) hideTip(); }, { passive: true });
+addEventListener('resize', () => { if (tipOn) hideTip(); });
 
 // ---------- 숫자 요약 ----------
 function drawStats() {
@@ -1231,7 +1249,6 @@ $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
 $('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); if (V.apps.length) drawAll(); else load(); });
-D.kidBar($('kids'), () => { meLabel(); if (V.apps.length) drawAll(); });
 let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && V.app !== RES && (drawChart(), drawRing()), 120); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.configured && D.code() && !V.demo) load(); });
 
