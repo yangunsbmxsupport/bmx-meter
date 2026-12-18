@@ -1113,7 +1113,9 @@
     setCode: c => set(K_CODE, c),
     newId,
     fileId,
-    riders: () => call({ action: 'riders' }).then(j => { tidyKids(j.riders); return j.riders; }),
+    riders: () => call({ action: 'riders' }).then(j => { tidyKids(j.riders); try { if (Array.isArray(j.riders)) localStorage.setItem('daese_roster', JSON.stringify(j.riders)); } catch (e) {} return j.riders; }),
+    /** 지난번에 받아 둔 명단 (화면을 바로 그리려고. 새 명단은 riders()로) */
+    ridersCached: () => { try { const a = JSON.parse(get('daese_roster') || '[]'); return Array.isArray(a) ? a.filter(r => typeof r === 'string') : []; } catch (e) { return []; } },
     /** 기록 탭들 ('숨은비밀' 탭은 빼고, 아이들 찾은 비밀로 따로 챙겨요) */
     list: () => call({ action: 'list' }).then(j => { eggRows(j.apps); bdayRows(j.apps); profRows(j.apps); quizRows(j.apps); return (j.apps || []).filter(a => !QUIET_APPS().includes(a.name)); }),
     /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
