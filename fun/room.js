@@ -100,14 +100,15 @@
     let alive = true; W.onClose(() => { alive = false; });
     const need = F.need(); let got = 0;
     if (window.Daese && Daese.quizFetch) Daese.quizFetch();
-    if (!F.grade()) askGrade(ask); else ask();
+    if (F.grade()) ask();
+    else { W.body.innerHTML = `<div class="fcard"><p class="dim">잠깐만요…</p></div>`; F.gradeLoad().then(() => { if (alive) F.grade() ? ask() : askGrade(ask); }); }
 
     function askGrade(next) {
       W.note('');
       const r = F.rider();
       W.body.innerHTML = `<div class="fcard"><h3></h3><p>학년에 맞는 문제를 내 줄게요</p>
         <div class="qa" style="grid-template-columns:repeat(3,1fr)">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(g => `<button type="button" data-g="${g}">${F.gradeName(g)}</button>`).join('')}</div>
-        <p class="dim">한 번만 물어봐요. 3월마다 저절로 한 학년 올라가요</p></div>`;
+        <p class="dim">한 번만 물어봐요. 1월 1일마다 저절로 한 학년 올라가요</p></div>`;
       W.body.querySelector('h3').textContent = (r ? r + ', ' : '') + '몇 학년이에요?';
       W.body.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { F.setGrade(+b.dataset.g); next(); }; });
     }

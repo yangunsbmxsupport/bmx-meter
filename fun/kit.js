@@ -94,10 +94,28 @@
     F.room ? go() : window.DaeseFunLoad('room').then(go).catch(() => window.Daese && Daese.toast('인터넷이 있어야 열려요', 'err'));
   };
 
-  // 학년: 아이(이니셜)마다 한 번 고르면 이 기기에 남고, 3월마다 한 학년씩 저절로 올라가요. 9 = 중3 이상
-  const KG = 'daese_fun_grade', sy = d => d.getMonth() >= 2 ? d.getFullYear() : d.getFullYear() - 1;
-  F.grade = () => { const m = F.ls.get(KG, {})[F.rider() || '_']; return m ? Math.min(9, m.g + sy(new Date()) - m.y) : 0; };
-  F.setGrade = g => { const a = F.ls.get(KG, {}); a[F.rider() || '_'] = { g, y: sy(new Date()) }; F.ls.set(KG, a); };
+  // 학년: 아이(이니셜)마다 한 번 고르면 기록장 아이정보에 남아서 어느 폰에서든 다시 안 물어요.
+  // 1월 1일마다 한 학년씩 저절로 올라가요 (양꼬치님: 어쨌든 나이를 먹는 거니까). 9 = 중3 이상
+  // 이니셜이 없을 때만 이 기기에 남겨요
+  const KG = 'daese_fun_grade', yr = () => new Date().getFullYear(), cap = g => Math.max(1, Math.min(9, g));
+  const DP = () => (window.Daese && Daese.prof && Daese.setProf) ? Daese : null;
+  F.grade = () => {
+    const r = F.rider(), d = DP(), m = F.ls.get(KG, {})[r || '_'];
+    if (r && d) {
+      const o = d.prof(r);
+      if (o.g > 0 && o.gy > 0) return cap(o.g + yr() - o.gy);
+      if (m) { const g = cap(m.g + yr() - m.y); d.setProf(r, { g, gy: yr() }); return g; }   // 예전에 이 폰에만 넣어 둔 학년은 기록장으로 옮겨요
+      return 0;
+    }
+    return m ? cap(m.g + yr() - m.y) : 0;
+  };
+  F.setGrade = g => {
+    const r = F.rider(), d = DP();
+    if (r && d) d.setProf(r, { g, gy: yr() });
+    const a = F.ls.get(KG, {}); a[r || '_'] = { g, y: yr() }; F.ls.set(KG, a);
+  };
+  /** 다른 폰에서 넣은 학년이 있는지 기록장에서 먼저 받아 와요 (2.5초까지만 기다려요) */
+  F.gradeLoad = () => { const d = DP(); return d && d.profFetch && F.rider() ? Promise.race([d.profFetch(true), new Promise(ok => setTimeout(ok, 2500))]) : Promise.resolve(); };
   F.gradeName = g => g <= 6 ? `초${g}` : g <= 8 ? `중${g - 6}` : '중3 이상';
   /** 쉬는 시간 안내 */
   F.rest = function (W, until, head, text) {
