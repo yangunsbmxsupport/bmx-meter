@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<link rel="icon" href="../icons/bmx.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../icons/app-180.png">
+<link rel="icon" href="../icons/dmark-64.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/app-180.png?v=2">
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1344,9 +1344,9 @@ async function makeShot() {
   g2.fillStyle = '#2a2a2a'; g2.fillRect(PAD, y, Wd - PAD * 2, 2);
   g2.fillStyle = '#a6a6a6'; g2.font = `400 24px ${KR}`;
   g2.fillText('선수마다 그날 가장 좋은 기록이에요. 신기록은 그날 전까지의 기록과 비교했어요.', PAD, y + 50);
-  const emb = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = '../icons/emblem-160.webp'; });
-  const ex = emb ? PAD + 92 : PAD;
-  if (emb) g2.drawImage(emb, PAD, y + 64, 76, 76);
+  const emb = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = '../icons/logo-jump.webp'; });
+  const ex = emb ? PAD + 150 : PAD;
+  if (emb) g2.drawImage(emb, PAD, y + 66, 134, 76);
   g2.fillStyle = '#ff3d9a'; g2.font = `400 34px ${BH}`; g2.fillText('대세 연구소', ex, y + 104);
   g2.fillStyle = '#7a7a7a'; g2.font = `400 24px ${KR}`; g2.textAlign = 'right'; g2.fillText('대세 보드', Wd - PAD, y + 102); g2.textAlign = 'left';
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
