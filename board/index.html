@@ -641,7 +641,8 @@ const fmt = (k, v) => {
 };
 const unit = k => (k.match(/\(([^)]+)\)\s*$/) || [])[1] || '';
 const bare = k => k.replace(/\s*\([^)]+\)\s*$/, '');
-const day = d => isRace() ? `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}.${d.getDate()}` : `${d.getMonth() + 1}/${d.getDate()}`;
+// 올해가 아닌 기록(예전 기록 등)은 연도를 붙여요: 25.4.26
+const day = d => (isRace() || d.getFullYear() !== new Date().getFullYear()) ? `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}.${d.getDate()}` : `${d.getMonth() + 1}/${d.getDate()}`;
 const when = d => isRace() ? `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` : `${day(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const better = (k, a, b) => lowBetter(V.app, k) ? a < b : a > b;
 // 훈련한 날 단위로 묶기: 하루에 여러 번 타도 그날 가장 좋은 기록 하나가 그날의 기록이에요.
