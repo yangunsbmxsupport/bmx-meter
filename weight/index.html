@@ -39,6 +39,10 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 .it.on{box-shadow:inset 0 0 0 2px #f4f4f4}
 .it h2{margin:0;font:400 19px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
 .it h2 small{font:700 13px "Noto Sans KR",sans-serif;color:var(--dim);margin-left:4px}
+.it .nm{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.it .nm:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+.it .nm i{font:700 12px "Noto Sans KR",sans-serif;font-style:normal;color:#7d7d7d;margin-left:8px;white-space:nowrap}
+.it .nm[aria-expanded="true"] i{color:var(--dim)}
 .it .how{grid-column:1/-1;margin:0;color:var(--dim);font-size:13px;line-height:1.35}
 .it .last{grid-column:1/-1;margin:0;color:#7d7d7d;font-size:12px;min-height:0}
 .it .last:empty{display:none}
@@ -61,12 +65,12 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/weight.svg" alt="" width="30" height="30"><h1>웨이트</h1><p class="desc">실내 체력 측정</p>
+ <img class="tic" src="../icons/weight.svg" alt="" width="30" height="30"><h1>웨이트</h1><p class="desc" aria-hidden="true"></p>
 </header>
 <div id="kids"></div>
 <main id="list"></main>
 <div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
-<script src="../daese.js?v=56"></script>
+<script src="../daese.js?v=57"></script>
 <script>
 'use strict';
 const APP = '웨이트';
@@ -93,14 +97,21 @@ const keepLast = () => { try { localStorage.setItem(K_LAST, JSON.stringify(lastA
 const md = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
 
 $('list').innerHTML = ITEMS.map((it, i) => `<section class="it" id="it${i}">
- <h2>${esc(it.n)}<small>${it.u}</small></h2>
+ <h2><button class="nm" type="button" data-how="${i}" aria-expanded="false" aria-controls="how${i}">${esc(it.n)}<small>${it.u}</small><i aria-hidden="true">하는 법 ▾</i></button></h2>
  <div class="ctl">${it.t === 'count' || it.t === 'min1' ? `<button class="pm" data-d="-1" data-i="${i}" aria-label="${esc(it.n)} 1 빼기">−</button>` : ''}<input id="v${i}" type="number" inputmode="${it.neg ? 'text' : 'decimal'}" step="${it.u === 'cm' ? '0.5' : it.u === '초' ? '0.1' : '1'}" ${it.neg ? '' : 'min="0"'} aria-label="${esc(it.n)} (${it.u})" placeholder="–">${it.t === 'count' || it.t === 'min1' ? `<button class="pm plus" data-d="1" data-i="${i}" aria-label="${esc(it.n)} 1 더하기">+</button>` : ''}</div>
- <p class="how">${esc(it.how)}</p>
+ <p class="how" id="how${i}" hidden>${esc(it.how)}</p>
  ${it.t === 'time' ? `<div class="tm"><button data-tm="${i}">▶ 재기 시작</button></div>` : ''}
  ${it.t === 'min1' ? `<div class="tm"><button data-m1="${i}">▶ 1분 시작</button><span class="cd" id="cd${i}"></span></div>` : ''}
  <p class="last" id="last${i}"></p>
 </section>`).join('');
 
+// 항목 이름을 누르면 하는 법이 펼쳐져요
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-how]'); if (!b) return;
+  const p = $('how' + b.dataset.how), open = p.hidden;
+  p.hidden = !open; b.setAttribute('aria-expanded', open);
+  b.querySelector('i').textContent = open ? '하는 법 ▴' : '하는 법 ▾';
+});
 const inp = i => $('v' + i);
 const val = i => { const s = inp(i).value.trim(); if (s === '') return null; const v = Number(s); return isFinite(v) ? v : null; };
 function refresh() {

@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;
 h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap;flex:none}
 h1 a{color:inherit;text-decoration:none}
 .desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}}
 .tic{flex:none;display:block;width:30px;height:30px}
 #prec{margin-left:auto;font-size:13px;font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header button{background:#000;color:var(--acc);border-color:#000;min-height:38px;padding:0 14px;flex:none}
@@ -109,7 +109,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" id="tic" src="../icons/gate.svg" alt="" width="30" height="30"><h1><a id="toolLink" href="../gate/">게이트</a> 분석</h1><p class="desc" id="desc"></p>
+ <img class="tic" id="tic" src="../icons/gate.svg" alt="" width="30" height="30"><h1><a id="toolLink" href="../gate/">게이트</a> 분석</h1><p class="desc" id="desc" aria-hidden="true"></p>
  <div id="prec">영상 없음</div>
  <button id="newBtn" hidden>다른 영상</button>
 </header>
@@ -208,7 +208,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </main>
 
-<script src="../daese.js?v=56"></script>
+<script src="../daese.js?v=57"></script>
 <script src="motion.js?v=20"></script>
 <script src="auto.js?v=20"></script>
 <script src="mp4audio.js?v=20"></script>
@@ -253,7 +253,7 @@ const T = TOOLS[TK], HILL = TK === 'hilltime';
 const LIMIT = T.limit, FILE_MAX = 180, COARSE = 400, SOUND = 343, GATE_FALL = 0.31;
 document.title = `대세 ${T.name} 분석 · 찍어 둔 영상`;
 $('tic').src = `../icons/${T.icon}.svg`; $('toolLink').textContent = T.name; $('toolLink').href = `../${TK}/`;
-$('desc').textContent = T.desc; $('startTitle').textContent = T.title;
+$('startTitle').textContent = T.title;
 $('rules').innerHTML = T.rules.map(r => `<li>${r}</li>`).join('');
 $('sName').textContent = T.sName; $('eName').textContent = T.eName;
 $('markS').textContent = T.markS; $('markE').textContent = T.markE;

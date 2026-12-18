@@ -213,7 +213,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
   </div>
  </div>
 </main>
-<script src="../daese.js?v=56"></script>
+<script src="../daese.js?v=57"></script>
 <script src="videos.js"></script>
 <script>
 {
@@ -269,7 +269,7 @@ const htScr = o => `${hd('스타트힐', 'hilltime', '설정')}<div class="bd">
  ${o.timer !== undefined ? `<div class="giant" id="timer">${o.timer}</div>` : ''}
  ${o.on ? `<div class="row">${bt('준비', 'arm', 'go wide')}${bt('손으로 출발', 'hand', 'wide')}</div>` : bt('카메라·마이크 켜기', 'start', 'go wide')}
  <div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>
- <div class="bx"><h4>오늘 기록 <i>보드에 저절로 올라가요</i></h4><div class="list" id="runs">${o.runs || '<span class="dim">아직 기록이 없어요.</span>'}</div></div>
+ <div class="bx"><h4>오늘 기록</h4><div class="list" id="runs">${o.runs || '<span class="dim">아직 기록이 없어요.</span>'}</div></div>
 </div>`;
 const hill = `<svg viewBox="0 0 240 200" width="100%" height="100%"><rect width="240" height="200" fill="#0d1620"/><path d="M0 60 L60 60 L170 150 L240 150 L240 200 L0 200 Z" fill="#4a3c2a"/><rect x="40" y="42" width="24" height="18" fill="#ff3d9a"/><text x="52" y="36" fill="#fff" font-size="11" text-anchor="middle" font-family="Noto Sans KR">게이트</text><path d="M200 112 L200 150" stroke="#ff3d9a" stroke-width="3" stroke-dasharray="4 3"/><text x="200" y="104" fill="#ff3d9a" font-size="11" text-anchor="middle" font-family="Noto Sans KR">결승선</text><rect x="214" y="124" width="12" height="20" rx="3" fill="#fff"/><text x="220" y="170" fill="#fff" font-size="11" text-anchor="middle" font-family="Noto Sans KR">📱 폰</text><text x="110" y="92" font-size="26">🚴</text></svg>`;
 
@@ -322,7 +322,7 @@ const boardScr = o => `${hd('보드', 'board', 'ABC')}<div class="bd">
  <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['ABC', 'DEF', 'GHI'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
  </div>
  <div class="bx" style="min-height:120px">${o.chart.replace(/<!--T(\d)-->/, (_, g) => `<div class="row" style="align-items:center;gap:4px;margin-bottom:6px;flex-wrap:wrap"><span class="dim" style="font-size:9px">${g === '1' ? '처음보다 늘어난' : '선수별 최고'}</span><div class="fld" id="metric" style="flex:none"><b>${o.metric || '힐 타임(초)'} ▾</b></div></div>`)}</div>
- ${o.table ? `<div class="bx"><h4>최근 기록</h4><table class="tbl"><tr><th>날짜</th><th>이니셜</th><th>힐 타임(초)</th></tr><tr><td>12/14</td><td>ABC</td><td>2.43</td></tr><tr><td>12/14</td><td>DEF</td><td>2.51</td></tr><tr><td>12/13</td><td>ABC</td><td>2.49</td></tr></table></div>` : ''}
+ ${o.table ? `<div class="bx"><div class="dim" id="tblT" style="text-align:center;font-size:9px;margin-bottom:4px">모든 기록 접기 ▴</div><h4>ABC의 모든 기록</h4><table class="tbl"><tr><th>날짜</th><th>이니셜</th><th>힐 타임(초)</th></tr><tr><td>12/14</td><td>ABC</td><td>2.43</td></tr><tr><td>12/14</td><td>DEF</td><td>2.51</td></tr><tr><td>12/13</td><td>ABC</td><td>2.49</td></tr></table></div>` : ''}
  ${o.admin ? `<div class="row" style="justify-content:flex-end"><span class="dim" style="font-size:9px">기록장과 연결됨</span><span class="bt" id="admin" style="flex:none">관리</span></div>` : ''}
 </div>`;
 const rank = (grow, watt) => `<div class="row" style="margin-bottom:6px"><span class="bt${grow ? '' : ' sel'}" id="best" style="flex:1;min-height:22px;font-size:9px">최고 기록 순위</span><span class="bt${grow ? ' sel' : ''}" id="grow" style="flex:1;min-height:22px;font-size:9px">늘어난 만큼 순위</span></div><!--T${grow ? 1 : 0}-->
@@ -441,7 +441,7 @@ const G = {
   need: ['<b>슬로모션</b> 영상 (초당 240장이나 120장)', '찍을 때 폰을 <b>내려놓을 곳</b> (바닥이나 가방 위)', '영상에 <b>출발 소리</b>(삐 소리나 "준비, 출발")가 들어가야 해요'],
   tips: ['<b>슬로모션</b>(초당 240장이나 120장) 영상만 받아요. 3분이 넘는 영상은 안 돼요.', '<b>게이트 영상</b>: 혼자 출발한 영상만 돼요. 폰을 <b>바닥이나 가방 위에 내려놓고</b> 찍어요. 들고 찍으면 화면 전체가 흔들려서 못 재요.', '짧게 찍을수록 빨라요. 게이트는 신호 전부터 출발 뒤 2초까지 <b>5초 안쪽</b>, 스타트힐은 신호부터 결승선을 지날 때까지 <b>10초 안쪽</b>이면 충분해요.', '진짜 게이트가 없어도 돼요. 다른 폰으로 분석 화면의 <b>출발 신호 틀기</b>를 누르고 그 소리가 들어가게 찍어요. 아이폰이면 무음 스위치를 꺼요.', '<b>스타트힐 영상</b>: 결승선 옆에 두고 결승선이 화면 가운데 오게 찍어요. 여러 명이 지나가면 사진을 보고 잴 라이더를 눌러요.', '갤럭시 <b>슈퍼 슬로모션</b>은 소리가 빠져서 출발을 못 찾아요. 그냥 <b>슬로모션</b>으로 찍어요. 슬로모션이라 소리가 낮고 늘어져 들려도 괜찮아요.', '숫자가 이상하면 결과 아래 <b>고치기</b>를 열고 사진을 보며 장면을 바로잡아요.', '같은 영상을 다시 올리면 그 줄을 고쳐 써요. 카카오톡으로 다시 받거나 편집한 영상은 새 영상으로 쳐서 줄이 하나 더 생겨요. 겹친 줄은 코치님이 보드 <b>관리</b>에서 지워요.'],
   steps: [
-   { say: '대세 게이트나 대세 스타트힐 맨 아래 <b>영상 올려서 분석</b>을 눌러요.', s: gateScr({ on: 1, who: 'ABC' }).replace(/<div class="bx"><h4>다음 라이더[\s\S]*$/, '') + `<div class="bx"><h4>찍어 둔 영상으로 재기</h4><div class="dim" style="font-size:9px;margin-bottom:5px">슬로모션 영상을 올리면 같은 기록을 영상에서 재요.</div>${bt('영상 올려서 분석', 'clipBtn', 'go wide')}</div></div>`, tap: '#clipBtn' },
+   { say: '대세 게이트나 대세 스타트힐 맨 아래 <b>찍어 둔 영상으로 재기</b>를 눌러요.', s: gateScr({ on: 1, who: 'ABC' }).replace(/<div class="bx"><h4>다음 라이더[\s\S]*$/, '') + `${bt('찍어 둔 영상으로 재기', 'clipBtn', 'wide')}</div>`, tap: '#clipBtn' },
    { say: '<b>영상 올리기</b>를 눌러 찍어 둔 영상을 골라요. 영상은 이 기기 밖으로 안 나가요.', s: clipScr({ body: `<div class="bx"><h3 style="margin:0 0 4px;font:400 14px 'Black Han Sans';color:var(--acc)">분석할 영상 올리기</h3><div class="dim" style="font-size:10px">혼자 출발한 슬로모션 영상. 폰은 바닥에 내려놓고 찍어요.</div><div style="margin-top:7px" class="row">${bt('출발 신호 틀기', 'sig', '')}${bt('영상 올리기', 'up', 'go')}</div></div>` }), tap: '#up' },
    { say: '<b>누구 기록</b>인지 이니셜을 골라요.', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}` }), tap: '#rABC', fx: c => c.on('#rABC') },
    { say: '<b>분석하기</b>를 눌러요.', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips('ABC')}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim" id="progT">소리에서 출발 신호 찾는 중…</div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#goB', fx: c => c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); c.later(() => { c.$('#progT').textContent = '라이더가 움직인 순간 찾는 중…'; }, 1200); }, 300), ms: 3800 },
@@ -455,7 +455,7 @@ const G = {
   tips: ['처음 한 번은 <b>인터넷</b>이 있어야 해요. 자세를 찾는 프로그램을 받아 와요. 영상은 그 기기 안에서만 열리고 어디에도 올라가지 않아요.', '긴 영상은 <b>앞 10초</b>만 봐요. 10초 안에 6바퀴 넘게 돌린 부분이면 충분해요.', '<b>보통 영상</b>(초당 30·60장)도 분석돼요. 다만 대략만 봐요. <b>정밀 분석은 슬로모션</b>(초당 240장)이어야 해요.', '두 다리를 합친 힘을 크랭크 속도로 추정해요. 왼발·오른발 따로나 페달 압력 자체는 못 재요.', '아이폰으로 찍은 영상은 일부 안드로이드 폰에서 안 열릴 수 있어요. 찍은 폰에서 바로 분석하는 게 제일 편해요.', '같은 로라, 같은 기어로 찍은 영상끼리 비교해요.', '크랭크 가운데가 잘 안 잡히면 <b>크랭크 가운데 찍기</b>를 누르고 화면에서 BB를 눌러요.'],
   steps: [
    { say: '자전거 <b>바로 옆</b>에서, 몸 전체와 페달이 다 보이게 찍어요. 밝은 곳에서 6바퀴 넘게 돌려요.', s: `<div style="height:100%;display:grid;place-items:center;text-align:center"><div><div style="font-size:74px">🚴</div><div style="height:4px;background:#555;margin:4px 30px 16px;border-radius:2px"></div><div style="font-size:30px">📱</div><div class="dim" style="margin-top:6px">삼각대 · 옆에서 · 슬로모션</div></div></div>`, ms: 3600 },
-   { say: '<b>영상 올리기</b>를 눌러 영상을 골라요.', s: formScr({ body: `<div class="bx"><h3 style="margin:0 0 4px;font:400 14px 'Black Han Sans';color:var(--acc)">분석할 영상 올리기</h3><div class="dim" style="font-size:10px">옆에서 찍은 영상. 보통 영상도 되고, 정밀 분석은 슬로모션이에요.</div><div style="margin-top:7px">${bt('영상 올리기', 'up', 'go wide')}</div></div>` }), tap: '#up' },
+   { say: '<b>영상 올리기</b>를 눌러 영상을 골라요.', s: formScr({ body: `<div class="bx"><h3 style="margin:0 0 4px;font:400 14px 'Black Han Sans';color:var(--acc)">분석할 영상 올리기</h3><div class="dim" style="font-size:10px">평로라 위 자전거를 바로 옆에서 찍은 슬로모션 영상을 올려요.</div><div style="margin-top:7px">${bt('영상 올리기', 'up', 'go wide')}</div><div style="font-size:9px;margin-top:5px"><u>찍는 법 자세히</u></div></div>` }), tap: '#up' },
    { say: '아이폰 슬로모션은 처음과 끝이 보통 속도예요. 느린 부분에서 <b>여기부터</b>·<b>여기까지</b>를 눌러요.', s: formScr({ body: `${sideVid}${tline(0, 100)}<div class="row">${bt('◀', 'p')}${bt('재생', 'pl')}${bt('▶', 'n')}</div><div class="row">${bt('여기부터', 'setA')}${bt('여기까지', 'setB')}</div>` }), tap: '#setA', fx: c => { c.later(() => { c.$('#sel').style.left = '18%'; }, 100); c.later(() => c.tapAt('#setB'), 1300); c.later(() => { c.$('#sel').style.right = '16%'; }, 2100); }, ms: 4000 },
    { say: '<b>찍은 초당 장수</b>를 맞추고, 크랭크 길이와 키를 넣어요.', s: formScr({ body: `<div class="bx"><h4>영상 정보</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('찍은 초당 장수', '240 (슬로모션)', 'fps')}${fld('느리게 저장된 배율', '자동')}${fld('크랭크 길이', '<span id="crk"></span> mm', 'crkF')}${fld('키', '<span id="hgt"></span> cm', 'hgtF')}</div></div>` }), tap: '#fps', fx: c => { c.later(() => c.tapAt('#crkF'), 1000); c.later(() => { c.$('#crk').textContent = '145'; }, 1600); c.later(() => c.tapAt('#hgtF'), 2200); c.later(() => { c.$('#hgt').textContent = '138'; }, 2800); }, ms: 4200 },
    { say: '<b>누구 영상</b>인지 고르고 <b>분석하기</b>를 눌러요. 조금 걸려요.', s: formScr({ body: `<div class="bx"><h4>누구 영상이에요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim">몸 자세 찾는 중… <span class="spin">◐</span></div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#rABC', fx: c => { c.on('#rABC'); c.later(() => c.tapAt('#goB'), 1000); c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); }, 1600); }, ms: 4400 },
@@ -466,7 +466,7 @@ const G = {
   tab: '웨이트', ic: 'weight', title: '대세 웨이트', href: '../weight/',
   what: '실내 체력 측정 기록을 넣는 곳이에요. 한 항목만 해도, 여러 항목을 해도 돼요. 저장을 누르면 채운 항목만 보드 <b>웨이트</b> 탭에 올라가요.',
   need: ['줄자 (제자리 멀리뛰기)', '매트'],
-  tips: ['횟수는 <b>+</b>를 눌러 세거나 숫자를 바로 넣어요.', '플랭크·벽 앉기는 <b>재기 시작</b>을 누르고, 버티지 못하면 <b>멈추기</b>. 초가 저절로 들어가요.', '1분 버피는 <b>1분 시작</b>을 누르면 1분 뒤 삐 소리가 나요. 하는 동안 <b>+</b>로 세요.', '항목 아래에 이 기기에서 저장한 <b>지난번 기록</b>이 보여요.'],
+  tips: ['횟수는 <b>+</b>를 눌러 세거나 숫자를 바로 넣어요.', '플랭크·벽 앉기는 <b>재기 시작</b>을 누르고, 버티지 못하면 <b>멈추기</b>. 초가 저절로 들어가요.', '1분 버피는 <b>1분 시작</b>을 누르면 1분 뒤 삐 소리가 나요. 하는 동안 <b>+</b>로 세요.', '항목 아래에 이 기기에서 저장한 <b>지난번 기록</b>이 보여요.', '항목 이름을 누르면 <b>하는 법</b>이 펼쳐져요.'],
   steps: [
    { say: '맨 위 <b>우리 아이</b> 줄에서 이니셜을 골라요. 저장 버튼에도 그 이니셜이 보여요.', s: wtScr({}), tap: '#hdR' },
    { say: '한 항목을 하고 숫자를 넣어요. 횟수는 <b>+</b>를 누르며 세요.', s: wtScr({}), tap: '#pl1', fx: c => { let n = 0; [0, 450, 900, 1350].forEach(ms => c.later(() => { c.$('#n1').textContent = ++n; c.$('#w1').classList.add('on'); }, ms + 200)); }, ms: 3000 },
@@ -500,7 +500,7 @@ const G = {
  },
  board: {
   tab: '보드', ic: 'board', title: '대세 보드', href: '../board/',
-  what: '모든 도구의 기록이 저절로 모이는 팀 기록판이에요. 맨 위 탭 세 개로 <b>훈련 기록</b>(순위·그래프·최근 기록 표), <b>리포트</b>(월간·연간 통계), <b>경기 실적</b>(나간 대회)을 오가요.',
+  what: '모든 도구의 기록이 저절로 모이는 팀 기록판이에요. 맨 위 탭 세 개로 <b>훈련 기록</b>(순위·그래프·모든 기록 표), <b>리포트</b>(월간·연간 통계), <b>경기 실적</b>(나간 대회)을 오가요.',
   need: ['처음 한 번 넣은 <b>팀 코드</b> (안 넣었으면 <b>처음 한 번</b> 안내를 봐요)'],
   tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요. <b>연습</b>으로 잰 기록은 안 올라와요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '그래프 막대나 점을 누르면 그 기록이 나와요. <b>한 번 더 누르거나</b> 다른 곳을 누르면 사라져요.', '내 아이는 오른쪽 위 <b>이니셜</b> 버튼이나 첫 화면 <b>우리 아이</b> 줄에서 골라요. 보드·리포트·경기 실적에서는 판 안의 칩으로 볼 아이를 골라요.', '<b>훈련 기록</b>에서 아이를 고른 채 <b>리포트</b> 탭을 누르면 그 아이 리포트가, 전체 순위에서 누르면 팀 전체 리포트가 열려요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요. 같은 기록이 두 줄로 들어갔을 때도 여기서 지워요.', '<b>결산 카드</b>는 <b>리포트</b>에서 열어요. 아이나 팀, 달이나 해를 고르면 <b>🎁 결산 카드</b> 버튼이 생겨요. 매달 1일~7일에는 리포트 위에 지난달(1월엔 지난해) 결산 알림이 떠요.', '결산 카드 마지막 장의 <b>그림으로 만들기</b>로 한 장짜리 그림을 만들어 단톡방에 올려요. 이니셜과 기록만 들어가요.'],
   steps: [
@@ -509,7 +509,7 @@ const G = {
    { say: '그래프 위 <b>상자</b>에서 볼 항목을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '스타트힐', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
    { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요. 처음보다 아직 낮은 아이는 아래에 따로 적혀요.', s: boardScr({ tab: '스타트힐', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '스타트힐', chart: rank(true) })), 400) },
    { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '스타트힐', chart: rank(true) }), tap: '#bABC', fx: c => c.later(() => { c.swap(boardScr({ tab: '스타트힐', r: 'ABC', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
-   { say: '아래 <b>최근 기록</b> 표에서 날짜별 기록을 봐요.', s: boardScr({ tab: '스타트힐', r: 'ABC', chart: lineChart.replace('stroke-dashoffset="260"', 'stroke-dashoffset="0"'), table: 1, admin: 1 }).replace('<div class="bd">', '<div class="bd" id="bd" style="transition:transform 1s ease">'), fx: c => c.later(() => { c.$('#bd').style.transform = 'translateY(-150px)'; }, 400), ms: 3400 },
+   { say: '맨 아래 <b>모든 기록 보기</b>를 누르면 날짜별 기록 표가 펼쳐져요.', s: boardScr({ tab: '스타트힐', r: 'ABC', chart: lineChart.replace('stroke-dashoffset="260"', 'stroke-dashoffset="0"'), table: 1, admin: 1 }).replace('<div class="bd">', '<div class="bd" id="bd" style="transition:transform 1s ease">'), fx: c => c.later(() => { c.$('#bd').style.transform = 'translateY(-150px)'; }, 400), ms: 3400 },
    { say: '<b>리포트</b>에서 <b>🎁 결산 카드</b>를 누르면 한 달·한 해 결산이 카드로 나와요. 옆으로 넘겨 봐요.', s: recapScr({ n: 2, card: rcDays }), fx: c => c.later(() => { const e = c.$('#rcCard'); if (!e) return; e.style.transform = 'translateX(-40px)'; e.style.opacity = '0'; c.later(() => c.swap(recapScr({ n: 4, card: rcBest })), 500); }, 1800), ms: 4200 },
    { say: '마지막 장에서 <b>그림으로 만들기</b>를 누르면 한 장짜리 그림이 돼요. 단톡방에 올려요.', s: recapScr({ n: 7, card: rcEnd, btn: 1 }), tap: '#rcShot', ms: 3400 }
   ]

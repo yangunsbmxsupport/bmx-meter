@@ -150,7 +150,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=56"></script>
+<script src="daese.js?v=57"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}</script>
 <script src="weather.js?v=12" defer></script>
 <script src="fun/hidden.js?v=17" defer></script>
@@ -219,7 +219,7 @@ function crash(done) {
     // 쾅! 부딪힌 자리에서 금이 쫙 가요
     try { navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch (e) {}
     const lay = document.createElement('div');
-    lay.style.cssText = 'position:fixed;inset:0;z-index:61;overflow:hidden;background:#000;touch-action:none';
+    lay.style.cssText = 'position:fixed;inset:0;z-index:61;overflow:hidden;background:#000;touch-action:none'; lay.setAttribute('aria-hidden', 'true');
     // 지금 보이는 화면을 조각마다 하나씩 복사해서, 조각 모양대로 잘라 떨어뜨려요
     const page = document.createElement('div');
     const sy = scrollY, top = hd.getBoundingClientRect().top;
