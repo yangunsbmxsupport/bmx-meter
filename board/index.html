@@ -287,7 +287,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=54"></script>
+<script src="../daese.js?v=55"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -643,8 +643,15 @@ function keepPlace() {
   const p = new URLSearchParams(), r = V.rider || V.wantRider;
   if (isRace()) p.set('s', 'race');
   p.set('t', V.app);
-  if (r && V.app !== RES) p.set('r', r);
-  const plain = !isRace() && !r && V.app === '미터'; // 처음 여는 자리면 주소를 깔끔하게 둬요
+  if (r) p.set('r', r);
+  if (V.app === RES) { if (V.race) p.set('c', V.race); }
+  else {
+    const A = V.apps.find(a => a.name === V.app), main = (META[V.app] || {}).main;
+    const def = A && A.nums ? (A.nums.includes(main) ? main : (A.nums[0] || '')) : '';
+    if (V.metric && V.metric !== def) p.set('m', V.metric); // 고른 항목
+    if (V.mode === 'grow') p.set('v', 'grow');              // 늘어난 만큼 순위
+  }
+  const plain = String(p) === String(new URLSearchParams({ t: '미터' })); // 처음 여는 자리면 주소를 깔끔하게 둬요
   try { history.replaceState(null, '', location.pathname + (plain ? '' : '?' + p) + (/^#(badges|recap)=/.test(location.hash) ? location.hash : '')); } catch (e) {}
 }
 // 탭·이니셜 버튼 줄: 목록이 같으면 버튼을 새로 만들지 않고 고른 표시만 바꿔요.
@@ -735,7 +742,9 @@ function drawResults() {
   const rank = v => typeof v['순위(위)'] === 'number' ? v['순위(위)'] : 1e9;
   const all = R.rows.slice().sort((a, b) => rank(a) - rank(b) || String(a['이니셜']).localeCompare(b['이니셜']));
   // 이 대회에 나간 선수 칩 (이 폰의 우리 아이 먼저). 고르면 그 아이 결과만 보여요
-  const who = D.kidsFirst([...new Set(all.map(v => v['이니셜']))].sort()), pick = who.includes(V.rider) ? V.rider : '', me0 = D.rider();
+  const who = D.kidsFirst([...new Set(all.map(v => v['이니셜']))].sort());
+  if (V.wantRider && who.includes(V.wantRider)) { V.rider = V.wantRider; V.wantRider = ''; }
+  const pick = who.includes(V.rider) ? V.rider : '', me0 = D.rider();
   setBtns($('resRiders'), [{ key: '', label: '팀 전체', attrs: { class: 'all', 'data-r': '', 'aria-pressed': String(!pick) } }]
     .concat(who.map(r => ({ key: r, label: r, attrs: { class: r === me0 ? 'mine' : '', 'data-r': r, 'aria-pressed': String(r === pick) } }))));
   const rows = pick ? all.filter(v => v['이니셜'] === pick) : all;
@@ -756,10 +765,10 @@ function drawResults() {
   }).join('');
   $('resTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
 }
-$('resSel').addEventListener('change', () => { V.race = $('resSel').value; drawResults(); });
-onTap($('resRiders'), 'button[data-r]', b => { V.rider = b.dataset.r; drawResults(); });
-$('resPrev').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i < l.length - 1) { V.race = l[i + 1].key; drawResults(); } });
-$('resNext').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i > 0) { V.race = l[i - 1].key; drawResults(); } });
+$('resSel').addEventListener('change', () => { V.race = $('resSel').value; drawResults(); keepPlace(); });
+onTap($('resRiders'), 'button[data-r]', b => { V.rider = b.dataset.r; V.wantRider = ''; drawResults(); keepPlace(); });
+$('resPrev').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i < l.length - 1) { V.race = l[i + 1].key; drawResults(); keepPlace(); } });
+$('resNext').addEventListener('click', () => { const l = raceList(), i = l.findIndex(x => x.key === V.race); if (i > 0) { V.race = l[i - 1].key; drawResults(); keepPlace(); } });
 onTap($('sect'), 'button[data-s]', b => {
   const toRace = b.dataset.s === 'race'; if (toRace === isRace()) return;
   if (toRace) { V.lastTrain = V.app; V.app = RES; }
@@ -1261,8 +1270,8 @@ function rankDance() {
   if (!(D.egg && D.egg('dance'))) D.toast('💃 순위 춤! 🕺', 'ok');
 }
 onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
-$('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); });
-onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; drawChart(); });
+$('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
+onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; drawChart(); keepPlace(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
@@ -2010,6 +2019,8 @@ function demoData() {
   const q = new URLSearchParams(location.search), s = q.get('s'), t = q.get('t');
   if (s === 'race' || t) V.want = { s, t };
   V.wantRider = (q.get('r') || '').trim().toUpperCase();
+  // 새로고침해도 보던 그대로: 항목, 늘어난 만큼 순위, 고른 대회
+  V.metric = (q.get('m') || '').slice(0, 60); V.mode = q.get('v') === 'grow' ? 'grow' : 'best'; V.race = (q.get('c') || '').slice(0, 120);
 }
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('toRep').href = '../report/?demo'; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
 else load().then(loadOrphans);

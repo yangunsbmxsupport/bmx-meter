@@ -203,7 +203,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  </section>
  <p class="foot" id="foot"></p>
 </main>
-<script src="../daese.js?v=54"></script>
+<script src="../daese.js?v=55"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -622,13 +622,14 @@ function keepPlace() {
   const p = new URLSearchParams();
   if (V.rider) p.set('r', V.rider === TEAM ? 'team' : V.rider);
   if (V.p === 'y') p.set('y', V.y); else p.set('m', `${V.y}-${String(V.m + 1).padStart(2, '0')}`);
+  if (V.sort && V.sort !== 'days') p.set('o', V.sort); // 누가 많이 했나 순위 기준
   try { history.replaceState(null, '', location.pathname + '?' + p); } catch (e) {}
 }
 
 // ---------- 누르기 ----------
 $('riders').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; draw(); });
 $('rank').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (!b) return; V.rider = b.dataset.r; draw(); window.scrollTo({ top: 0 }); });
-$('sortSeg').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b || b.dataset.s === V.sort) return; V.sort = b.dataset.s; drawRank(lastRows); });
+$('sortSeg').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b || b.dataset.s === V.sort) return; V.sort = b.dataset.s; drawRank(lastRows); keepPlace(); });
 document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b || b.dataset.p === V.p) return; V.p = b.dataset.p; draw(); });
 function step(n) {
   if (V.p === 'y') V.y += n;
@@ -676,6 +677,7 @@ function demoData() {
 {
   const q = new URLSearchParams(location.search);
   V.rider = q.get('r') === 'team' ? TEAM : (q.get('r') || '').trim().toUpperCase().replace(/[^A-Z가-힣ㄱ-ㅎ]/g, '').slice(0, 6) || D.rider() || (D.kids()[0] || '') || TEAM;
+  if (['recs', 'pbs'].includes(q.get('o'))) V.sort = q.get('o');
   const y = +(q.get('y') || 0), m = (q.get('m') || '').match(/^(\d{4})-(\d{1,2})$/);
   if (y > 2000 && y <= now.getFullYear()) { V.p = 'y'; V.y = y; }
   else if (m) { const yy = +m[1], mm = +m[2] - 1; if (mm >= 0 && mm < 12 && new Date(yy, mm, 1) <= now) { V.y = yy; V.m = mm; } }

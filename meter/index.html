@@ -226,7 +226,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
   </div>
  </div>
 </div>
-<script src="../daese.js?v=54"></script>
+<script src="../daese.js?v=55"></script>
 <script src="fun.js?v=7"></script>
 <script>
 {
@@ -1072,6 +1072,9 @@ $('openSheet').addEventListener('click', () => { sheet.hidden = false; $('closeS
 $('closeSheet').addEventListener('click', () => { sheet.hidden = true; });
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') sheet.hidden = true; });
+// 센서·설정을 연 채 새로고침하면 다시 열린 채로 보여요
+try { if (sessionStorage.getItem('daese_sheet') === '1') sheet.hidden = false; } catch (e) {}
+new MutationObserver(() => { try { sessionStorage.setItem('daese_sheet', sheet.hidden ? '' : '1'); } catch (e) {} }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 $('warnClose').addEventListener('click', () => { $('warn').hidden = true; });
 
 syncCfg();
