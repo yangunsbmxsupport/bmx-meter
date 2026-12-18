@@ -114,6 +114,25 @@ a.guide .play{flex:none;width:44px;height:44px;border-radius:50%;background:#141
 a.guide b{display:block;font:400 19px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
 a.guide span{color:var(--dim);font-size:14px}
 a.guide .go{margin-left:auto;font-size:22px;color:#666}
+.vote{margin-top:18px;padding:12px 10px 10px;border:2px solid var(--acc);border-radius:20px}
+.vote h2{margin:0 4px;font:400 22px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
+.vote .vs{margin:2px 4px 10px;color:var(--dim);font-size:14px}
+.vopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vo{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;border:2px solid #262626;background:var(--tile);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.vo:hover,.vo:focus-visible{border-color:#666;outline:none}
+.vo.on{border-color:var(--acc)}
+.vo .pic{display:grid;place-items:center;aspect-ratio:4/3;border-radius:10px;background:#000;overflow:hidden}
+.vo img{width:100%;height:100%;object-fit:contain}
+.vo b{font-size:14px;line-height:1.3}
+.vo .pick{align-self:flex-start;padding:4px 12px;border-radius:99px;background:#222;font-weight:700;font-size:14px}
+.vo.on .pick{background:var(--acc);color:#000}
+.vo .vbar{height:8px;border-radius:99px;background:#262626;overflow:hidden}
+.vo .vbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .6s}
+.vo .vp{font:800 20px "Barlow Condensed","Noto Sans KR",sans-serif;color:var(--acc)}
+.vote:not(.done) .vbar,.vote:not(.done) .vp{display:none}
+.vmsg{margin:8px 4px 0;color:var(--dim);font-size:14px}
+.vadm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 4px 0;font-size:14px}
+.vadm button{padding:6px 14px;border-radius:99px;border:1px solid #555;background:#222;color:var(--ink);font:700 14px "Noto Sans KR",sans-serif}
 </style>
 </head>
 <body>
@@ -125,6 +144,16 @@ a.guide .go{margin-left:auto;font-size:22px;color:#666}
  <div id="kids"></div>
  <div data-ds-outbox hidden></div>
  <a class="guide" href="guide/"><span class="play"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#ff3d9a"/></svg></span><div><b>처음이에요? 사용법 보기</b><span>화면을 따라 움직이는 그림으로 도구마다 누르는 순서를 보여 줘요</span></div><span class="go" aria-hidden="true">›</span></a>
+ <section class="vote" id="vote" aria-labelledby="vH">
+  <h2 id="vH">팀 로고 투표</h2>
+  <p class="vs">마음에 드는 로고를 눌러 주세요. 한 폰에 한 표이고, 나중에 바꿔도 돼요.</p>
+  <div class="vopts">
+   <button class="vo" type="button" data-v="1"><span class="pic"><img src="icons/vote/logo1.webp" width="480" height="303" loading="lazy" alt="1번 후보: 점프대 가로 로고"></span><b>1번 · 점프대 가로 로고</b><span class="pick">이걸로</span><span class="vbar"><i></i></span><span class="vp"></span></button>
+   <button class="vo" type="button" data-v="2"><span class="pic"><img src="icons/vote/logo2.webp" width="360" height="352" loading="lazy" alt="2번 후보: D 크게 대표 로고"></span><b>2번 · D 크게 대표 로고</b><span class="pick">이걸로</span><span class="vbar"><i></i></span><span class="vp"></span></button>
+  </div>
+  <p class="vmsg" id="vMsg"></p>
+  <div class="vadm" id="vAdm" hidden></div>
+ </section>
  <section class="box" aria-labelledby="bTrain">
   <h2 class="bh" id="bTrain">훈련 도구</h2>
   <div class="tools">
@@ -150,7 +179,55 @@ a.guide .go{margin-left:auto;font-size:22px;color:#666}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=44"></script>
+<script src="daese.js?v=45"></script>
+<script>
+// 팀 로고 투표: 누르면 바로 한 표 (기기마다 한 표, 다시 누르면 바뀌어요). 투표하면 지금 결과가 보여요.
+{
+  const box = document.getElementById('vote'), msg = document.getElementById('vMsg'), adm = document.getElementById('vAdm');
+  const K_DEV = 'daese_dev', K_MY = 'daese_vote';   // K_MY = {v: 고른 번호, sent: 기록장에 갔는지}
+  const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let dev = ls.get(K_DEV);
+  if (!/^[A-Za-z0-9-]{8,40}$/.test(dev)) { dev = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); ls.set(K_DEV, dev); }
+  const my = () => { try { return JSON.parse(ls.get(K_MY) || 'null'); } catch (e) { return null; } };
+  const btns = [...box.querySelectorAll('.vo')];
+  let open = true;
+  function show(r) {
+    const m = my();
+    btns.forEach(b => { const on = m && m.v === b.dataset.v; b.classList.toggle('on', !!on); b.querySelector('.pick').textContent = on ? '내 선택 ✓' : (open ? '이걸로' : '마감'); b.disabled = !open; });
+    if (r) {
+      open = r.open !== false;
+      const t = r.total || 0;
+      btns.forEach(b => { const n = (r.counts || {})[b.dataset.v] || 0, pc = t ? Math.round(n / t * 100) : 0; b.querySelector('.vbar i').style.width = pc + '%'; b.querySelector('.vp').textContent = pc + '%'; });
+      box.classList.toggle('done', !!(m && m.sent) || !open);
+      msg.textContent = !open ? `투표가 끝났어요. 모두 ${t}명이 투표했어요.` : m && m.sent ? `지금까지 ${t}명이 투표했어요. 다른 로고를 누르면 바뀌어요.` : '';
+      if (Daese.admin()) {
+        adm.hidden = false;
+        adm.innerHTML = `<span>관리: 1번 ${(r.counts || {})[1] || 0}표 · 2번 ${(r.counts || {})[2] || 0}표</span><button type="button">${open ? '투표 마감' : '다시 열기'}</button>`;
+        adm.querySelector('button').onclick = () => {
+          if (open && !confirm('투표를 마감할까요? 다시 열 수도 있어요.')) return;
+          Daese.voteOpen(!open).then(j => { open = j.open; show(j); }).catch(e => { msg.textContent = e.message; });
+        };
+      }
+      btns.forEach(b => { b.querySelector('.pick').textContent = m && m.v === b.dataset.v ? '내 선택 ✓' : (open ? '이걸로' : '마감'); b.disabled = !open; });
+    }
+  }
+  function send(v) {
+    ls.set(K_MY, JSON.stringify({ v, sent: false })); show();
+    msg.textContent = '보내는 중…';
+    return Daese.vote(v, dev).then(j => { ls.set(K_MY, JSON.stringify({ v, sent: true })); show(j); })
+      .catch(e => {
+        if (e.kind === 'voteClosed') { open = false; return Daese.votes().then(show); }
+        msg.textContent = e.kind === 'action' || e.kind === 'code' ? '투표함을 준비하고 있어요. 내 선택은 이 폰에 기억해 두었다가 저절로 보내요.'
+          : '지금은 보내지 못했어요. 내 선택은 이 폰에 기억해 두었다가 다음에 열 때 보내요.';
+      });
+  }
+  btns.forEach(b => b.addEventListener('click', () => { const m = my(); if (!open || (m && m.v === b.dataset.v && m.sent)) return; send(b.dataset.v); }));
+  const m0 = my();
+  if (m0 && !m0.sent) send(m0.v);
+  else Daese.votes().then(show).catch(() => show());
+  show();
+}
+</script>
 <script src="weather.js?v=10" defer></script>
 <script src="fun/hidden.js?v=13" defer></script>
 <script>
