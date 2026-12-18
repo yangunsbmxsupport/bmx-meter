@@ -1256,6 +1256,11 @@
     const h = e.target.closest && e.target.closest('header:not(.hd) h1');
     if (!h || e.defaultPrevented || e.button) return;
     e.preventDefault();
+    // 보드·리포트처럼 새로고침 버튼이 있는 화면은 페이지를 다시 열지 않고 기록만 새로 받아요 (계속 눌러도 글자가 깜빡이지 않게)
+    const rb = document.getElementById('reload');
+    if (rb && !rb.hidden) { if (!rb.disabled) rb.click(); return; }
+    // 다른 화면은 연 지 2초 안에 또 누르면 넘겨요. 연달아 다시 열면 글꼴을 받는 동안 글자가 바뀌어 깜빡여요
+    if (performance.now() < 2000) return;
     if (typeof window.dsBusy === 'function' && window.dsBusy() && !confirm('지금 재는 중이에요. 새로고침하면 멈춰요. 새로고침할까요?')) return;
     location.reload();
   });
