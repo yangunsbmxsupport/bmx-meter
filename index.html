@@ -150,7 +150,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=52"></script>
+<script src="daese.js?v=53"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}</script>
 <script src="weather.js?v=12" defer></script>
 <script src="fun/hidden.js?v=17" defer></script>
@@ -263,6 +263,80 @@ hold(document.getElementById('bTrain'), 700, () => {
   try { navigator.vibrate && navigator.vibrate([20, 30, 20, 30, 20]); } catch (e) {}
   if (!Daese.egg('swarm')) Daese.toast('자전거 떼 출동! 🚲🚲🚲', 'ok');
 });
+// 숨은 재미: 제목 아래 '대전BMX유소년팀 훈련 연구소' 글자를 지우개처럼 양옆으로 여러 번 문지르면 금색 독수리가 쏟아져요
+// 그림은 그때만 불러와요 (평소엔 0KB). 세로 스크롤은 그대로 되고, 가로로 왔다 갔다 해야만 세어요
+{
+  const sub = document.querySelector('.sub');
+  sub.style.touchAction = 'pan-y'; sub.style.userSelect = 'none'; sub.style.webkitUserSelect = 'none';
+  const NEED = 9, GAP = 650, STEP = 14;   // 방향을 9번 바꿔야 (네댓 번 왕복), 멈칫하면 처음부터
+  let id = null, x0 = 0, y0 = 0, dir = 0, ext = 0, flips = 0, lastT = 0, busy = false, back = 0;
+  const fade = () => { sub.style.transition = 'opacity .12s'; sub.style.opacity = String(Math.max(.15, 1 - flips / NEED * .85)); };
+  const reset = () => { flips = 0; dir = 0; sub.style.transition = 'opacity .5s'; sub.style.opacity = ''; };
+  sub.addEventListener('pointerdown', e => { if (busy) return; try { sub.setPointerCapture(e.pointerId); } catch (_) {} id = e.pointerId; x0 = ext = e.clientX; y0 = e.clientY; dir = 0; lastT = Date.now(); clearTimeout(back); });
+  sub.addEventListener('pointermove', e => {
+    if (e.pointerId !== id || busy) return;
+    if (Math.abs(e.clientY - y0) > 40) { id = null; return reset(); }   // 세로로 움직이면 스크롤로 봐요
+    const x = e.clientX, now = Date.now();
+    if (now - lastT > GAP) { flips = 0; dir = 0; ext = x0 = x; lastT = now; fade(); }
+    const d = x - ext;
+    if (dir >= 0 && x > ext) ext = x; else if (dir <= 0 && x < ext) ext = x;
+    if (dir === 0 && Math.abs(x - x0) > STEP) { dir = Math.sign(x - x0); ext = x; lastT = now; }
+    else if (dir && Math.sign(d) === -dir && Math.abs(d) > STEP) { dir = -dir; ext = x; flips++; lastT = now; fade(); if (flips >= NEED) { id = null; eagles(); } }
+  });
+  const up = e => { if (e.pointerId !== id) return; id = null; clearTimeout(back); back = setTimeout(() => { if (!busy) reset(); }, 700); };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => sub.addEventListener(n, up));
+  function eagles() {
+    busy = true;
+    const img = new Image(); img.src = 'icons/eagle.webp'; img.alt = '';
+    const go = () => { try { show(img); } catch (e) { busy = false; reset(); } };
+    (img.decode ? img.decode() : Promise.resolve()).then(go, () => { busy = false; reset(); });
+  }
+  function show(img) {
+    const calm = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+    const W = innerWidth, H = innerHeight, R = img.naturalHeight / img.naturalWidth;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:auto;touch-action:none;background:radial-gradient(circle at 50% 45%,rgba(90,62,8,.55),rgba(0,0,0,.88) 70%)';
+    document.body.appendChild(box);
+    const el = (w, css) => { const i = img.cloneNode(); i.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${w * R}px;will-change:transform,opacity;${css || ''}`; box.appendChild(i); return i; };
+    const end = () => { if (!box.isConnected) return; box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }).onfinish = () => { box.remove(); busy = false; reset(); }; };
+    box.addEventListener('pointerdown', end);
+    box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
+    // 가운데 큰 독수리: 빛과 함께 날아와 딱 멈춰요
+    const big = Math.min(W * .62, H * .5 / R, 340), bx = (W - big) / 2, by = (H - big * R) / 2;
+    const ray = document.createElement('div');
+    ray.style.cssText = `position:absolute;left:${W / 2 - big}px;top:${H / 2 - big}px;width:${big * 2}px;height:${big * 2}px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,214,110,.28) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);mask:radial-gradient(circle,#000 20%,transparent 70%)`;
+    box.appendChild(ray);
+    ray.animate([{ transform: 'scale(.3) rotate(0)', opacity: 0 }, { transform: 'scale(1) rotate(40deg)', opacity: 1, offset: .25 }, { transform: 'scale(1.15) rotate(160deg)', opacity: 1 }], { duration: 4200, easing: 'ease-out', fill: 'forwards' });
+    const b = el(big, 'filter:drop-shadow(0 0 18px rgba(255,200,80,.55))');
+    b.animate(calm ? [{ transform: `translate(${bx}px,${by}px)`, opacity: 0 }, { transform: `translate(${bx}px,${by}px)`, opacity: 1 }]
+      : [{ transform: `translate(${bx}px,${H}px) scale(.2) rotate(-25deg)`, opacity: 0 },
+         { transform: `translate(${bx}px,${by - 30}px) scale(1.12) rotate(4deg)`, opacity: 1, offset: .55 },
+         { transform: `translate(${bx}px,${by}px) scale(1) rotate(0)`, opacity: 1 }], { duration: calm ? 400 : 1100, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    if (!calm) {
+      b.animate([{ filter: 'drop-shadow(0 0 18px rgba(255,200,80,.55)) brightness(1)' }, { filter: 'drop-shadow(0 0 34px rgba(255,220,120,.9)) brightness(1.35)' }, { filter: 'drop-shadow(0 0 18px rgba(255,200,80,.55)) brightness(1)' }], { duration: 900, delay: 1100, easing: 'ease-in-out' });
+      // 작은 독수리들이 위에서 금빛 비처럼 쏟아져요
+      const n = W < 600 ? 22 : 34;
+      for (let k = 0; k < n; k++) {
+        const w = 34 + Math.random() * 70, x = Math.random() * (W - w), sway = (Math.random() - .5) * 120, r0 = (Math.random() - .5) * 60, r1 = r0 + (Math.random() - .5) * 140;
+        const s = el(w, `opacity:0`);
+        s.animate([{ transform: `translate(${x}px,${-w * R - 20}px) rotate(${r0}deg)`, opacity: .95 },
+                   { transform: `translate(${x + sway}px,${H + 20}px) rotate(${r1}deg)`, opacity: .95 }],
+                  { duration: 1700 + Math.random() * 1500, delay: 500 + Math.random() * 1900, easing: 'cubic-bezier(.4,0,.8,1)', fill: 'both' }).onfinish = () => s.remove();
+      }
+      // 반짝이 가루
+      for (let k = 0; k < 40; k++) {
+        const p = document.createElement('i'), z = 3 + Math.random() * 5, a = Math.random() * Math.PI * 2, d = big * (.5 + Math.random() * .9);
+        p.style.cssText = `position:absolute;left:${W / 2}px;top:${H / 2}px;width:${z}px;height:${z}px;border-radius:50%;background:radial-gradient(circle,#fff6c8,#e0a92a 60%,transparent 70%)`;
+        box.appendChild(p);
+        p.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { transform: `translate(${Math.cos(a) * d * .6}px,${Math.sin(a) * d * .6}px) scale(1.4)`, opacity: 1, offset: .3 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 60}px) scale(.6)`, opacity: 0 }],
+                  { duration: 1600 + Math.random() * 900, delay: 900 + Math.random() * 400, easing: 'ease-out', fill: 'both' });
+      }
+    }
+    try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch (e) {}
+    setTimeout(() => { if (!Daese.egg('eagle')) Daese.toast('대전 독수리! 🦅', 'ok'); }, 1300);
+    setTimeout(end, calm ? 2600 : 4600);
+  }
+}
 // 숨은 재미: 자전거 그림을 꾹 누르면 (인터넷이 끊겼을 땐 한 번만 눌러도) BMX 펌핑 게임이 열려요
 // 모글 꼭대기에서 아래로 쓸고 누르고 있으면 펌핑 (살짝도 되고, 바닥까지 꾹 누르면 더 빨라요), 위로 쓸면 점프 (점프대 끝에서 하면 구덩이를 넘어요)
 function jumpGame() {
