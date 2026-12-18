@@ -1,5 +1,5 @@
 /* 대세 공통 — 대세 기록장(구글 시트) 연결, 이니셜·팀 코드, 이니셜 고르기 창
- * 모든 대세 페이지(보드, 미터, 앞으로 힐타임·게이트·폼)가 이 파일 하나를 같이 써요.
+ * 모든 대세 페이지(보드, 미터, 앞으로 힐타임·게이트·자세)가 이 파일 하나를 같이 써요.
  * 이니셜과 팀 코드는 기기마다 한 번만 고르면 모든 대세 페이지에 똑같이 적용돼요.
  */
 (function () {
@@ -211,7 +211,7 @@
   }
 
   // ---------- 아이 정보 (폰에 먼저 저장하고 기록장 아이정보 탭에도 맞춰 둬요. 공개 저장소에는 절대 안 올라가요) ----------
-  // 몸무게·키·크랭크 길이·자전거 무게·기어·타이어. 이니셜만 누르면 대세 페달·여러 명·폼이 저절로 불러와요.
+  // 몸무게·키·크랭크 길이·자전거 무게·기어·타이어. 이니셜만 누르면 대세 페달·여러 명·자세가 저절로 불러와요.
   const K_PROF = 'daese_prof';
   const TIRES = [['20x1-1/8', '20 x 1-1/8 (451)', 1555], ['20x1-3/8', '20 x 1-3/8 (451)', 1595], ['20x1.5', '20 x 1.5 (406)', 1475], ['20x1.6', '20 x 1.6 (406)', 1490], ['20x1.75', '20 x 1.75 (406)', 1515], ['20x1.85', '20 x 1.85 (406)', 1530], ['20x2.0', '20 x 2.0 (406)', 1555], ['24x1.75', '24 x 1.75 크루저 (507)', 1825]];
   const PROF_FIELDS = [
@@ -1395,7 +1395,7 @@
   <label>팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드"></label>
   <div id="dsList"><label>이니셜 고르기</label><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
   <label>이니셜 쓰기 (새 아이는 관리자 폰에서만 넣어요)<input id="dsNew" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: 홍길동 → HGD"></label>
-  <details class="ds-pd" id="dsProfW" hidden><summary>아이 정보 <span id="dsProfS"></span></summary><p>한 번 넣으면 이니셜만 눌러도 대세 페달·폼이 저절로 써요. 모르는 칸은 비워 두고 나중에 채워도 돼요. 이 폰과 팀 기록장에만 저장해요.</p><div class="ds-pfs" id="dsProf"></div></details>
+  <details class="ds-pd" id="dsProfW" hidden><summary>아이 정보 <span id="dsProfS"></span></summary><p>한 번 넣으면 이니셜만 눌러도 대세 페달·자세가 저절로 써요. 모르는 칸은 비워 두고 나중에 채워도 돼요. 이 폰과 팀 기록장에만 저장해요.</p><div class="ds-pfs" id="dsProf"></div></details>
   <div id="dsMineW"${opts.remember === false ? ' hidden' : ''}><label>이 기기 아이 칩</label><div class="ds-mine" id="dsMine"></div></div>
   <p class="ds-err" id="dsErr"></p>
   <div class="ds-row">${opts.skipLabel ? `<button class="ds-skip" id="dsSkip">${esc(opts.skipLabel)}</button>` : ''}<button id="dsCancel">닫기</button><button class="ds-go" id="dsOk">확인</button></div>

@@ -298,8 +298,8 @@ const META = {
   '힐타임': { label: '대세 힐타임', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
   '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)', '평균 랩(초)', '총 시간(초)'] },
-  // 폼은 360도 힘 지도만 남겼어요. cols에 없는 예전 칸(대세 점수·각도·흔들림)은 보드에서 숨기고, 이름만 바뀐 칸은 새 이름으로 이어 붙여요
-  '폼': { label: '대세 폼', main: '360도 힘 고르기(%)', low: [],
+  // 자세(폼)는 360도 힘 지도만 남겼어요. cols에 없는 예전 칸(대세 점수·각도·흔들림)은 보드에서 숨기고, 이름만 바뀐 칸은 새 이름으로 이어 붙여요
+  '폼': { label: '대세 자세', main: '360도 힘 고르기(%)', low: [],
     cols: ['360도 힘 고르기(%)', '힘 빠지는 곳', '판정', '케이던스(rpm)', '믿을 만한 정도(%)', '분석 바퀴', '크랭크/다리(%)', '크랭크 길이(mm)', '맞는 크랭크(mm)', '측정'],
     rename: { '페달 고르기(%)': '360도 힘 고르기(%)' }, ring: '힘 지도' },
   '웨이트': { label: '대세 웨이트', main: '제자리 멀리뛰기(cm)', low: [] },
@@ -687,7 +687,7 @@ function drawAll_() {
   $('sect').hidden = !hasRaces;
   $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
   const tabs = inR ? [{ name: RES, label: '대회별 결과' }].concat(V.apps.filter(a => isRaceName(a.name)).map(a => ({ name: a.name, label: META[a.name].label })))
-    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로)
+    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name === '폼' ? '자세' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로)
   setBtns($('tabs'), tabs.map(t => ({ key: t.name, label: t.label, attrs: { role: 'tab', 'data-app': t.name, 'aria-selected': String(t.name === V.app) } })));
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
@@ -985,7 +985,7 @@ function drawDays() {
   $('dayCard').hidden = false;
 }
 
-// ---------- 360도 힘 원 (대세 폼이 저장한 힘 지도를 원으로) ----------
+// ---------- 360도 힘 원 (대세 자세가 저장한 힘 지도를 원으로) ----------
 // 저장 모양: "r;w37;3,5,-2,…" (앞이 오른쪽 r/왼쪽 l, 흐리면 f, 힘이 가장 빠지는 각도 w(도), 24칸 값 -9~9)
 function parseRing(x) {
   if (typeof x !== 'string' || !/^[rl];/.test(x)) return null;
@@ -1007,13 +1007,13 @@ function drawRing() {
     const cv = $('ring'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.hidden = true;
     const sm = pick.v['360도 힘 고르기(%)'], wk = pick.v['힘 빠지는 곳'];
     $('ringNote').innerHTML = (typeof sm === 'number' ? `<p>360도 힘 고르기 <b>${esc(fmt('360도 힘 고르기(%)', sm))}%</b>${wk ? ` · 힘 빠지는 곳 <b>${esc(String(wk))}</b>` : ''}</p>` : '')
-      + '<p>이 기록은 원이 생기기 전 버전으로 분석해서 원 정보가 없어요. 대세 폼에서 같은 영상을 다시 분석하면 이 줄에 원이 붙어요.</p>';
+      + '<p>이 기록은 원이 생기기 전 버전으로 분석해서 원 정보가 없어요. 대세 자세에서 같은 영상을 다시 분석하면 이 줄에 원이 붙어요.</p>';
     return;
   }
   if (!list.length) { // 예전 버전으로 분석한 기록만 있어요
     $('ringTitle').textContent = '360도 힘 원';
     const cv = $('ring'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.hidden = true;
-    $('ringNote').innerHTML = '<p>아직 원이 있는 기록이 없어요. 원은 새 대세 폼(분석 버전 f4)으로 분석한 기록부터 생겨요.</p><p>대세 폼에서 같은 영상을 한 번 다시 분석하면 같은 줄에 원이 붙어요.</p>';
+    $('ringNote').innerHTML = '<p>아직 원이 있는 기록이 없어요. 원은 새 대세 자세(분석 버전 f4)으로 분석한 기록부터 생겨요.</p><p>대세 자세에서 같은 영상을 한 번 다시 분석하면 같은 줄에 원이 붙어요.</p>';
     return;
   }
   $('ring').hidden = false;
@@ -1041,7 +1041,7 @@ function drawRing() {
     + `<p><i style="background:${ACC}"></i>힘이 더 들어가는 곳</p><p><i style="background:#408cff"></i>힘이 빠지는 곳</p>`
     + (g.weak != null ? '<p><i style="background:#ffffff"></i>힘이 가장 빠지는 곳</p>' : '')
     + (g.faint ? '<p>무늬가 측정 오차보다 작아서 흐리게 그렸어요.</p>' : '')
-    + `<p>아래 표에서 다른 폼 기록을 누르면 그 기록의 원을 봐요. 숫자는 영상에서 보이는 방향 그대로예요.</p>`;
+    + `<p>아래 표에서 다른 자세 기록을 누르면 그 기록의 원을 봐요. 숫자는 영상에서 보이는 방향 그대로예요.</p>`;
 }
 $('table').addEventListener('click', e => {
   if (e.target.closest('button')) return;
@@ -1397,7 +1397,7 @@ const BADGES = [
   { e: '🏁', n: '바퀴왕', g: '팀 1위', why: '랩타임 가장 빠른 랩 팀 1위' },
   { e: '🦘', n: '점프왕', g: '팀 1위', why: '제자리 멀리뛰기 팀 1위' },
   { e: '🧱', n: '버티기왕', g: '팀 1위', why: '플랭크 팀 1위' },
-  { e: '🌀', n: '폼왕', g: '팀 1위', why: '360도 힘 고르기 팀 1위' },
+  { e: '🌀', n: '자세왕', g: '팀 1위', why: '360도 힘 고르기 팀 1위' },
   // 최근 30일 1위
   { e: '👑', n: '꾸준왕', g: '꾸준함', why: '최근 7일 중 3일 넘게 훈련' },
   { e: '🚀', n: '신기록왕', g: '최근 30일 1위', why: '최근 30일 개인 최고 기록을 가장 많이 세움 (2번 넘게)' },
@@ -1437,7 +1437,7 @@ const BADGES = [
   { e: '🎡', n: '트랙 100바퀴', g: '도전', why: '랩타임으로 모두 100바퀴 넘게' },
   { e: '🏋️', n: '푸시업 1000개', g: '도전', why: '푸시업 모두 1000개 넘게' },
   { e: '🦾', n: '웨이트 완주', g: '도전', why: '하루에 웨이트 7종목을 모두 함' },
-  { e: '🎥', n: '폼 연구가', g: '도전', why: '폼 영상 분석 5번 넘게' },
+  { e: '🎥', n: '자세 연구가', g: '도전', why: '자세 영상 분석 5번 넘게' },
   // 퀴즈 (게임방 퀴즈는 공부라서 배지가 돼요. 게임 기록은 숨은 비밀에만)
   { e: '🧠', n: '퀴즈 왕', g: '퀴즈', why: '게임방 퀴즈를 50문제 넘게 푼 아이 중 정답률 1위' },
   { e: '💫', n: '연속 정답 30', g: '퀴즈', why: '퀴즈 30문제 연달아 맞힘' },
@@ -1608,7 +1608,7 @@ function badgeMap() {
   };
   bestOfApp('미터', '최대 파워(W)', '파워왕', true); bestOfApp('게이트', '반응 시간(초)', '번개왕');
   bestOfApp('힐타임', '힐 타임(초)', '언덕왕'); bestOfApp('랩타임', '가장 빠른 랩(초)', '바퀴왕');
-  bestOfApp('웨이트', '제자리 멀리뛰기(cm)', '점프왕', true); bestOfApp('웨이트', '플랭크(초)', '버티기왕', true); bestOfApp('폼', '360도 힘 고르기(%)', '폼왕', true);
+  bestOfApp('웨이트', '제자리 멀리뛰기(cm)', '점프왕', true); bestOfApp('웨이트', '플랭크(초)', '버티기왕', true); bestOfApp('폼', '360도 힘 고르기(%)', '자세왕', true);
   // 최근 30일 1위
   for (const [r, s] of days7) if (s.size >= 3) give(r, '꾸준왕');
   const pc = pbCalc(), pcAll = pc, pb30 = new Map();
@@ -1636,7 +1636,7 @@ function badgeMap() {
   for (const [r, v] of tot.hill) if (v >= 100) give(r, '힐타임 100번');
   for (const [r, v] of tot.lap) if (v >= 100) give(r, '트랙 100바퀴');
   for (const [r, v] of tot.push) if (v >= 1000) give(r, '푸시업 1000개');
-  for (const [r, v] of tot.form) if (v >= 5) give(r, '폼 연구가');
+  for (const [r, v] of tot.form) if (v >= 5) give(r, '자세 연구가');
   for (const [tk, s] of wtDay) if (s.size >= 7) give(tk.split('|')[0], '웨이트 완주');
   for (const [rk, s] of winter) if (s.size >= 10) give(rk.split('|')[0], '겨울전사');
   for (const [rk, s] of summer) if (s.size >= 10) give(rk.split('|')[0], '여름전사');
@@ -1880,7 +1880,7 @@ function secretOpen() {
     ['페달로 달린 거리', sum('미터', '거리(km)'), 'km', 1], ['페달 탄 시간', sum('미터', '탄 시간(분)'), '분'],
     ['힐타임 출발', cnt('힐타임'), '번'], ['게이트 출발 연습', cnt('게이트'), '번'], ['트랙 바퀴', sum('랩타임', '랩 수(바퀴)'), '바퀴'],
     ['푸시업', sum('웨이트', '푸시업(회)'), '회'], ['점프 스쿼트', sum('웨이트', '점프 스쿼트(회)'), '회'], ['윗몸일으키기', sum('웨이트', '윗몸일으키기(회)'), '회'],
-    ['1분 버피', sum('웨이트', '1분 버피(회)'), '회'], ['플랭크 버틴 시간', sum('웨이트', '플랭크(초)') / 60, '분', 1], ['폼 영상 분석', cnt('폼'), '번']
+    ['1분 버피', sum('웨이트', '1분 버피(회)'), '회'], ['플랭크 버틴 시간', sum('웨이트', '플랭크(초)') / 60, '분', 1], ['자세 영상 분석', cnt('폼'), '번']
   ].filter(x => x[1] > 0);
   const bm = badgeMap(), holders = BADGES.map(B => [B, [...bm].filter(([r, l]) => badgeOk(r) && l.includes(B)).map(([r]) => r)]).filter(x => x[1].length);
   items.push(...holders.map(([B, rs]) => [`${B.e} ${B.n}`, rs.join(' '), '', 0]));
