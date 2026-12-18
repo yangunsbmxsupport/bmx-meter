@@ -440,6 +440,20 @@ function detect(t, r, ext, thr) {
 }
 let loopGen = 0;
 function startLoop() { const g = ++loopGen; if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) loopRVFC(g); else loopRAF(g); }
+// 아이폰은 말소리·삐 소리를 낼 때 카메라 화면을 멈춰 버리기도 해요. 멈춘 걸 보면 바로 다시 틀어요
+video.addEventListener('pause', () => { if (camStream) video.play().catch(() => {}); });
+let wdT = -1, wdN = 0, wdSeen = false;   // wdSeen: 이 브라우저에서 카메라 시간이 흐르는 걸 한 번이라도 봤는지
+setInterval(() => {
+  if (!camStream || document.visibilityState !== 'visible') { wdN = 0; return; }
+  const moved = video.currentTime !== wdT;
+  if (moved && wdT > 0) wdSeen = true;
+  if (video.paused || (wdSeen && !moved)) {
+    wdN++; video.play().catch(() => {});
+    if (wdN === 3) startLoop();
+    if (wdN === 7) reopenCam();   // 4초 넘게 그대로면 카메라를 다시 켜요
+  } else wdN = 0;
+  wdT = video.currentTime;
+}, 700);
 function loopRVFC(gen) {
   let lastPF = -1;
   const cb = (now, meta) => {
@@ -948,13 +962,13 @@ $('size').addEventListener('input', e => { S.size = +e.target.value; saveS(); fi
 $('signal').addEventListener('change', e => { S.signal = e.target.checked; saveS(); fillSet(); });
 $('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); });
 $('dirBtn').addEventListener('click', () => { S.vertical = !S.vertical; S.pos = 0.5; saveS(); resetDetect(); });
-$('flipBtn').addEventListener('click', async () => {
-  S.front = !S.front; saveS();
+async function reopenCam() {
   if (!camStream) return;
   stopTracks(camStream); camStream = null;
   try { camStream = await openCamera(); video.srcObject = camStream; await video.play().catch(() => {}); resetDetect(); startLoop(); }
-  catch (e) { $('start').hidden = false; setMode('off', '카메라를 다시 켜 주세요'); }
-});
+  catch (e) { if (live) finishLive(); stopSignal(); $('start').hidden = false; setMode('off', '카메라를 다시 켜 주세요'); }
+}
+$('flipBtn').addEventListener('click', () => { S.front = !S.front; saveS(); reopenCam(); });
 $('setBtn').addEventListener('click', () => { fillSet(); $('sheet').hidden = false; });
 $('closeSet').addEventListener('click', () => { $('sheet').hidden = true; });
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
