@@ -68,9 +68,10 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .wd{font-size:12px;color:var(--dim);padding-bottom:2px}
 .cal .d{aspect-ratio:1;border-radius:9px;background:#0d0d0d;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 15px var(--num);color:#5c5c5c;position:relative}
-.cal .d.on{background:var(--acc);color:#000}
+.cal .d.on{color:#fff;font-size:12px;gap:2px}
 .cal .d.today{outline:2px solid var(--me);outline-offset:-2px}
-.cal .d i{font:700 10px "Noto Sans KR",sans-serif;font-style:normal;line-height:1}
+.cal .d i{font:800 19px/1 var(--num);font-style:normal;color:var(--acc)}
+.cal .d i small{font:700 10px "Noto Sans KR",sans-serif;margin-left:1px}
 .bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:150px}
 .bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
 .bars s{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:#5c5c5c;text-decoration:none;min-height:2px}
@@ -496,7 +497,7 @@ function drawCal(allP, team) {
     $('cal').innerHTML = '<div class="bars">' + counts.map((c, i) => `<div class="${V.y === now.getFullYear() && i === now.getMonth() ? 'now' : ''}" title="${i + 1}월 ${c}일"><b>${c || ''}</b><s class="${c ? '' : 'zero'}" style="height:${c ? Math.max(6, c / mx * 100) : 2}%"></s><span>${i + 1}월</span></div>`).join('') + '</div>';
     return;
   }
-  $('calTitle').innerHTML = team ? '팀 훈련한 날 <small>숫자는 그날 훈련한 선수 수</small>' : '훈련한 날 <small>분홍 칸이 훈련한 날, 숫자는 기록 수</small>';
+  $('calTitle').innerHTML = team ? '팀 훈련한 날 <small>숫자는 그날 훈련한 선수 수</small>' : '훈련한 날 <small>흰 날짜가 훈련한 날, 분홍 숫자는 기록 수</small>';
   const per = new Map();
   if (team) { const who = new Map(); allP.forEach(o => { const d = o.at.getDate(); (who.get(d) || who.set(d, new Set()).get(d)).add(o.rider); }); who.forEach((v, d) => per.set(d, v.size)); }
   else allP.forEach(o => { const d = o.at.getDate(); per.set(d, (per.get(d) || 0) + 1); });
@@ -506,7 +507,7 @@ function drawCal(allP, team) {
   for (let i = 0; i < first; i++) h += '<div></div>';
   for (let d = 1; d <= last; d++) {
     const c = per.get(d) || 0, today = isNow() && d === now.getDate();
-    h += `<div class="d${c ? ' on' : ''}${today ? ' today' : ''}" title="${V.m + 1}월 ${d}일${c ? (team ? ' 선수 ' : ' 기록 ') + c + cu : ''}">${d}${c ? `<i>${c}${cu}</i>` : ''}</div>`;
+    h += `<div class="d${c ? ' on' : ''}${today ? ' today' : ''}" title="${V.m + 1}월 ${d}일${c ? (team ? ' 선수 ' : ' 기록 ') + c + cu : ''}">${d}${c ? `<i>${c}<small>${cu}</small></i>` : ''}</div>`;
   }
   $('cal').innerHTML = '<div class="cal">' + h + '</div>';
 }
