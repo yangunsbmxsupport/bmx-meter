@@ -147,6 +147,13 @@ td.sp svg{display:block;width:92px;height:30px;margin-left:auto}
 .tl .ct i{display:block;font-style:normal;font-size:11px;color:var(--dim)}
 @media (max-width:380px){.rk1{grid-template-columns:24px 52px 1fr auto;gap:6px}.rk1 .nm{font-size:19px}}
 .foot{color:var(--dim);font-size:13px;text-align:center;margin:0}
+.rcl{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:46px;padding:0 14px;border-radius:12px;background:#1f1f1f;border:1px solid #3a3a3a;color:var(--ink);text-decoration:none;font-weight:700}
+.rcl span{flex:1;min-width:0}
+.rcl i{flex:none;font-style:normal;color:var(--dim);font-size:13px;font-weight:400}
+.rcNew{display:flex;align-items:center;gap:8px;background:#0d1a20;border:1px solid #1f4b5c;border-radius:14px;padding:4px 4px 4px 14px}
+.rcNew a{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:48px;color:var(--ink);text-decoration:none;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif}
+.rcNew a b{margin-left:auto;flex:none;color:var(--me);font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
+.rcNew button{flex:none;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--dim);font-size:18px}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
 header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
 @keyframes dsPulse{50%{opacity:.55}}
@@ -163,12 +170,14 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
 </header>
 <main>
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요.</div>
+ <div class="rcNew" id="rcNew" hidden><a id="rcNewA" href="#"></a><button id="rcNewX" aria-label="결산 알림 닫기">✕</button></div>
  <div class="card">
   <div class="chips" id="riders" aria-label="선수"></div>
   <div class="row2">
    <div class="seg" role="group" aria-label="기간"><button data-p="m" aria-pressed="true">월간</button><button data-p="y" aria-pressed="false">연간</button></div>
    <div class="per"><button id="prev" aria-label="이전">◀</button><b id="perLabel"></b><button id="next" aria-label="다음">▶</button></div>
   </div>
+  <a class="rcl" id="recapLink" href="#" hidden></a>
  </div>
  <div id="msg" class="card" hidden></div>
  <section id="rep" hidden style="display:grid;gap:10px">
@@ -575,6 +584,23 @@ function drawPicker() {
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === V.p)));
   $('perLabel').textContent = perName(V.p, V.y, V.m);
   $('next').disabled = isNow();
+  drawRecapLinks();
+}
+// ---------- 결산 카드 (보드가 그려요: board/#recap=이니셜&2026-11, 팀은 team) ----------
+const recapUrl = (r, p, y, m) => `../board/${V.demo ? '?demo' : ''}#recap=${encodeURIComponent(r === TEAM ? 'team' : r)}&${p === 'y' ? y : `${y}-${String(m + 1).padStart(2, '0')}`}`;
+function drawRecapLinks() {
+  const r = V.rider, ok = !!r && APPS.length > 0, who = r === TEAM ? '팀 전체' : r;
+  const a = $('recapLink'); a.hidden = !ok;
+  if (ok) { a.href = recapUrl(r, V.p, V.y, V.m); a.innerHTML = `<span>🎁 ${esc(who)} ${perName(V.p, V.y, V.m)} 결산 카드</span><i>${isNow() ? '지금까지 · ' : ''}넘겨 보기 →</i>`; }
+  // 매달 1~7일에는 지난달 결산, 1월 1~7일에는 지난해 결산을 위에 알려 줘요 (✕를 누르면 그 결산은 다시 안 떠요)
+  const n = $('rcNew'), yr = now.getMonth() === 0, py = yr ? now.getFullYear() - 1 : now.getFullYear(), pm = yr ? 11 : now.getMonth() - 1;
+  const tag = 'daese_recap_seen_' + (yr ? py : `${py}-${pm + 1}`);
+  let seen = false; try { seen = !!localStorage.getItem(tag); } catch (e) {}
+  n.hidden = !ok || now.getDate() > 7 || seen;
+  if (n.hidden) return;
+  $('rcNewA').href = recapUrl(r, yr ? 'y' : 'm', py, pm);
+  $('rcNewA').innerHTML = `🎉 ${esc(who)} ${yr ? py + '년' : pm + 1 + '월'} 결산이 나왔어요<b>보기 →</b>`;
+  $('rcNewX').onclick = () => { try { localStorage.setItem(tag, '1'); } catch (e) {} n.hidden = true; };
 }
 
 function keepPlace() {

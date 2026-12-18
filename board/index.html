@@ -642,7 +642,7 @@ function keepPlace() {
   p.set('t', V.app);
   if (r && V.app !== RES) p.set('r', r);
   const plain = !isRace() && !r && V.app === '미터'; // 처음 여는 자리면 주소를 깔끔하게 둬요
-  try { history.replaceState(null, '', location.pathname + (plain ? '' : '?' + p) + (/^#badges=/.test(location.hash) ? location.hash : '')); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + (plain ? '' : '?' + p) + (/^#(badges|recap)=/.test(location.hash) ? location.hash : '')); } catch (e) {}
 }
 // 탭·이니셜 버튼 줄: 목록이 같으면 버튼을 새로 만들지 않고 고른 표시만 바꿔요.
 // 버튼을 통째로 새로 만들면, 누르는 사이에 (예전 기록·명단이 늦게 도착해서) 화면이 다시 그려질 때 그 터치가 사라져요.
@@ -681,7 +681,7 @@ function onTap(box, sel, fn) {
     skip = null; fn(b);
   });
 }
-function drawAll() { drawAll_(); keepPlace(); badgePage(); }
+function drawAll() { drawAll_(); keepPlace(); badgePage(); recapPage(); }
 function drawAll_() {
   const hasRaces = !V.demo && races && races.length, inR = isRace();
   $('sect').hidden = !hasRaces;
@@ -1354,7 +1354,7 @@ async function makeShot() {
   const name = `대세-훈련-${d.key}.png`;
   if (shotUrl) URL.revokeObjectURL(shotUrl);
   shotUrl = URL.createObjectURL(blob); shotFile = new File([blob], name, { type: 'image/png' });
-  $('shotImg').src = shotUrl;
+  $('shotImg').src = shotUrl; $('shotNote').textContent = '이니셜과 기록만 들어가요. 단톡방에 올리기 좋아요.';
   $('shotShare').hidden = !(navigator.canShare && navigator.canShare({ files: [shotFile] }));
   $('shot').hidden = false;
 }
@@ -1490,9 +1490,26 @@ function pbCalc() {
   return pbMemo;
 }
 let badgeMemo = { ver: -1, m: null };
+// 결산용: t 시각 전까지의 기록만 있었다고 치고 배지를 다시 세요. 기간에 새로 받은 배지 = 끝날 때 배지 − 시작할 때 배지
+let asOfT = 0, asOfSeq = 0;
+const asOfMemo = new Map();
+function badgesAt(t) {
+  const key = appsVer + '|' + t;
+  if (asOfMemo.has(key)) return asOfMemo.get(key);
+  const keep = { apps: V.apps, raw: raceRaw, b: badgeMemo, p: pbMemo, ver: appsVer };
+  let out = { ever: new Map(), present: new Map() };
+  try {
+    V.apps = V.apps.map(a => Object.assign({}, a, { recs: a.recs.filter(o => o.at < t) }));
+    if (raceRaw && raceRaw.rows) raceRaw = Object.assign({}, raceRaw, { rows: raceRaw.rows.filter(r => new Date(r[0] + 'T12:00:00+09:00') < t) });
+    asOfT = t; appsVer = -(++asOfSeq) - 1;
+    badgeMap(); out = { ever: badgeMemo.ever, present: badgeMemo.present };
+  } finally { V.apps = keep.apps; raceRaw = keep.raw; badgeMemo = keep.b; pbMemo = keep.p; appsVer = keep.ver; asOfT = 0; }
+  asOfMemo.set(key, out);
+  return out;
+}
 function badgeMap() {
   if (badgeMemo.ver === appsVer) return badgeMemo.m;
-  const tr = V.apps.filter(a => !isRaceName(a.name)), now = Date.now();
+  const tr = V.apps.filter(a => !isRaceName(a.name)), now = asOfT || Date.now();
   const d7 = dayKey(new Date(now - 6 * DAY)), d30 = dayKey(new Date(now - 29 * DAY));
   const m = new Map(), give = (r, n) => { const b = BADGES.find(x => x.n === n); if (!b) return; if (!m.has(r)) m.set(r, []); if (!m.get(r).includes(b)) m.get(r).push(b); };
   const wasM = new Map(), wasB = (r, n) => { if (!BADGES.some(x => x.n === n)) return; if (!wasM.has(r)) wasM.set(r, new Set()); wasM.get(r).add(n); };
@@ -1665,7 +1682,7 @@ function badgeMap() {
   }
   // 퀴즈: 기록장 퀴즈 탭 (아이마다 하루 한 줄, 그날까지 센 값). 퀴즈 왕은 그날그날 1위였으면 한 번 받은 배지로 남아요
   if (!V.demo && D.quizTab) {
-    const gone = D.left ? D.left() : [], qr = D.quizTab().filter(o => o.rider && !gone.includes(o.rider) && o.n >= 0).map(o => Object.assign({}, o, { k: dayKey(new Date(o.at)) })).sort((x, y) => x.k < y.k ? -1 : x.k > y.k ? 1 : x.n - y.n);
+    const gone = D.left ? D.left() : [], qr = D.quizTab().filter(o => o.rider && !gone.includes(o.rider) && o.n >= 0 && (!asOfT || new Date(o.at) < asOfT)).map(o => Object.assign({}, o, { k: dayKey(new Date(o.at)) })).sort((x, y) => x.k < y.k ? -1 : x.k > y.k ? 1 : x.n - y.n);
     const snap = new Map(), king = give2 => { let hi = -1; const rate = new Map(); for (const [r, o] of snap) if (o.n >= 50) { const v = o.ok / o.n; rate.set(r, v); hi = Math.max(hi, v); } if (hi < 0) return; for (const [r, v] of rate) if (v === hi) give2(r); };
     for (let i = 0; i < qr.length; i++) {
       const o = qr[i], had = snap.get(o.rider); if (!had || o.n >= had.n) snap.set(o.rider, o);
@@ -1682,7 +1699,7 @@ function badgeMap() {
   for (const [r, l] of m) ever.set(r, new Set(l.map(B => B.n)));
   for (const [r, s] of wasM) { if (!ever.has(r)) ever.set(r, new Set()); s.forEach(n => ever.get(r).add(n)); }
   for (const [, l] of m) l.sort((x, y) => BADGES.indexOf(x) - BADGES.indexOf(y));
-  badgeMemo = { ver: appsVer, m, ever };
+  badgeMemo = { ver: appsVer, m, ever, present };
   return m;
 }
 // 한 번이라도 받은 배지 (지금 가진 것 먼저, 뺏긴 왕 배지는 뒤에). 개수는 이걸로 세요
@@ -1801,6 +1818,28 @@ function drawGrapes() {
   badgeLink(r);
 }
 // 배지 화면: 주소 끝이 #badges=이니셜 이면 그 아이 배지만 크게 보여요. 뒤로 가기나 ← 보드로 를 누르면 보드로 돌아가요
+// ---------- 월·연 결산 (리포트의 '결산' 버튼으로 열어요: board/#recap=이니셜&2026-11 또는 #recap=team&2026) ----------
+// 결산 화면은 recap.js에 있어요. 열 때만 받아서 보드가 무거워지지 않아요
+let recapJs = null;
+function recapPage() {
+  const m = location.hash.match(/^#recap=([^&]+)&(\d{4})(?:-(\d{1,2}))?$/);
+  if (!m) { if (window.DaeseRecap) window.DaeseRecap.close(); return; }
+  const want = { r: decodeURIComponent(m[1]), y: +m[2], m: m[3] ? +m[3] - 1 : null };
+  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=1'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
+  recapJs.then(() => window.DaeseRecap && window.DaeseRecap.open(recapApi, want));
+}
+const recapApi = {
+  D, esc, META, lowBetter, isRaceName, dayKey, unit, bare, fmt, rr, BADGES,
+  apps: () => V.apps.filter(a => !isRaceName(a.name)), demo: () => V.demo, races: () => raceRaw, ready: () => V.apps.length > 0,
+  badgesAt, badgeOk, isAdmin,
+  shot(blob, name, note) {
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotUrl = URL.createObjectURL(blob); shotFile = new File([blob], name, { type: 'image/png' });
+    $('shotImg').src = shotUrl; $('shotNote').textContent = note || '이니셜과 기록만 들어가요. 단톡방에 올리기 좋아요.';
+    $('shotShare').hidden = !(navigator.canShare && navigator.canShare({ files: [shotFile] }));
+    $('shot').hidden = false;
+  },
+};
 function badgePage() {
   const m = location.hash.match(/^#badges=(.+)$/), r = m ? decodeURIComponent(m[1]) : '';
   const on = !!r && !!V.apps && V.apps.length > 0 && badgeOk(r);
@@ -1813,7 +1852,7 @@ let bInPage = false;   // 보드에서 링크를 눌러 들어왔으면 ← 보�
 window.addEventListener('hashchange', () => {
   const was = document.body.classList.contains('bOnly');
   bInPage = /^#badges=/.test(location.hash);
-  badgePage();
+  badgePage(); recapPage();
   if (document.body.classList.contains('bOnly')) window.scrollTo(0, 0);
   else if (was && V.rider) drawAll();
 });
@@ -1930,6 +1969,7 @@ function demoData() {
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
 else load().then(loadOrphans);
 $('adminBtn').hidden = V.demo;
+recapPage();
 }
 </script>
 </body>
