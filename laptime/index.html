@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 랩타임 · 한 바퀴 시간</title>
-<meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 준비를 누르면 무작위 출발 신호(Riders ready, Watch the gate 말소리와 632Hz 삐 소리, 신호등)를 낼 수 있고, 라이더가 처음 띠를 지날 때 시계가 시작돼요. 폰이 0.4초 넘게 흔들리면 띠와 화면 테두리가 빨강이 되고 시작이 막히며, 재는 중에 폰이 넘어지거나 손에 잡힐 만큼 크게 흔들리면 그동안 지나간 걸 바퀴로 세지 않아요(바람에 살짝 흔들리는 건 그대로 세요). 멈춰 있으면 초록이 돼요. 크기 맞추기로 멀리 지나가는 사람은 무시하고, 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
+<meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 소리는 짧은 삐만 내요(준비, 한 바퀴마다). 말소리나 출발 신호는 없고(아이폰이 소리를 낼 때 카메라 화면을 멈추는 일을 막아요), 라이더가 처음 띠를 지날 때 시계가 시작돼요. 폰이 0.4초 넘게 흔들리면 띠와 화면 테두리가 빨강이 되고 시작이 막히며, 재는 중에 폰이 넘어지거나 손에 잡힐 만큼 크게 흔들리면 그동안 지나간 걸 바퀴로 세지 않아요(바람에 살짝 흔들리는 건 그대로 세요). 멈춰 있으면 초록이 돼요. 크기 맞추기로 멀리 지나가는 사람은 무시하고, 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,19 +52,15 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #camTip:empty{display:none}
 #start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:16px;background:#0a0a0a;overflow-y:auto}
 @media (orientation:portrait),(max-width:699px){#camBox:has(>#start:not([hidden])){height:auto;min-height:min(46vh,62vw)}#camBox:has(>#start:not([hidden])) #start{position:relative;inset:auto;min-height:inherit;overflow:visible}}
-#start ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px}
-#start ol b{color:var(--ink)}
+#start .how{margin:0;color:var(--dim);font-size:14px}#start .how b{color:var(--ink)}#start .how a{color:var(--ink);font-weight:700;text-decoration:underline}
 #start .go{align-self:flex-start;min-height:52px;font-size:17px}
 #startErr{color:var(--bad);font-size:14px;margin:0}
 #clockBox{background:var(--tile);border-radius:14px;padding:8px 14px 10px;text-align:center}
 #state{font-size:15px;color:var(--dim);min-height:1.4em}
-#state.sig{color:#ffd23d}#state.wait{color:var(--acc)}#state.run{color:var(--me)}#state.done{color:var(--ok)}
+#state.wait{color:var(--acc)}#state.run{color:var(--me)}#state.done{color:var(--ok)}
 #clock{font:800 clamp(60px,20vw,120px)/1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:1px}
 #clock.run{color:var(--me)}#clock.done{color:var(--acc)}
 #clockSub{font-size:14px;color:var(--dim);min-height:1.4em}
-#lights{display:flex;justify-content:center;gap:12px;margin:6px 0 2px}
-#lights i{width:24px;height:24px;border-radius:50%;background:#2c2c2c;display:block}
-#lights i.on.r{background:#ff3b3b}#lights i.on.y{background:#ffd23d}#lights i.on.g{background:#3ddc6a;box-shadow:0 0 12px #3ddc6a}
 #ctl{display:flex;gap:8px}
 #ctl button{flex:1;min-height:58px;font-size:18px}
 #ctl #stopBtn{flex:0 1 auto;min-width:6.5em}
@@ -127,7 +123,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/laptime.svg" alt="" width="30" height="30"><h1>랩타임</h1><p class="desc">결승선을 지날 때마다 한 바퀴 시간 재기. 기록이 보드에 올라가요</p>
+ <img class="tic" src="../icons/laptime.svg" alt="" width="30" height="30"><h1>랩타임</h1><p class="desc">결승선을 지날 때마다 한 바퀴 시간 재기</p>
  <div id="prec">카메라 꺼짐</div>
  <button id="setBtn" aria-haspopup="dialog">설정</button>
 </header>
@@ -138,12 +134,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
   <div id="camTip"></div>
   <div id="steady" role="status" aria-live="polite"></div>
   <div id="start">
-   <ol>
-    <li><b>결승선 옆</b>에 폰이나 패드를 세워요. 라이더가 화면을 가로질러 지나가게요.</li>
-    <li>화면을 눌러 <b>띠</b>를 결승선에 맞춰요. 폰이 멈춰 있으면 화면 테두리가 <b>초록</b>, 흔들리면 <b>빨강</b>이에요. 빨강일 때는 시작이 안 돼요.</li>
-    <li><b>준비</b>를 누르면 출발 신호가 나고, 라이더가 <b>처음 띠를 지날 때</b> 시계가 시작돼요. 그다음부터 지날 때마다 한 바퀴씩 재요.</li>
-    <li>다 탔으면 <b>끝내기</b>. 기록은 바퀴마다 보드에 저절로 올라가요.</li>
-   </ol>
+   <p class="how">결승선 옆에 폰을 <b>세워서 고정</b>하고 켜요. 처음이면 <a href="../guide/#laptime">사용법</a>을 봐요.</p>
    <button class="go" id="startBtn">카메라 켜기</button>
    <p id="startErr"></p>
   </div>
@@ -152,7 +143,6 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  <div id="clockBox">
   <div id="who"></div>
   <div id="state">카메라를 켜 주세요</div>
-  <div id="lights" hidden aria-hidden="true"><i class="r"></i><i class="y"></i><i class="y"></i><i class="g"></i></div>
   <div id="clock">0.00</div>
   <div id="clockSub"></div>
  </div>
@@ -205,13 +195,6 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
   </div>
 
   <div class="box">
-   <h2>출발 신호</h2>
-   <label class="tog"><input type="checkbox" id="signal"> 준비를 누르면 무작위 출발 신호 내기 (삐 삐 삐 삐—, 신호등)</label>
-   <label>말소리 <select id="voice"><option value="en">Riders ready. Watch the gate. (영어)</option><option value="ko">라이더 준비. 게이트를 보세요. (한국어)</option><option value="off">말소리 없이 삐 소리만</option></select></label>
-   <p class="note">시계는 신호가 아니라 라이더가 <b>처음 띠를 지날 때</b> 시작해요. 아이폰은 무음 스위치를 꺼야 소리가 나요.</p>
-  </div>
-
-  <div class="box">
    <h2>이 기기 정밀도</h2>
    <p class="note" id="precNote">카메라를 켜면 보여요.</p>
   </div>
@@ -231,17 +214,15 @@ const fmt = s => { const c = Math.round(s * 100); if (c < 6000) return (c / 100)
 
 // ---------- 설정 (이 기기에만 저장) ----------
 const K_SET = 'daese_lap', K_RUNS = 'daese_lap_runs';
-const DEF = { vertical: true, pos: 0.5, band: 6, sens: 10, minLap: 3, size: 0, signal: true, voice: 'en', front: false, hz: 632 };
+const DEF = { vertical: true, pos: 0.5, band: 6, sens: 10, minLap: 3, size: 0, front: false };
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || 'null') || {}); } catch (e) { return Object.assign({}, d); } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const S = load(K_SET, DEF);
 const saveS = () => store(K_SET, S);
 /** 민감도 1 → 띠의 30%가 바뀌어야, 20 → 2%만 바뀌어도 지나간 걸로 봐요 */
 const thrOf = s => 0.30 * Math.pow(0.02 / 0.30, (s - 1) / 19);
-const SHORT = 0.06, GAPS = 0.12, LONG = 2.25;   // 규정 출발 신호: 짧은 삐 0.06초 3번(0.12초 간격) 뒤 긴 삐 2.25초
-const VOICE = { en: ['Riders ready. Watch the gate.', 'en-US'], ko: ['라이더 준비. 게이트를 보세요.', 'ko-KR'], off: ['', ''] };
 
-// ---------- 오디오 (출발 신호, 바퀴 삐) ----------
+// ---------- 오디오 (짧은 삐) ----------
 let ctx = null, master = null;
 const clockWin = []; let clockK = null;
 function ensureCtx() {
@@ -280,20 +261,6 @@ function tone(f, t, dur, vol) {
 }
 function hush() { while (playing.length) { try { playing.pop().stop(); } catch (e) {} } }
 function blip(f, ms, after) { if (!ctx) return; try { tone(f, ctx.currentTime + 0.01 + (after || 0), ms / 1000, 0.25); } catch (e) {} }
-function speak(text, lang) {
-  return new Promise(res => {
-    if (!text || !('speechSynthesis' in window)) { setTimeout(res, text ? 1800 : 600); return; }
-    let done = false;
-    const fin = () => { if (done) return; done = true; clearTimeout(to); res(); };
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang; u.rate = 0.95; u.volume = 1;
-    const v = speechSynthesis.getVoices().find(x => (x.lang || '').replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2)));
-    if (v) u.voice = v;
-    u.onend = fin; u.onerror = fin;
-    const to = setTimeout(fin, 1500 + text.length * 110);   // 말이 끝났다는 알림이 안 오는 폰도 있어요
-    try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
-  });
-}
 
 // ---------- 카메라: 띠를 지나는 순간 ----------
 const video = $('cam'), ov = $('ov'), ovc = ov.getContext('2d');
@@ -561,17 +528,8 @@ ov.addEventListener('pointerdown', e => {
   ov.addEventListener('pointercancel', up, { once: true });
 });
 
-// ---------- 신호등 ----------
-const lightEls = [...document.querySelectorAll('#lights i')];
-let lightTimers = [];
-function lights(n) { $('lights').hidden = n < 0; lightEls.forEach((el, i) => el.classList.toggle('on', i < n)); }
-function lightsAt(times) {
-  lightTimers.forEach(clearTimeout); lightTimers = [];
-  times.forEach((p, i) => lightTimers.push(setTimeout(() => lights(i + 1), Math.max(0, p - performance.now()))));
-}
-
 // ---------- 측정 흐름 ----------
-// off → idle → signal(출발 신호) → wait(첫 통과 기다림) → run(바퀴마다 기록) → idle
+// off → idle → wait(첫 통과 기다림) → run(바퀴마다 기록) → idle
 let mode = 'off', seqGen = 0, cur = DS.rider() || '';   // cur: 다음 라이더 ('-' = 연습, 저장 안 함)
 let live = null, t0 = 0, lastEv = 0;
 const today = new Date().toDateString();
@@ -585,22 +543,20 @@ function setMode(m, sub) {
   const st = $('state'), ck = $('clock'), mb = $('mainBtn'), sb = $('stopBtn');
   st.className = ck.className = '';
   if (m === 'idle') { st.textContent = sub || (shaky ? SHAKE_MSG : '준비를 누르면 시작해요'); if (!live) ck.textContent = '0.00'; }
-  if (m === 'signal') { st.className = 'sig'; st.textContent = sub || '출발 신호'; ck.textContent = '0.00'; }
   if (m === 'wait') { st.className = 'wait'; st.textContent = sub || '띠를 처음 지나면 시계가 시작돼요'; ck.textContent = '0.00'; }
   if (m === 'run') { st.className = ck.className = 'run'; st.textContent = sub || '재는 중 · 띠를 지날 때마다 한 바퀴'; }
   if (m === 'off') st.textContent = sub || '카메라를 켜 주세요';
   mb.disabled = m === 'off' || !!cal || (m === 'idle' && shaky);
-  mb.textContent = m === 'run' ? '손으로 한 바퀴' : (m === 'signal' || m === 'wait') ? '손으로 시작' : '준비';
-  mb.className = m === 'run' || m === 'signal' || m === 'wait' ? 'hand' : 'go';
-  sb.hidden = !(m === 'signal' || m === 'wait' || m === 'run');
+  mb.textContent = m === 'run' ? '손으로 한 바퀴' : m === 'wait' ? '손으로 시작' : '준비';
+  mb.className = m === 'run' || m === 'wait' ? 'hand' : 'go';
+  sb.hidden = !(m === 'wait' || m === 'run');
   sb.textContent = m === 'run' ? '끝내기' : '취소';
-  if (m !== 'signal') { lightTimers.forEach(clearTimeout); if (m !== 'wait') lights(-1); }
   showShake();
 }
 function mainPress(t) {
   if ($('mainBtn').disabled) return;
   if (mode === 'run') { addLap(t, true); return; }
-  if (mode === 'signal' || mode === 'wait') { stopSignal(); begin(t, true); return; }
+  if (mode === 'wait') { stopSignal(); begin(t, true); return; }
   if (mode === 'idle') arm();
 }
 // 손가락이 닿는 순간을 써요 (떼는 순간보다 0.1초쯤 빨라요). 키보드로 누르면 click으로 와요
@@ -613,38 +569,14 @@ $('stopBtn').addEventListener('click', () => {
 function arm() {
   if (!camStream || shaky) return;
   armed = false; quietN = 0;   // 띠에 이미 누가 서 있으면, 비워진 뒤부터 세요
-  if (S.signal) runSignal(); else setMode('wait');
+  ensureCtx(); blip(900, 70);   // 짧은 삐 한 번: 준비됐어요
+  setMode('wait');
 }
-async function runSignal() {
-  const gen = ++seqGen;
-  DS.sound.on('playback');
-  ensureCtx();
-  const [text, lang] = VOICE[S.voice] || VOICE.en;
-  setMode('signal', text || '출발 신호'); lights(0);
-  await speak(text, lang);
-  if (gen !== seqGen) return;
-  // 소리 장치 시계가 안 가면 삐가 안 나고 신호등이 한꺼번에 켜져요. 그럴 땐 멈추고 알려요
-  if (!(await DS.sound.ready(ctx))) { if (gen === seqGen) { stopSignal(); setMode('idle', '아이폰이 소리 장치를 막아서 신호를 못 냈어요. 출발 신호를 한 번 더 눌러 주세요.'); } return; }
-  if (gen !== seqGen) return;
-  $('state').textContent = '…';
-  // 첫 삐까지 0.1~2.7초 무작위로 기다려요. 소리는 오디오 시계에 미리 예약해서 화면이 바빠도 밀리지 않아요
-  const T0 = ctx.currentTime + 0.15 + 0.1 + Math.random() * 2.6, Tg = T0 + 3 * GAPS;
-  for (let i = 0; i < 3; i++) tone(S.hz, T0 + i * GAPS, SHORT);
-  tone(S.hz, Tg, LONG);
-  const times = [0, 1, 2, 3].map(i => outAt(T0 + i * GAPS));
-  lightsAt(times);
-  setTimeout(() => {
-    if (gen !== seqGen || mode !== 'signal') return;
-    setMode('wait', '출발! 띠를 처음 지나면 시계가 시작돼요');
-    lights(4);
-    setTimeout(() => { if (mode !== 'signal') lights(-1); }, 2500);
-  }, Math.max(0, times[3] - performance.now()));
-}
-function stopSignal() { seqGen++; hush(); try { speechSynthesis.cancel(); } catch (e) {} lightTimers.forEach(clearTimeout); lights(-1); }
+function stopSignal() { hush(); }
 
 function begin(t, manual) {
   t0 = t; lastEv = t;
-  live = { id: DS.newId(), rider: cur, at: new Date().toISOString(), laps: [], startHand: !!manual, sig: S.signal, sv: '', live: true };
+  live = { id: DS.newId(), rider: cur, at: new Date().toISOString(), laps: [], startHand: !!manual, sig: false, sv: '', live: true };
   runs.unshift(live); selId = live.id;
   setMode('run', manual ? '손으로 시작했어요' : '시작! 띠를 지날 때마다 한 바퀴');
   blip(1200, 120);
@@ -906,10 +838,9 @@ async function start() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('startErr').textContent = '이 브라우저는 카메라를 못 써요. 크롬이나 사파리로 열어 주세요.'; return; }
   $('startBtn').disabled = true;
   listenMotion();
-  // 소리 장치와 말소리는 버튼을 누른 순간에 깨워야 아이폰에서 나와요
-  DS.sound.on('playback');
+  // 소리 장치는 버튼을 누른 순간에 깨워야 아이폰에서 나와요. 말소리와 음악 재생은 쓰지 않아요(아이폰이 카메라 화면을 멈춰요)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   ensureCtx();
-  if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
   try {
     camStream = await openCamera();
     video.srcObject = camStream;
@@ -953,14 +884,11 @@ function fillSet() {
   $('sens').value = S.sens; $('sensLbl').textContent = `${S.sens} (띠의 ${Math.round(thrOf(S.sens) * 100)}%가 바뀌면 지나감)`;
   $('minLap').value = S.minLap; $('minLapLbl').textContent = `${S.minLap}초`;
   $('size').value = S.size; $('sizeLbl').textContent = S.size ? `띠 길이의 ${S.size}%` : '끔 (크기 상관없이 세요)';
-  $('signal').checked = S.signal; $('voice').value = S.voice; $('voice').disabled = !S.signal;
 }
 $('band').addEventListener('input', e => { S.band = +e.target.value; saveS(); resetDetect(); fillSet(); });
 $('sens').addEventListener('input', e => { S.sens = +e.target.value; saveS(); fillSet(); });
 $('minLap').addEventListener('input', e => { S.minLap = +e.target.value; saveS(); fillSet(); });
 $('size').addEventListener('input', e => { S.size = +e.target.value; saveS(); fillSet(); });
-$('signal').addEventListener('change', e => { S.signal = e.target.checked; saveS(); fillSet(); });
-$('voice').addEventListener('change', e => { S.voice = e.target.value; saveS(); });
 $('dirBtn').addEventListener('click', () => { S.vertical = !S.vertical; S.pos = 0.5; saveS(); resetDetect(); });
 async function reopenCam() {
   if (!camStream) return;
