@@ -52,7 +52,7 @@
           <p class="big">${F.sec(ms, 1)}<small style="font-size:20px">초</small></p>
           <p>틀린 것 ${bad}개 (하나에 +1초)</p>
           <p class="${r.isNew ? 'new' : 'dim'}">${r.isNew ? (r.prev != null ? '🎉 새 기록!' : '첫 기록!') : `내 최고 ${F.sec(r.best, 1)}초`}</p>
-          <div class="row"><button class="fbtn" type="button" data-a>한 판 더</button><button class="fbtn ghost" type="button" data-m>처음으로</button></div></div>`;
+          <div class="row"><button class="fbtn" type="button" data-a>한 판 더</button><button class="fbtn ghost" type="button" data-m>처음으로</button></div></div>`; F.hold(1000);
         W.body.querySelector('[data-a]').onclick = play;
         W.body.querySelector('[data-m]').onclick = menu;
       }

@@ -68,7 +68,7 @@
           <p class="big">${F.sec(rec)}<small style="font-size:20px">초</small></p>
           <p>반응 평균 ${F.sec(avg)}초 · 실수 ${miss}번 (한 번에 +0.1초)</p>
           <p class="${b.isNew ? 'new' : 'dim'}">${b.isNew ? (b.prev != null ? '🎉 새 기록!' : '첫 기록!') : `내 최고 ${F.sec(b.best)}초`}</p>
-          <div class="row"><button class="fbtn" type="button" data-a>한 판 더</button><button class="fbtn ghost" type="button" data-m>처음으로</button></div></div>`;
+          <div class="row"><button class="fbtn" type="button" data-a>한 판 더</button><button class="fbtn ghost" type="button" data-m>처음으로</button></div></div>`; F.hold(1000);
         W.body.querySelector('[data-a]').onclick = play;
         W.body.querySelector('[data-m]').onclick = menu;
       }

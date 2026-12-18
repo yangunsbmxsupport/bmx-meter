@@ -293,7 +293,7 @@
           <p>${moves}번 움직임${peeks ? ` · 미리 보기 ${peeks}번 (+${peeks * 5}초)` : ''}</p>
           <p class="${b.isNew ? 'new' : 'dim'}">${b.isNew ? (b.prev != null ? `최고 기록! 전에는 ${F.sec(b.prev, 1)}초` : '첫 기록!') : `내 최고 ${F.sec(b.best, 1)}초`}</p>
           <div class="row"><button class="fbtn" data-a>${day ? '다른 그림' : '한 판 더'}</button>${!day && n < 6 ? `<button class="fbtn ghost" data-nx>${n + 1}×${n + 1} 도전</button>` : ''}<button class="fbtn ghost" data-h>처음으로</button></div>`;
-        W.body.querySelector('.row').replaceWith(box);
+        W.body.querySelector('.row').replaceWith(box); F.hold(1000);
         box.querySelector('[data-a]').onclick = () => play(day ? 4 : n);
         const nx = box.querySelector('[data-nx]'); if (nx) nx.onclick = () => play(n + 1);
         box.querySelector('[data-h]').onclick = menu;
