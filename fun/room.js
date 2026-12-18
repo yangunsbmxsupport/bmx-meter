@@ -1,5 +1,6 @@
 // 대세 게임방: 메뉴로는 안 보여요. 네모를 그리거나, 한 번 찾은 게임 모양을 다시 그리면 열려요.
-// 퀴즈 하나를 맞히면 게임이 열려요. 틀리면 바로 다른 문제, 3번 연속 틀리면 10분 쉬기.
+// 퀴즈를 맞히면 게임이 열려요: 그 아이의 오늘 판수만큼 (1판째 1문제 … 5판째부터 5문제, 날짜가 바뀌면 다시 1문제).
+// 문제가 3개 넘게 나오면 반쯤은 셈 문제라서 고정 문제가 천천히 줄어요. 틀리면 바로 다른 문제, 3번 연속 틀리면 10분 쉬기.
 // 문제: 상식·넌센스·영어·BMX는 모든 학년, 학교에서 배우는 문제는 그 학년부터 (fun/q0~q7.js, 필요할 때만 받아요)
 // 셈 문제와 랩타임 문제는 숫자를 매번 새로 만들어요. 한 번 본 문제는 그 아이에게 다시 안 나와요 (다 보면 처음부터)
 (function () {
@@ -82,10 +83,10 @@
     }
     return null;
   }
-  async function question(g) {
+  async function question(g, many) {
     const t = Math.random();
-    if (t < 0.18) return math(g);
-    if (t < 0.25) return lap(g);
+    if (t < (many ? 0.5 : 0.18)) return math(g);
+    if (t < (many ? 0.57 : 0.25)) return lap(g);
     return (await fixed(g)) || math(g);
   }
 
@@ -94,11 +95,10 @@
     if (!document.getElementById('dsFunRoomCss')) { const s = document.createElement('style'); s.id = 'dsFunRoomCss'; s.textContent = css; document.head.appendChild(s); }
     const G = games()[target];
     const W = F.open('대세 게임방');
-    const rest = F.resting();
-    if (rest) return F.rest(W, rest);
     const qs = F.ls.get(KQ, {});
     if (!F.admin() && qs.until && Date.now() < qs.until) return F.rest(W, qs.until, '퀴즈를 3번 연속 틀렸어요', '조금 쉬었다가 다시 와요. 새 문제가 기다리고 있어요');
     let alive = true; W.onClose(() => { alive = false; });
+    const need = F.need(); let got = 0;
     if (window.Daese && Daese.quizFetch) Daese.quizFetch();
     if (!F.grade()) askGrade(ask); else ask();
 
@@ -114,12 +114,12 @@
     async function ask() {
       W.note(F.gradeName(F.grade()));
       W.body.innerHTML = `<div class="fcard"><p class="dim">문제 가져오는 중…</p></div>`;
-      const g = F.grade(), Q = await question(g);
+      const g = F.grade(), Q = await question(g, need >= 3);
       if (!alive) return;
       const opts = mix([Q.a, ...Q.w]), long = opts.some(o => o.length > 11 || o.split(' ').some(w => w.length > 5));   // 좁은 폰에서 넘치지 않게 한 줄에 하나
       W.body.innerHTML = `<div class="fcard"><p class="dim"></p><div class="qq"></div><div class="qa${long ? ' one' : ''}"></div><p class="dim" data-m></p></div>`;
       const nm = G ? G.name : '게임방', c = nm.charCodeAt(nm.length - 1), jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0;   // 받침 있으면 '이', 없으면 '가'
-      W.body.querySelector('.dim').textContent = `맞히면 ${G ? G.icon + ' ' : ''}${nm}${jong ? '이' : '가'} 열려요`;
+      W.body.querySelector('.dim').textContent = need > 1 ? `${need}문제 맞히면 ${G ? G.icon + ' ' : ''}${nm}${jong ? '이' : '가'} 열려요 · ${got + 1}/${need}` : `맞히면 ${G ? G.icon + ' ' : ''}${nm}${jong ? '이' : '가'} 열려요`;
       W.body.querySelector('.qq').textContent = Q.q;
       const box = W.body.querySelector('.qa');
       opts.forEach((o, i) => {
@@ -138,8 +138,9 @@
           F.beep(1320, 0.12); F.vib(20);
           s.wrong = 0; F.ls.set(KQ, s);
           if (qo && qo.ok >= 100) F.egg('quiz100');   // 기록장 값과 같은 수 (다른 폰에서 맞힌 것도 쳐요)
-          W.body.querySelector('[data-m]').textContent = '딩동댕! 🎉';
-          setTimeout(() => alive && go(), 700);
+          got++;
+          W.body.querySelector('[data-m]').textContent = got >= need ? '딩동댕! 🎉' : `딩동댕! ${need - got}문제 남았어요`;
+          setTimeout(() => alive && (got >= need ? go() : ask()), got >= need ? 700 : 900);
         } else {
           b.classList.add('no'); F.beep(180, 0.25); F.vib([40, 60, 40]);
           s.wrong = (s.wrong || 0) + 1;
@@ -161,6 +162,7 @@
     function start(k) {
       const g = games()[k];
       if (!g) return grid();
+      F.grant(k);   // 퀴즈를 다 맞혔으니 한 판 표
       if (g.run) { if (!F.turn(W)) return; W.close(); if (window[g.run]) window[g.run](); return; }
       if (g.href) { if (!F.turn(W)) return; if (window.DaeseFunPass) window.DaeseFunPass(); location.href = g.href; return; }
       W.close();
