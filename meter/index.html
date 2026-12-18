@@ -735,7 +735,7 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   }
 
   // BMX 레이싱 자전거 (사진 기준): 짧은 체인 스테이, 낮은 시트 튜브, 긴 탑 튜브·다운 튜브, 75도 헤드 튜브, 높은 라이저 바
-  const R = 51, rear = [-100, 0], front = [112, 0], bb = [-29, 4], cl = 30;
+  const R = 51, rear = [-100, 0], front = [114, 0], bb = [-29, 4], cl = 30;
   // 멈추면 페달이 수평이고 가까운 쪽 발이 앞 (사진의 대기 자세), 굴리면 크랭크가 돌아요
   const lv = Math.round(crank / (2 * Math.PI)) * 2 * Math.PI, ca = crank + (lv - crank) * (1 - Math.min(1, rpm / 20));
   const p1 = [bb[0] + cl * Math.cos(ca), bb[1] + cl * Math.sin(ca)];
@@ -743,7 +743,7 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   // 몸 (사진 비율): 멈춤 = 서서 상체 숙이고 팔 편 대기 자세, 굴림 = 엉덩이 내리고 팔 굽힌 낮은 자세
   const a = Math.min(1, rpm / 50), bob = 4 * Math.sin(2 * ca) * Math.min(1, rpm / 60);
   const hip = mix([-55, 180], [-45, 156 + bob], a), shoulder = mix([43, 228], [46, 200 + bob], a), head = mix([75, 266], [79, 236 + bob], a);   // 헬멧은 어깨 위 앞쪽, 목이 살짝 보이게
-  const grip = [93, 113];
+  const grip = [97.3, 113];   // 핸들바 끝: 포크·헤드 튜브와 같은 각도, 스템만큼 앞으로
   // 옷은 보내 주신 사진의 가운데 선수처럼: 남색 저지·흰 소매, 남색 바지, 흰 양말, 흰 클릿 신발
   const NAVY = '#2c44b0', NAVY2 = '#1d2c78', EDGE = 'rgba(255,255,255,.22)';
   const poly = (pts, col) => { ctx.beginPath(); pts.forEach((v, i) => { const q = P(v); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
@@ -819,14 +819,17 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   circ(bb, 17); ctx.strokeStyle = grey(0.75); ctx.lineWidth = 3 * s; ctx.stroke();
 
   // 프레임
-  const seat = [-42, 50], headTop = [79, 79], headBot = [86, 53];
+  const seat = [-42, 50], headBot = [100.1, 60.4], headTop = [94.3, 85.8];   // 앞바퀴 축 → 포크 → 헤드 튜브 → 스템 → 라이저 바가 옆에서 보면 한 줄 (약 77도)
   line(rear, bb, 5, ACC); line(rear, seat, 4.5, ACC); line(bb, seat, 7, ACC); line(seat, headTop, 7, ACC);
   line(bb, headBot, 8, ACC); line(headBot, headTop, 9, ACC);
   line(headBot, front, 5.5, grey(0.8));                                         // 포크
   line(seat, [-38, 60], 4, grey(0.6)); line([-49, 61], [-24, 65], 7, grey(0.25));   // 낮게 내린 안장
   // 스티어러 + 스템 + 높은 라이저 바 (가로대는 점으로)
-  line(headTop, [77, 87], 6, grey(0.7)); line([77, 87], [87, 90], 6, grey(0.7));
-  line([87, 90], grip, 5.5, grey(0.85)); circ([90, 101], 3.5); ctx.fillStyle = grey(0.7); ctx.fill();
+  const steer = [92.96, 91.65], barLow = [102, 92.6];   // 스티어러 끝 → 스템이 앞으로 살짝 → 바는 다시 포크와 같은 각도로
+  line(headTop, steer, 6, grey(0.7));                                              // 스티어러
+  line(barLow, grip, 5.5, grey(0.85));                                             // 라이저 바 (포크와 나란히)
+  line([steer[0] - 2, steer[1] - 0.5], [barLow[0] + 2, barLow[1] + 0.5], 7, grey(0.55));   // 스템
+  circ(mix(barLow, grip, 0.5), 3.5); ctx.fillStyle = grey(0.7); ctx.fill();         // 가로대 (점)
 
   // 크랭크 + 페달
   line(bb, p2, 5, grey(0.55)); line(bb, p1, 5, grey(0.9));
