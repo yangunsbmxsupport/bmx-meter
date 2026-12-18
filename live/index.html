@@ -78,7 +78,8 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .row .left{margin-right:auto}
 .row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;cursor:pointer}
 .row .go{background:var(--acc);color:#000;border-color:var(--acc)}
-@media (max-width:560px){h1,.tic{display:none}.home span{display:none}#net{font-size:12px}header{gap:6px}header button{padding:0 9px}}
+@media (max-width:560px){h1,.tic{display:none}.home span{display:none}#net{font-size:12px;flex:1 1 calc(100% - 100px)}header{gap:6px;flex-wrap:wrap}header button{flex:1 1 0;padding:0 4px;font-size:13px}}
+/* 폰 세로: 버튼 넷은 둘째 줄에 고르게, 연결 상태 글자는 첫 줄에 잘리지 않게 */
 /* 전체 화면: 머리줄·아래 줄을 숨기고 아이 칸만 크게. 폰·패드는 가로로 돌리면 저절로, 노트북은 전체 화면 버튼으로 */
 body.clean header,body.clean #snBar{display:none!important}
 body.clean.peek header{display:flex!important}body.clean.peek #snBar{display:flex!important}
