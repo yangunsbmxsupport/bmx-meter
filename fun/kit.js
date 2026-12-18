@@ -67,20 +67,31 @@
     } catch (e) {}
   };
 
-  // 연속 5판 하면 30분 쉬기 (이 기기에서). 판을 시작할 때마다 F.turn(창) — 쉬는 중이면 안내를 띄우고 false
+  // 게임은 무제한이에요. 대신 판마다 퀴즈를 풀어요: 그 아이의 오늘 1판째 1문제, 2판째 2문제 … 5판째부터는 5문제 (날짜가 바뀌면 다시 1문제)
+  // 퀴즈를 다 맞히면 F.grant(게임) 표가 생기고, 판을 시작할 때 F.turn(창) 이 표를 쓰고 오늘 판수를 하나 올려요.
+  // 표 없이 다시 하려고 하면 그 게임 퀴즈로 다시 보내요. 관리자 모드인 동안(양꼬치님 시험용)은 표 없이 되고 퀴즈도 늘 1문제예요
   F.ls = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const TK = 'daese_fun_turn', REST = 30 * 60e3;
-  // 관리자 모드인 동안(양꼬치님 시험용)은 쉬기 없이 계속 돼요
+  const KD = 'daese_fun_day', MAXQ = 5;
+  try { localStorage.removeItem('daese_fun_turn'); } catch (e) {}   // 예전 '5판 하면 30분 쉬기' 기록 지우기
   F.admin = () => { try { return !!(window.Daese && Daese.admin && Daese.admin()); } catch (e) { return false; } };
-  F.resting = () => { if (F.admin()) return 0; const s = F.ls.get(TK, {}); return s.until && Date.now() < s.until ? s.until : 0; };
+  const day = () => { const d = F.ls.get(KD, {}); return d.d === F.today() ? d : { d: F.today(), n: {} }; };
+  F.played = () => day().n[F.rider() || '_'] || 0;
+  F.need = () => F.admin() ? 1 : Math.min(MAXQ, F.played() + 1);
+  let ticket = '';
+  F.cur = '';
+  F.grant = k => { ticket = k || 'game'; F.cur = k || F.cur; };
+  F.resting = () => 0;   // 예전 이름 (쉬기 없어요)
   F.turn = function (W) {
-    if (F.admin()) return true;
-    const s = F.ls.get(TK, {}), now = Date.now();
-    if (s.until && now < s.until) { F.rest(W, s.until); return false; }
-    if (!s.last || now - s.last > REST) s.n = 0;
-    s.n = (s.n || 0) + 1; s.last = now; s.until = 0;
-    if (s.n >= 5) { s.until = now + REST; s.n = 0; }
-    F.ls.set(TK, s); return true;
+    if (!ticket && !F.admin()) { if (W) W.close(); F.again(F.cur); return false; }
+    ticket = '';
+    const d = day(), r = F.rider() || '_'; d.n[r] = (d.n[r] || 0) + 1; F.ls.set(KD, d);
+    return true;
+  };
+  /** 다시 하기: 그 게임 퀴즈부터 */
+  F.again = k => {
+    if (!k || !window.DaeseFunLoad) return;
+    const go = () => F.room ? F.room(k) : null;
+    F.room ? go() : window.DaeseFunLoad('room').then(go).catch(() => window.Daese && Daese.toast('인터넷이 있어야 열려요', 'err'));
   };
 
   // 학년: 아이(이니셜)마다 한 번 고르면 이 기기에 남고, 3월마다 한 학년씩 저절로 올라가요. 9 = 중3 이상
@@ -92,13 +103,13 @@
   F.rest = function (W, until, head, text) {
     const m = Math.max(1, Math.ceil((until - Date.now()) / 60e3));
     W.body.innerHTML = `<div class="fcard"><h3></h3><p class="big">${m}<small style="font-size:20px">분</small></p><p></p><div class="row"><button class="fbtn ghost" type="button">닫기</button></div><button class="lk" type="button" style="background:none;border:0;color:#666;font:12px 'Noto Sans KR',sans-serif;text-decoration:underline;margin-top:10px;cursor:pointer">양꼬치님 풀기</button></div>`;
-    W.body.querySelector('h3').textContent = head || '게임 5판 했어요';
+    W.body.querySelector('h3').textContent = head || '조금 쉬어요';
     W.body.querySelectorAll('p')[1].textContent = text || '눈이랑 손가락 좀 쉬고, 조금 있다 다시 와요';
     W.body.querySelector('button').onclick = W.close;
     // 관리자 코드를 넣으면 쉬기가 풀리고, 관리자 모드인 동안(창을 닫거나 30분 안 쓰면 꺼져요)은 쉬기 없이 돼요
     W.body.querySelector('.lk').onclick = async () => {
       if (!window.Daese || !Daese.adminLogin) return;
-      if (F.admin() || await Daese.adminLogin()) { F.ls.set(TK, {}); F.ls.set('daese_fun_quiz', {}); W.close(); Daese.toast('풀었어요. 관리자 모드인 동안은 쉬기 없이 돼요', 'ok'); }
+      if (F.admin() || await Daese.adminLogin()) { F.ls.set('daese_fun_quiz', {}); W.close(); Daese.toast('풀었어요. 관리자 모드인 동안은 쉬기 없이 돼요', 'ok'); }
     };
     W.note('');
   };

@@ -4,7 +4,7 @@
 // 게임 코드는 열 때만 받아서 첫 화면 무게는 그대로예요. 대세 도구 쓰는 데는 아무 영향이 없어요.
 // 새 게임 넣기: GAMES에 한 줄 (모양, 이름, 그림, 숨은 비밀 키 = 파일 이름) + fun/<키>.js 에 Fun.<키> = function () {…}
 (function () {
-  const V = 13;
+  const V = 14;
   const GAMES = window.DaeseFunGames = {
     puzzle: { shape: 'O', name: '대세 퍼즐', icon: '🧩' },
     gonogo: { shape: 'V', name: '출발 신호 참기', icon: '🚦' },
@@ -12,7 +12,7 @@
     stroop: { shape: 'C', name: '색깔 헷갈리기', icon: '🎨' },
     lapmath: { shape: 'L', name: '랩타임 계산', icon: '⏱️' },
     line: { name: '라인 그리기', icon: '🛣️', href: 'line/' },   // 경기장 이름 3초 꾹 (weather.js), 따로 있는 페이지
-    game: { name: 'BMX 펌핑 게임', icon: '🚲', run: 'DaesePump' }   // 첫 화면 자전거 그림 꾹 (index.html), 열 때마다 1판으로 세요
+    game: { name: 'BMX 펌핑 게임', icon: '🚲', run: 'DaesePump' }   // 첫 화면 자전거 그림 꾹 (index.html). 끝나고 다시 할 때도 한 판으로 세요 (퀴즈부터)
   };
   let busy = false;
   const add = src => new Promise((ok, no) => {
@@ -37,14 +37,13 @@
         if (arg) { try { localStorage.setItem('daese_line_track', arg); } catch (e) {} }
         if (!found) { pass(); location.href = GAMES[key].href + (arg ? '?t=' + encodeURIComponent(arg) : ''); return; }
       }
-      if (GAMES[key] && GAMES[key].run && !found) {   // 처음 찾을 때는 바로 (쉬는 중이면 쉬기 안내)
+      if (GAMES[key] && GAMES[key].run && !found) {   // 처음 찾을 때는 퀴즈 없이 바로 (오늘 판수에는 세요)
         await add('kit');
-        const until = Fun.resting();
-        if (until) { Fun.rest(Fun.open('대세 게임방'), until); return; }
-        Fun.turn(null); window[GAMES[key].run](); return;
+        Fun.grant(key); Fun.turn(null); window[GAMES[key].run](); return;
       }
       const files = key === 'room' || found ? ['kit', 'room'] : ['kit', key];
       await files.reduce((p, f) => p.then(() => add(f)), Promise.resolve());
+      if (key !== 'room' && !found) Fun.grant(key);   // 처음 찾을 때는 퀴즈 없이 한 판
       key === 'room' ? Fun.room() : found ? Fun.room(key) : Fun[key]();
     } catch (e) { window.Daese && Daese.toast('인터넷이 있어야 열려요', 'err'); }
     finally { busy = false; }
