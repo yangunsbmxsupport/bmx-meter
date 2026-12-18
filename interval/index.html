@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 인터벌 · 달리기·쉬기 반복 타이머</title>
-<meta name="claude:search" content="대세 인터벌: 인터벌 시간, 쉬는 시간, 라운드 수를 정하면 인터벌과 쉬기를 번갈아 세어 주는 인터벌 타이머 웹페이지예요. 큰 숫자로 남은 초를 보여 주고, 인터벌 앞마다 목소리로 셋, 둘, 하나를 센 뒤 대세 게이트·랜덤게이트와 같은 출발 신호 삐 삐 삐 삐— 소리가 나요. 인터벌이 끝나면 쉬어, 몇 라운드 남았어요를 말하고 마지막에는 끝! 수고했어요. 목소리 켜기·끄기, BMX 스프린트 10초·쉬기 50초 같은 빠른 설정, 잠깐 멈춤·계속, 화면 꺼짐 막기가 있어요. 기록은 저장하지 않고 설정은 이 기기에만 남아요.">
+<meta name="claude:search" content="대세 인터벌: 인터벌 시간, 쉬는 시간, 라운드 수를 정하면 인터벌과 쉬기를 번갈아 세어 주는 인터벌 타이머 웹페이지예요. 큰 숫자로 남은 초를 보여 주고, 인터벌 앞마다 목소리로 셋, 둘, 하나를 센 뒤 대세 게이트·랜덤게이트와 같은 출발 신호 삐 삐 삐 삐— 소리가 나요. 인터벌이 끝나면 쉬어를 말하고 마지막에는 끝! 수고했어요. 목소리 켜기·끄기, BMX 스프린트 10초·쉬기 50초 같은 빠른 설정, 잠깐 멈춤·계속, 화면 꺼짐 막기가 있어요. 기록은 저장하지 않고 설정은 이 기기에만 남아요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -242,8 +242,7 @@ function fire(e) {
   } else if (e.k === 'rest') {
     if (ctx) { const c = ctx.currentTime + 0.02; tone(1047, c, 0.1); tone(1047, c + 0.16, 0.1); }
     if (S.voice) {
-      const left = e.left === 1 ? '마지막 한 라운드 남았어요' : `${e.left}라운드 남았어요`;
-      setTimeout(() => { if (mode !== 'run') return; if (clips['쉬어'] || P.R < 8) speak('쉬어'); else speak(`쉬어. ${left}`); }, 300);
+      setTimeout(() => { if (mode === 'run') speak('쉬어'); }, 300);   // 짧게 (길면 운동하다 맥이 빠져요)
     }
   } else if (e.k === 'end') {
     if (ctx) { const c = ctx.currentTime + 0.02; [784, 988, 1175, 1568].forEach((f, i) => tone(f, c + i * 0.13, i === 3 ? 0.45 : 0.11)); }
