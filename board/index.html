@@ -105,6 +105,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .st{background:#1f1f1f;border-radius:10px;padding:8px 12px}
 .st span{display:block;font-size:13px;color:var(--dim)}
 .st b{font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums}
+.st b.pk{color:var(--acc)}
+.st b.pk small{color:var(--dim)}
 .st small{font-size:13px;color:var(--dim)}
 .st>small{display:block;margin-top:2px}
 .tbl{overflow-x:auto}
@@ -928,8 +930,8 @@ function drawStats() {
     const lastRiders = new Set(all.filter(o => dayKey(o.at) === last.key).map(o => o.rider)).size;
     $('statTitle').textContent = `팀 전체 · ${bare(k)}`;
     $('stats').innerHTML = [
-      tile('팀 최고 기록', val(teamBest.v[k]), `${esc(teamBest.rider)} · ${day(teamBest.at)}`),
-      tile(isRace() ? '나간 대회' : '훈련한 날', days.length + (isRace() ? '<small>번</small>' : '<small>일</small>'), `처음 ${day(days[0].at)} ·<wbr> 마지막 ${day(last.at)}`),
+      tile('팀 최고 기록', val(teamBest.v[k]), `${esc(teamBest.rider)} · ${day(teamBest.at)}`, 'pk'),
+      tile(isRace() ? '나간 대회' : '훈련한 날', days.length + (isRace() ? '<small>번</small>' : '<small>일</small>'), `처음 ${day(days[0].at)} ·<wbr> 마지막 ${day(last.at)}`, 'pk'),
       tile('선수', riders.size + '<small>명</small>', `마지막 ${W()} ${lastRiders}명 참여`),
       tile('모든 기록', all.length + '<small>번</small>', '')
     ].join('');
@@ -950,7 +952,7 @@ function drawStats() {
     tile('최근 ' + W(), val(last.best.v[k]), `${day(last.at)} · ${isRace() ? esc(last.best.v['대회'] || '') : rides(last.n)}`),
     tile('지난번보다', esc(changeText(k, cPrev, true)), prev ? `${day(prev.at)} ${esc(fmt(k, prev.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cPrev)),
     tile('처음보다', esc(changeText(k, cFirst, true)), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cFirst)),
-    tile('최고 기록', val(best.v[k]), day(best.at)),
+    tile('최고 기록', val(best.v[k]), day(best.at), 'pk'),
     tile('평균', val(Math.round(avg * 10) / 10), isRace() ? `대회 ${ss.length}번 기준` : `훈련한 날 ${ss.length}일 기준`),
     tile('팀 순위', rank + '<small>위</small>', `팀 최고 ${esc(fmt(k, teamBest.v[k]))} ${esc(unit(k))} (${esc(teamBest.rider)})`)
   ].join('');
