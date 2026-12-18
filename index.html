@@ -170,13 +170,16 @@ a.guide .go{margin-left:auto;font-size:22px;color:#666}
     bike.src = img.src; bike.alt = '';
     bike.style.cssText = 'position:fixed;z-index:59;pointer-events:none;width:120px;height:120px;bottom:calc(18% + env(safe-area-inset-bottom));left:0;filter:drop-shadow(0 6px 10px rgba(255,61,154,.6))';
     document.body.appendChild(bike);
-    const W = innerWidth, flip = '';   // 거꾸로 윌리: 자전거는 앞(오른쪽)을 본 채로 뒤로(왼쪽) 굴러가요
+    const W = innerWidth, flip = '';   // 거꾸로 윌리: 앞(오른쪽)을 본 채로 뒷바퀴를 들고 뒤로(왼쪽) 굴러가요
     const x0 = back ? W + 20 : -140, x1 = back ? -140 : W + 20, mid = (x0 + x1) / 2;
+    // 윌리는 뒷바퀴를 축으로 앞바퀴를, 거꾸로 윌리는 앞바퀴를 축으로 뒷바퀴를 들어요
+    const sg = back ? 1 : -1, up = back ? 0 : -1;
+    bike.style.transformOrigin = back ? '80% 88%' : '20% 88%';
     const a = bike.animate([
       { transform: `translateX(${x0}px)${flip} rotate(0deg)` },
-      { transform: `translateX(${x0 + (mid - x0) * 0.4}px)${flip} rotate(-28deg) translateY(-10px)`, offset: 0.3 },
-      { transform: `translateX(${mid}px)${flip} rotate(-32deg) translateY(-14px)`, offset: 0.55 },
-      { transform: `translateX(${mid + (x1 - mid) * 0.5}px)${flip} rotate(-24deg) translateY(-8px)`, offset: 0.8 },
+      { transform: `translateX(${x0 + (mid - x0) * 0.4}px)${flip} rotate(${sg * 28}deg) translateY(${up * 10}px)`, offset: 0.3 },
+      { transform: `translateX(${mid}px)${flip} rotate(${sg * 32}deg) translateY(${up * 14}px)`, offset: 0.55 },
+      { transform: `translateX(${mid + (x1 - mid) * 0.5}px)${flip} rotate(${sg * 24}deg) translateY(${up * 8}px)`, offset: 0.8 },
       { transform: `translateX(${x1}px)${flip} rotate(0deg)` }
     ], { duration: back ? 2800 : 2200, easing: 'ease-in-out' });
     try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
