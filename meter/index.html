@@ -227,7 +227,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
  </div>
 </div>
 <script src="../daese.js?v=44"></script>
-<script src="fun.js?v=6"></script>
+<script src="fun.js?v=7"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -716,43 +716,44 @@ const grey = (v, a = 1) => `rgba(${Math.round(v * 255)},${Math.round(v * 255)},$
 const fireOut = a => `rgba(255,82,13,${a})`, fireIn = a => `rgba(255,217,51,${a})`;
 
 function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
-  const s = Math.min(w / 380, h / 290), gy = h * 0.86;
-  const P = v => [w / 2 + ox + v[0] * s, gy - (v[1] + 50) * s];
+  // 비율은 보내 주신 BMX 사진 그대로 (바퀴 반지름 51, 휠베이스 200 기준), 화면에 맞게 전체를 0.8배
+  const s = Math.min(w / 380, h / 290) * 0.8, gy = h * 0.86;
+  const P = v => [w / 2 + ox + v[0] * s, gy - (v[1] + 51) * s];
   const line = (a, b, lw, col) => { const p = P(a), q = P(b); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = col; ctx.lineWidth = lw * s; ctx.lineCap = 'round'; ctx.stroke(); };
   const circ = (c, r) => { const p = P(c); ctx.beginPath(); ctx.arc(p[0], p[1], r * s, 0, Math.PI * 2); };
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const wheelAng = crank * ratio(), travelled = -wheelAng * 50 * s;
+  const wheelAng = crank * ratio(), travelled = -wheelAng * 51 * s;
 
   // 땅과 속도선
   ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.strokeStyle = grey(0.35); ctx.lineWidth = 2; ctx.stroke();
-  const gap = 60 * s; let x = -(travelled % gap);
-  ctx.strokeStyle = grey(0.3); ctx.lineWidth = Math.max(2, 4 * s); ctx.lineCap = 'round';
-  while (x < w + gap) { ctx.beginPath(); ctx.moveTo(x, gy + 10 * s); ctx.lineTo(x + 22 * s, gy + 10 * s); ctx.stroke(); x += gap; }
+  const gap = 75 * s; let x = -(travelled % gap);
+  ctx.strokeStyle = grey(0.3); ctx.lineWidth = Math.max(2, 5 * s); ctx.lineCap = 'round';
+  while (x < w + gap) { ctx.beginPath(); ctx.moveTo(x, gy + 12 * s); ctx.lineTo(x + 28 * s, gy + 12 * s); ctx.stroke(); x += gap; }
   if (rpm > 95) {
     const a = Math.min(0.8, (rpm - 95) / 60);
-    [170, 125, 80, 35].forEach((y, i) => { const len = 50 + (i % 2) * 30, st = -190 - (i % 2) * 15; line([st, y], [st + len, y], 3, `rgba(255,255,255,${a})`); });
+    [200, 150, 100, 45].forEach((y, i) => { const len = 60 + (i % 2) * 35, st = -215 - (i % 2) * 18; line([st, y], [st + len, y], 3.5, `rgba(255,255,255,${a})`); });
   }
 
-  // BMX 레이싱 자전거 옆모습 (사진 기준): 20인치 바퀴, 짧은 체인 스테이, 낮은 탑 튜브, 높은 라이저 바
-  const rear = [-100, 0], front = [100, 0], bb = [-34, 6], cl = 22, R = 49;
+  // BMX 레이싱 자전거 (사진 기준): 짧은 체인 스테이, 낮은 시트 튜브, 긴 탑 튜브·다운 튜브, 75도 헤드 튜브, 높은 라이저 바
+  const R = 51, rear = [-100, 0], front = [100, 0], bb = [-29, 4], cl = 30;
   // 멈추면 페달이 수평이고 가까운 쪽 발이 앞 (사진의 대기 자세), 굴리면 크랭크가 돌아요
   const lv = Math.round(crank / (2 * Math.PI)) * 2 * Math.PI, ca = crank + (lv - crank) * (1 - Math.min(1, rpm / 20));
   const p1 = [bb[0] + cl * Math.cos(ca), bb[1] + cl * Math.sin(ca)];
   const p2 = [bb[0] - cl * Math.cos(ca), bb[1] - cl * Math.sin(ca)];
-  // 몸: 멈춤 = 서서 상체 숙이고 팔 편 대기 자세, 굴림 = 엉덩이 내리고 팔 굽힌 낮은 자세
-  const a = Math.min(1, rpm / 50), bob = 3 * Math.sin(2 * ca) * Math.min(1, rpm / 60);
-  const hip = mix([-40, 128], [-34, 108 + bob], a), shoulder = mix([36, 162], [34, 140 + bob], a), head = mix([63, 165], [60, 141 + bob], a);
-  const grip = [85, 113];
+  // 몸 (사진 비율): 멈춤 = 서서 상체 숙이고 팔 편 대기 자세, 굴림 = 엉덩이 내리고 팔 굽힌 낮은 자세
+  const a = Math.min(1, rpm / 50), bob = 4 * Math.sin(2 * ca) * Math.min(1, rpm / 60);
+  const hip = mix([-55, 180], [-45, 156 + bob], a), shoulder = mix([43, 228], [46, 200 + bob], a), head = mix([80, 228], [83, 197 + bob], a);
+  const grip = [93, 113];
 
   // 먼 쪽 다리
-  const k2 = joint(hip, p2, 64, 64, true);
-  line(hip, k2, 15, grey(0.45)); line(k2, p2, 12, grey(0.45)); line([p2[0] - 7, p2[1]], [p2[0] + 13, p2[1]], 7, grey(0.45));
+  const k2 = joint(hip, p2, 95, 95, true);
+  line(hip, k2, 19, grey(0.45)); line(k2, p2, 15, grey(0.45)); line([p2[0] - 8, p2[1] + 2], [p2[0] + 16, p2[1] + 2], 9, grey(0.45));
 
   // 바퀴
   for (const c of [rear, front]) {
-    circ(c, R - 2); ctx.strokeStyle = grey(0.85); ctx.lineWidth = 8 * s; ctx.stroke();
+    circ(c, R - 3); ctx.strokeStyle = grey(0.85); ctx.lineWidth = 7 * s; ctx.stroke();
     circ(c, R - 9); ctx.strokeStyle = grey(0.5); ctx.lineWidth = 2.5 * s; ctx.stroke();
-    for (let k = 0; k < 8; k++) { const t = wheelAng + k * Math.PI / 4; line(c, [c[0] + (R - 9) * Math.cos(t), c[1] + (R - 9) * Math.sin(t)], 1.2, grey(0.55)); }
+    for (let k = 0; k < 9; k++) { const t = wheelAng + k * Math.PI / 4.5; line(c, [c[0] + (R - 9) * Math.cos(t), c[1] + (R - 9) * Math.sin(t)], 1.2, grey(0.55)); }
     circ(c, 4); ctx.fillStyle = grey(0.7); ctx.fill();
   }
 
@@ -766,50 +767,50 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(c1[0], c1[1], t[0], t[1]); ctx.quadraticCurveTo(c2[0], c2[1], b[0], b[1]); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
     };
     for (const c of [rear, front]) {
-      circ(c, R); ctx.strokeStyle = fireOut(0.85 * fire); ctx.lineWidth = 10 * s; ctx.stroke();
+      circ(c, R); ctx.strokeStyle = fireOut(0.85 * fire); ctx.lineWidth = 11 * s; ctx.stroke();
       for (let k = 0; k < 9; k++) {
         const t = Math.PI * (0.55 + k * 0.12), base = [c[0] + (R + 1) * Math.cos(t), c[1] + (R + 1) * Math.sin(t)];
-        const fl = 0.5 + 0.5 * Math.sin(time * 23 + k * 1.7 + c[0]), len = (22 + 26 * fl) * fire;
-        flame(base, len, 9 * fire, fireOut(0.9)); flame(base, len * 0.6, 5 * fire, fireIn(0.95));
+        const fl = 0.5 + 0.5 * Math.sin(time * 23 + k * 1.7 + c[0]), len = (26 + 30 * fl) * fire;
+        flame(base, len, 10 * fire, fireOut(0.9)); flame(base, len * 0.6, 6 * fire, fireIn(0.95));
       }
     }
     for (let k = 0; k < 5; k++) {
-      const fl = 0.5 + 0.5 * Math.sin(time * 17 + k * 2.3), base = [-152 - k * 10, -48], m = fire * (1 - k * 0.15);
-      flame(base, (14 + 18 * fl) * m, 7 * fire, fireOut(0.8)); flame(base, (8 + 10 * fl) * m, 4 * fire, fireIn(0.9));
+      const fl = 0.5 + 0.5 * Math.sin(time * 17 + k * 2.3), base = [-155 - k * 12, -49], m = fire * (1 - k * 0.15);
+      flame(base, (16 + 20 * fl) * m, 8 * fire, fireOut(0.8)); flame(base, (9 + 12 * fl) * m, 5 * fire, fireIn(0.9));
     }
   }
 
   // 체인 (큰 체인링 + 작은 코그)
-  line([bb[0], bb[1] + 13], [rear[0], rear[1] + 5], 1.5, grey(0.6));
-  line([bb[0], bb[1] - 13], [rear[0], rear[1] - 5], 1.5, grey(0.6));
-  circ(rear, 5); ctx.strokeStyle = grey(0.6); ctx.lineWidth = 2 * s; ctx.stroke();
-  circ(bb, 13); ctx.strokeStyle = grey(0.75); ctx.lineWidth = 2.5 * s; ctx.stroke();
+  line([bb[0], bb[1] + 17], [rear[0], rear[1] + 6], 1.6, grey(0.6));
+  line([bb[0], bb[1] - 17], [rear[0], rear[1] - 6], 1.6, grey(0.6));
+  circ(rear, 6); ctx.strokeStyle = grey(0.6); ctx.lineWidth = 2 * s; ctx.stroke();
+  circ(bb, 17); ctx.strokeStyle = grey(0.75); ctx.lineWidth = 3 * s; ctx.stroke();
 
-  // 프레임: 짧은 시트 튜브, 뒤로 낮아지는 탑 튜브, 74도 헤드 튜브
-  const seat = [-52, 46], headTop = [74, 80], headBot = [80, 62];
-  line(rear, bb, 6, ACC); line(rear, seat, 5, ACC); line(bb, seat, 7, ACC); line(seat, headTop, 7, ACC);
+  // 프레임
+  const seat = [-42, 50], headTop = [79, 79], headBot = [86, 53];
+  line(rear, bb, 5, ACC); line(rear, seat, 4.5, ACC); line(bb, seat, 7, ACC); line(seat, headTop, 7, ACC);
   line(bb, headBot, 8, ACC); line(headBot, headTop, 9, ACC);
-  line(headBot, front, 6, grey(0.8));                                   // 포크
-  line(seat, [-55, 54], 4, grey(0.6)); line([-67, 55], [-44, 58], 7, grey(0.25));   // 낮게 내린 안장
-  // 스템 + 높은 라이저 바 (위로 솟은 바, 가로대, 그립)
-  line(headTop, [83, 90], 7, grey(0.7));                               // 스템
-  line([83, 90], grip, 6, grey(0.85)); circ([84, 101], 3.5); ctx.fillStyle = grey(0.7); ctx.fill();   // 라이저 바 + 가로대
+  line(headBot, front, 5.5, grey(0.8));                                         // 포크
+  line(seat, [-38, 60], 4, grey(0.6)); line([-49, 61], [-24, 65], 7, grey(0.25));   // 낮게 내린 안장
+  // 스티어러 + 스템 + 높은 라이저 바 (가로대는 점으로)
+  line(headTop, [77, 87], 6, grey(0.7)); line([77, 87], [87, 90], 6, grey(0.7));
+  line([87, 90], grip, 5.5, grey(0.85)); circ([90, 101], 3.5); ctx.fillStyle = grey(0.7); ctx.fill();
 
   // 크랭크 + 페달
   line(bb, p2, 5, grey(0.55)); line(bb, p1, 5, grey(0.9));
 
   // 몸통, 머리, 팔
-  line(hip, shoulder, 21, grey(0.92));
-  const elbow = joint(shoulder, grip, 36, 36, false);
-  line(shoulder, elbow, 11, grey(0.92)); line(elbow, grip, 10, grey(0.92));
-  circ(grip, 5); ctx.fillStyle = grey(0.2); ctx.fill();
-  circ(head, 16); ctx.fillStyle = ACC; ctx.fill();
-  line([head[0] + 8, head[1] - 3], [head[0] + 20, head[1] - 6], 6, grey(0.2));   // 풀페이스 헬멧 턱 보호대
-  line([head[0] + 4, head[1] + 12], [head[0] + 20, head[1] + 10], 4, ACC);         // 헬멧 챙
+  line(hip, shoulder, 28, grey(0.92));
+  const elbow = joint(shoulder, grip, 65, 65, false);
+  line(shoulder, elbow, 13, grey(0.92)); line(elbow, grip, 12, grey(0.92));
+  circ(grip, 5.5); ctx.fillStyle = grey(0.2); ctx.fill();
+  circ(head, 21); ctx.fillStyle = ACC; ctx.fill();
+  line([head[0] + 10, head[1] - 4], [head[0] + 26, head[1] - 8], 7, grey(0.2));     // 풀페이스 헬멧 턱 보호대
+  line([head[0] + 5, head[1] + 16], [head[0] + 27, head[1] + 13], 5, ACC);          // 헬멧 챙
 
   // 가까운 쪽 다리
-  const k1 = joint(hip, p1, 64, 64, true);
-  line(hip, k1, 16, '#fff'); line(k1, p1, 13, '#fff'); line([p1[0] - 7, p1[1]], [p1[0] + 13, p1[1]], 8, '#fff');
+  const k1 = joint(hip, p1, 95, 95, true);
+  line(hip, k1, 20, '#fff'); line(k1, p1, 16, '#fff'); line([p1[0] - 8, p1[1] + 2], [p1[0] + 16, p1[1] + 2], 10, '#fff');
 }
 
 // 아이 화면: 라이더 그림을 한 번 누르면 그림이 크고 숫자는 작게, 다시 누르면 원래대로 (이 기기에 기억)
