@@ -84,9 +84,6 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .chips button.all{font:700 15px "Noto Sans KR",sans-serif;min-width:0;padding:0 14px}
 .chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
 .chips button.mine{border-color:var(--me)}
-.repLink{display:flex;align-items:center;gap:6px;margin-top:10px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #5a2340;background:#1f0a14;color:var(--ink);text-decoration:none;font-size:14px}
-.repLink b{font:800 18px var(--num);color:#f4f4f4;letter-spacing:.4px}
-.repLink span{margin-left:auto;color:#a6a6a6;font-size:20px}
 .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ctl label{color:var(--dim);font-size:14px}
 #chartWrap{position:relative;height:clamp(240px,46vh,420px)}
@@ -166,9 +163,6 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .grape svg{display:block;width:100%;max-width:280px;margin:6px auto 0}
 .grape p{margin:6px 0 0;font-size:14px;text-align:center;color:var(--ink)}
 .grape p b{color:#ffcf3a}
-.duo{display:flex;gap:8px;margin-top:10px}
-.duo>*{flex:1 1 0;min-width:0;margin-top:0!important;white-space:nowrap}
-.duo:not(:has(>:not([hidden]))){display:none}
 .dayShot{display:flex;align-items:center;gap:6px;width:100%;margin-top:10px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid #444;background:#111;color:var(--ink);font-size:15px;font-weight:700;text-align:left}
 .dayShot[hidden]{display:none}
 .dayShot span{margin-left:auto;color:#a6a6a6;font-size:20px}
@@ -242,7 +236,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div id="anaView">
   <div class="card" style="margin-top:10px">
    <div class="chips" id="riders" aria-label="선수"></div>
-   <div class="duo"><a id="repLink" class="repLink" hidden></a><button class="dayShot" id="dayShot" hidden></button></div>
+   <button class="dayShot" id="dayShot" hidden></button>
    <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><div class="bLink" id="bLink" hidden></div></div>
   </div>
   <div class="card" style="margin-top:10px">
@@ -712,10 +706,10 @@ function drawAll_() {
   const mine = D.rider();
   setBtns($('riders'), [{ key: '', label: '전체 순위', attrs: { class: 'all', 'data-r': '', 'aria-pressed': String(!V.rider) } }]
     .concat(riders.map(r => ({ key: r, label: inR ? r : badgeLabel(r), attrs: { class: r === mine ? 'mine' : '', 'data-r': r, 'aria-pressed': String(r === V.rider) } }))));
-  // 그 아이 월간 리포트로 가는 줄. 선수를 고르면 그 아이, 전체 순위에서는 이 폰의 우리 아이(칩이 없으면 숨겨요)
-  const rep = String(V.rider || mine || '').trim().toUpperCase();
-  $('repLink').hidden = !rep || V.demo || inR;
-  if (rep) { $('repLink').href = '../report/?r=' + encodeURIComponent(rep); $('repLink').innerHTML = `리포트 보기 <span aria-hidden="true">›</span>`; $('repLink').title = rep + ' 월간·연간 리포트 보기'; }
+  // 리포트 탭: 고른 아이의 리포트로, 전체 순위면 팀 전체 리포트로 열어요
+  const qs = new URLSearchParams(V.demo ? { demo: '' } : {});
+  if (!inR && !V.demo) qs.set('r', V.rider || 'team');
+  $('toRep').href = '../report/' + (String(qs) ? '?' + qs : '');
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
   drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); drawShotBtn(); drawGrapes();
@@ -1269,11 +1263,11 @@ function shotDay() {
   const key = tr.some(a => a.recs.some(o => dayKey(o.at) === today)) ? today : last;
   return key ? { key, today: key === today } : null;
 }
-function shotLabel(d) { const [, m, dd] = d.key.split('-'); return d.today ? '오늘' : `${+m}/${+dd}`; }
+function shotLabel(d) { const [, m, dd] = d.key.split('-'); return d.today ? '오늘' : `${+m}월 ${+dd}일`; }
 function drawShotBtn() {
   const b = $('dayShot'), d = !isRace() && shotDay();
   b.hidden = !d;
-  if (d) b.innerHTML = `${esc(shotLabel(d))} 요약 이미지 <span aria-hidden="true">›</span>`; b.title = (d.today ? '오늘' : shotLabel(d)) + ' 훈련 요약 이미지 만들기';
+  if (d) b.innerHTML = `${esc(shotLabel(d))} 훈련 요약 이미지 만들기 <span aria-hidden="true">›</span>`;
 }
 function shotData(d) {
   const out = [];
