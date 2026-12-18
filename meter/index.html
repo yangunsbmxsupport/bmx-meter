@@ -576,6 +576,8 @@ function tick() {
     S.oneSide = !!(pm && pm.duo && !pm.both && pm.w > 0);
   } else S.oneSide = false;
   S.real = !!pm;
+  // 파워미터가 붙어 있으면 신호가 잠깐 끊겨도 기어비로 짐작한 속도는 안 써요 (로드는 기어를 바꿔서 틀려요)
+  S.pmOn = S.real || (!cfg.demo && [...sensors.values()].some(x => x.hasCP && x.state === 'connected'));
   if (pm) { powerSamples.push({ t, w: pm.w }); S.inst = pm.w; vHist = []; accel = 0; if (pm.left != null && pm.w > 0) balSamples.push({ t, l: pm.left }); }
   else if (+cfg.wgt > 0 && S.speed != null) {
     let p = estimate(S.speed, t, dt);
@@ -596,7 +598,8 @@ function tick() {
     if (S.cadence > 0) { S.cSum += S.cadence * dt; S.cTime += dt; S.avgC = S.cSum / S.cTime; }
     S.maxC = Math.max(S.maxC, S.cadence);
     // 파워미터가 잡히고 바퀴 센서가 없으면 속도·거리는 기어비로 짐작한 거라 (로드처럼 기어를 바꾸면 틀려요) 쌓지 않아요
-    if (!(S.real && S.gearSpeed)) {
+    if (w) S.wheelSeen = true;
+    if (!(S.pmOn && S.gearSpeed)) {
       S.dist += wheelRevs * cfg.wheel / 1000;
       if (S.speed != null) S.maxS = Math.max(S.maxS, S.speed);
     }
@@ -654,7 +657,7 @@ function show() {
     ['거리', S.dist > 0 ? (S.dist / 1000).toFixed(2) + ' km' : '--']
   ];
   // 파워미터가 잡히고 바퀴 센서가 없으면 속도·최고 속도·거리 칸을 숨겨요
-  const hideSpd = S.real && S.gearSpeed;
+  const hideSpd = S.pmOn && S.gearSpeed;
   if (hideSpd) items.splice(6, 3);
   $('stats').classList.toggle('six', hideSpd);
   $('stats').innerHTML = items.map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('');
@@ -860,8 +863,9 @@ function record() {
     '최대 케이던스(rpm)': S.maxC > 0 ? Math.round(S.maxC) : '',
     '평균 파워(W)': S.pTime > 0 ? Math.round(S.avgP) : '',
     '최대 파워(W)': S.maxP > 0 ? S.maxP : '',
-    '최고 속도(km/h)': S.maxS > 0 ? r1(S.maxS) : '',
-    '거리(km)': S.dist > 0 ? Math.round(S.dist / 10) / 100 : '',
+    // 파워미터로 탔는데 바퀴 센서가 없었으면 속도·거리는 짐작이라 저장하지 않아요
+    '최고 속도(km/h)': S.maxS > 0 && !(S.realT > 0 && !S.wheelSeen) ? r1(S.maxS) : '',
+    '거리(km)': S.dist > 0 && !(S.realT > 0 && !S.wheelSeen) ? Math.round(S.dist / 10) / 100 : '',
     '에너지(kJ)': S.kj > 0 ? r1(S.kj) : '',
     // 파워미터로만 탔으면 '파워미터', 중간에 끊겨 예상이 섞였으면 '파워미터+예상'
     '파워 방식': S.realT <= 0 ? '예상(평로라)' : S.pTime - S.realT < 1 ? '파워미터' : '파워미터+예상'
@@ -869,7 +873,7 @@ function record() {
 }
 const willSave = () => DS.configured && S.elapsed >= MIN_SAVE && !saveFailed;
 function clearSession() {
-  Object.assign(S, { rec: false, elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0, realT: 0 });
+  Object.assign(S, { rec: false, elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0, realT: 0, wheelSeen: false });
   sessionId = null; saveFailed = false;
 }
 function riderLabel() {
