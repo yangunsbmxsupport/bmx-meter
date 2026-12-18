@@ -639,7 +639,7 @@ function bestOf(recs, k) { let b = null; for (const o of recs) { const v = o.v[k
 
 // 보던 곳(큰 탭, 도구 탭, 고른 선수)을 주소에 적어 둬요. 새로고침해도 그 자리로 다시 열려요
 function keepPlace() {
-  if (V.want || V.demo || !V.app || !history.replaceState) return; // 주소의 자리를 아직 여는 중이면 그대로 둬요
+  if (V.want || !V.app || !history.replaceState) return; // 주소의 자리를 아직 여는 중이면 그대로 둬요
   const p = new URLSearchParams(), r = V.rider || V.wantRider;
   if (isRace()) p.set('s', 'race');
   p.set('t', V.app);
@@ -652,7 +652,8 @@ function keepPlace() {
     if (V.mode === 'grow') p.set('v', 'grow');              // 늘어난 만큼 순위
   }
   const plain = String(p) === String(new URLSearchParams({ t: '미터' })); // 처음 여는 자리면 주소를 깔끔하게 둬요
-  try { history.replaceState(null, '', location.pathname + (plain ? '' : '?' + p) + (/^#(badges|recap)=/.test(location.hash) ? location.hash : '')); } catch (e) {}
+  const qs = [V.demo ? 'demo' : '', plain ? '' : String(p)].filter(Boolean).join('&'); // 예시 화면도 새로고침하면 그대로예요
+  try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (/^#(badges|recap)=/.test(location.hash) ? location.hash : '')); } catch (e) {}
 }
 // 탭·이니셜 버튼 줄: 목록이 같으면 버튼을 새로 만들지 않고 고른 표시만 바꿔요.
 // 버튼을 통째로 새로 만들면, 누르는 사이에 (예전 기록·명단이 늦게 도착해서) 화면이 다시 그려질 때 그 터치가 사라져요.

@@ -618,12 +618,12 @@ function drawRecapLinks() {
 }
 
 function keepPlace() {
-  if (V.demo || !history.replaceState) return;
+  if (!history.replaceState) return;
   const p = new URLSearchParams();
   if (V.rider) p.set('r', V.rider === TEAM ? 'team' : V.rider);
   if (V.p === 'y') p.set('y', V.y); else p.set('m', `${V.y}-${String(V.m + 1).padStart(2, '0')}`);
   if (V.sort && V.sort !== 'days') p.set('o', V.sort); // 누가 많이 했나 순위 기준
-  try { history.replaceState(null, '', location.pathname + '?' + p); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + '?' + (V.demo ? 'demo&' : '') + p); } catch (e) {} // 예시 화면도 그대로예요
 }
 
 // ---------- 누르기 ----------
