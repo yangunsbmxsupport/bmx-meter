@@ -735,7 +735,7 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   }
 
   // BMX 레이싱 자전거 (사진 기준): 짧은 체인 스테이, 낮은 시트 튜브, 긴 탑 튜브·다운 튜브, 75도 헤드 튜브, 높은 라이저 바
-  const R = 51, rear = [-100, 0], front = [100, 0], bb = [-29, 4], cl = 30;
+  const R = 51, rear = [-100, 0], front = [112, 0], bb = [-29, 4], cl = 30;
   // 멈추면 페달이 수평이고 가까운 쪽 발이 앞 (사진의 대기 자세), 굴리면 크랭크가 돌아요
   const lv = Math.round(crank / (2 * Math.PI)) * 2 * Math.PI, ca = crank + (lv - crank) * (1 - Math.min(1, rpm / 20));
   const p1 = [bb[0] + cl * Math.cos(ca), bb[1] + cl * Math.sin(ca)];
@@ -832,7 +832,7 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   line(bb, p2, 5, grey(0.55)); line(bb, p1, 5, grey(0.9));
 
   // 몸통, 머리, 팔
-  line(shoulder, mix(shoulder, head, 0.75), 13, '#d9a27c');                             // 목: 몸통 뒤에서 나와 헬멧 아래로 살짝만 보여요
+  line(shoulder, mix(shoulder, head, 0.75), 24, '#d9a27c');                             // 목: 몸통 뒤에서 나와 헬멧 아래로 살짝만 보여요
   line(hip, shoulder, 47, EDGE); line(hip, shoulder, 44, NAVY);                   // 남색 저지 (든든한 몸통)
   line(mix(hip, shoulder, 0.45), shoulder, 48, NAVY);                               // 가슴·어깨
   const elbow = joint(shoulder, grip, 65, 65, false);
