@@ -52,7 +52,7 @@ window.PedalFun = (() => {
   function road(ctx, w, h, travel, time, r) {
     const t = Math.min(1, (r - 100) / 110); if (t <= 0) return;
     const { s, gy } = geo(w, h), gold = F.gold;
-    const x0 = w / 2 - 90 * s, L = Math.min(x0 + 20, (50 + 300 * t) * s), H = (12 + 40 * t) * s * (gold ? 1.25 : 1);
+    const x0 = w / 2 - 82 * s, L = Math.min(x0 + 20, (60 + 320 * t) * s), H = (18 + 70 * t) * s * (gold ? 1.2 : 1);
     const step = 18 * s, first = x0 - ((((x0 + travel) % step) + step) % step);
     const fade = (c0, c1) => { const g = ctx.createLinearGradient(x0, 0, x0 - L, 0); g.addColorStop(0, c0); g.addColorStop(0.65, c0); g.addColorStop(1, c1); return g; };
     const layers = gold ? [[fade(GOLD, 'rgba(255,217,51,0)'), 1], [fade('#fff6cf', 'rgba(255,246,207,0)'), 0.5]]
@@ -188,7 +188,8 @@ window.PedalFun = (() => {
         ctx.globalAlpha = b.t > end - 0.4 ? (end - b.t) / 0.4 : 1;
         ctx.font = `400 ${size}px "Black Han Sans","Noto Sans KR",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, size * 0.16); ctx.strokeStyle = '#000';
-        ctx.strokeText(b.text, w / 2, h * 0.32); ctx.fillStyle = b.col; ctx.fillText(b.text, w / 2, h * 0.32);
+        const by = h * (F.big ? 0.24 : 0.32);   // 아이 화면: 머리를 가리지 않게 조금 위에
+        ctx.strokeText(b.text, w / 2, by); ctx.fillStyle = b.col; ctx.fillText(b.text, w / 2, by);
         ctx.globalAlpha = 1; ctx.textAlign = 'left';
       }
     }
