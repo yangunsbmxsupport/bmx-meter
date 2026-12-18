@@ -749,9 +749,10 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   const poly = (pts, col) => { ctx.beginPath(); pts.forEach((v, i) => { const q = P(v); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
   const leg = (h, k, f, far) => {   // 남색 바지 + 흰 양말 + 낮고 앞이 뾰족한 클릿 신발 (페달에 딱 붙어요)
     const c = far ? NAVY2 : NAVY, sock = far ? grey(0.62) : '#fff', shoe = far ? grey(0.55) : grey(0.86), ank = [f[0] - 2, f[1] + 11];
-    line(h, k, 23, EDGE); line(k, ank, 19, EDGE);
-    line(h, k, 20, c); line(k, ank, 16, c);
-    line(mix(k, ank, 0.7), ank, 14, sock);                                                    // 흰 양말
+    line(h, k, 35, EDGE); line(k, ank, 27, EDGE);
+    line(h, k, 32, c); line(mix(h, k, 0.15), mix(h, k, 0.55), 36, c);                 // 허벅지 (근육)
+    line(k, ank, 24, c); line(mix(k, ank, 0.2), mix(k, ank, 0.5), 27, c);             // 종아리
+    line(mix(k, ank, 0.72), ank, 20, sock);                                                    // 흰 양말
     line([f[0] - 6, f[1] - 1], [f[0] + 6, f[1] - 1], 4, grey(0.35));                          // 페달
     const o = v => [f[0] + v[0], f[1] + v[1]];
     poly([o([-10, 1]), o([-10, 8]), o([-4, 12]), o([7, 10]), o([19, 4]), o([20, 1])], shoe);   // 신발 (낮고 앞이 뾰족)
@@ -815,13 +816,14 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   line(bb, p2, 5, grey(0.55)); line(bb, p1, 5, grey(0.9));
 
   // 몸통, 머리, 팔
-  line(hip, shoulder, 31, EDGE); line(hip, shoulder, 28, NAVY);                   // 남색 저지
+  line(hip, shoulder, 47, EDGE); line(hip, shoulder, 44, NAVY);                   // 남색 저지 (든든한 몸통)
+  line(mix(hip, shoulder, 0.45), shoulder, 48, NAVY);                               // 가슴·어깨
   const elbow = joint(shoulder, grip, 65, 65, false);
-  line(shoulder, elbow, 13, '#fff'); line(elbow, grip, 12, '#fff');                   // 흰 소매
-  line(mix(elbow, grip, 0.82), grip, 12, grey(0.15));                                // 장갑
+  line(shoulder, elbow, 20, '#fff'); line(elbow, grip, 17, '#fff');                   // 흰 소매
+  line(mix(elbow, grip, 0.8), grip, 17, grey(0.15));                                 // 장갑
   circ(grip, 5.5); ctx.fillStyle = grey(0.2); ctx.fill();
   // BMX 풀페이스 헬멧 옆모습 (앞을 봐요): 둥근 껍데기, 앞으로 길게 나온 챙, 큰 고글 창, 앞으로 튀어나온 턱 보호대
-  const H = v => [head[0] + v[0], head[1] + v[1]];
+  const H = v => [head[0] + v[0] * 1.15, head[1] + v[1] * 1.15];   // 몸에 맞게 헬멧도 조금 크게
   const shape = (pts, col) => {   // 점들을 이어 칠해요 (세 번째 값 1 = 뾰족한 모서리, 나머지는 둥글게)
     const q = pts.map(v => P(H(v))), n = q.length, m = i => [(q[i][0] + q[(i + 1) % n][0]) / 2, (q[i][1] + q[(i + 1) % n][1]) / 2];
     ctx.beginPath(); let a = m(n - 1); ctx.moveTo(a[0], a[1]);
