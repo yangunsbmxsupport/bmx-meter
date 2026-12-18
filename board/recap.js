@@ -79,16 +79,16 @@ const CSS = `
 .rc .bdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .rc .bdg span{background:#1f1533;border-radius:14px;padding:10px 6px;text-align:center;font-weight:700;font-size:13px;line-height:1.25}
 .rc .bdg i{display:block;font-style:normal;font-size:34px;line-height:1.1;margin-bottom:4px}
-.rc .cover{justify-content:center;text-align:center;gap:14px}
-.rc .cover img{width:min(70%,240px);margin:0 auto}
-.rc .cover .who{color:#ff3d9a;font:800 84px/.95 "Barlow Condensed","Black Han Sans",sans-serif;letter-spacing:1px}
-.rc .cover .who.team{font:400 54px/1.1 "Black Han Sans","Noto Sans KR",sans-serif}
-.rc .cover h3{font-size:30px}
-.rc .cover .hint{color:#a6a6a6;font-size:14px;margin-top:6px}
-.rc .end{gap:10px}
-.rc .end .go{min-height:52px;border-radius:14px;border:0;background:#ff3d9a;color:#000;font:700 17px "Noto Sans KR",sans-serif;cursor:pointer}
-.rc .end .sm{display:grid;gap:6px;background:#141414;border-radius:14px;padding:12px 14px;font-size:14.5px}
-.rc .end .sm b{font:800 22px "Barlow Condensed",sans-serif}
+.rc.cover{justify-content:center;text-align:center;gap:14px}
+.rc.cover img{width:min(70%,240px);margin:0 auto}
+.rc.cover .who{color:#ff3d9a;font:800 84px/.95 "Barlow Condensed","Black Han Sans",sans-serif;letter-spacing:1px}
+.rc.cover .who.team{font:400 54px/1.1 "Black Han Sans","Noto Sans KR",sans-serif}
+.rc.cover h3{font-size:30px}
+.rc.cover .hint{color:#a6a6a6;font-size:14px;margin-top:6px}
+.rc.end{gap:10px}
+.rc.end .go{min-height:52px;border-radius:14px;border:0;background:#ff3d9a;color:#000;font:700 17px "Noto Sans KR",sans-serif;cursor:pointer}
+.rc.end .sm{display:grid;gap:6px;background:#141414;border-radius:14px;padding:12px 14px;font-size:14.5px}
+.rc.end .sm b{font:800 22px "Barlow Condensed",sans-serif}
 .rcpNav{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 10px calc(10px + env(safe-area-inset-bottom))}
 .rcpNav button{min-width:48px;min-height:44px;border-radius:12px;border:1px solid #444;background:#1f1f1f;color:#f4f4f4;font:700 16px sans-serif;cursor:pointer}
 .rcpNav button:disabled{opacity:.3;cursor:default}
@@ -96,7 +96,7 @@ const CSS = `
 .rcpDots i{width:8px;height:8px;border-radius:50%;background:#444}
 .rcpDots i.on{background:#f4f4f4;width:20px;border-radius:4px}
 .rcpMsg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:#a6a6a6}
-@media (max-height:520px){.rc{padding:14px 16px;gap:8px}.rc .big{font-size:72px}.rc h3{font-size:22px}.rc .cal{display:none}.rc .bars{height:70px}.rc .cover img{display:none}.rc .cover .who{font-size:60px}.rcpTop{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}.rcpNav{padding-bottom:calc(4px + env(safe-area-inset-bottom))}}
+@media (max-height:520px){.rc{padding:14px 16px;gap:8px}.rc .big{font-size:72px}.rc h3{font-size:22px}.rc .cal{display:none}.rc .bars{height:70px}.rc.cover img{display:none}.rc.cover .who{font-size:60px}.rcpTop{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}.rcpNav{padding-bottom:calc(4px + env(safe-area-inset-bottom))}}
 @media (max-width:360px){.rc{padding:16px 14px}.rc .big{font-size:88px}.rc .st b{font-size:38px}}
 @media (prefers-reduced-motion:reduce){.rc{transition:none}}
 `;
@@ -414,5 +414,26 @@ function open(api, want) {
   tr.scrollLeft = 0; setIdx(0, false); tr.focus({ preventScroll: true });
 }
 function close() { if (box) { box.hidden = true; document.documentElement.style.overflow = ''; lastKey = ''; } }
-window.DaeseRecap = { open, close };
+// ---------- 예시 데이터 (보드 ?demo 로 결산을 열 때) ----------
+function demoData() {   // 리포트 ?demo 와 같은 예시 기록
+  const now = new Date();
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const riders = ['HGD', 'KMS', 'LJH', 'PSY', 'CDW'], out = { 미터: [], 힐타임: [], 게이트: [], 랩타임: [], 웨이트: [] };
+  const start = new Date(now.getFullYear() - 1, 9, 1);
+  riders.forEach((r, ri) => {
+    for (let d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
+      if (rnd() > [.32, .22, .28, .14, .18][ri]) continue;
+      const f = (d - start) / (now - start), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17 + Math.floor(rnd() * 3)), id = () => r + at.getTime() + rnd();
+      const p = Math.round(260 + 140 * f + rnd() * 50 - ri * 30);
+      out.미터.push([at.toISOString(), r, id(), Math.round(10 + rnd() * 15), Math.round(95 + rnd() * 20), Math.round(150 + 30 * f + rnd() * 20), p, Math.round(p * 2.4), Math.round((34 + 8 * f) * 10) / 10, Math.round((4 + rnd() * 5) * 100) / 100]);
+      if (rnd() < .5) for (let k = 0; k < 3; k++) out.힐타임.push([at.toISOString(), r, id(), Math.round((2.9 - .35 * f + rnd() * .3 + ri * .1) * 100) / 100]);
+      if (rnd() < .4) for (let k = 0; k < 4; k++) out.게이트.push([at.toISOString(), r, id(), Math.round((.42 - .09 * f + rnd() * .12) * 1000) / 1000]);
+      if (rnd() < .3) out.랩타임.push([at.toISOString(), r, id(), Math.round((41 - 3 * f + rnd() * 2 + ri) * 100) / 100, Math.round((43 - 3 * f + rnd() * 2 + ri) * 100) / 100, 4 + Math.floor(rnd() * 5)]);
+      if (rnd() < .15) out.웨이트.push([at.toISOString(), r, id(), Math.round(150 + 25 * f + rnd() * 10), Math.round(20 + 12 * f + rnd() * 5), Math.round(12 + 10 * f + rnd() * 4), Math.round(50 + 40 * f + rnd() * 10)]);
+    }
+  });
+  const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'], 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '평균 랩(초)', '랩 수(바퀴)'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)'] };
+  return Object.keys(out).map(n => ({ name: n, headers: ['날짜시간', '이니셜', '기록ID', ...H[n]], rows: out[n], total: out[n].length }));
+}
+window.DaeseRecap = { open, close, demoData };
 })();
