@@ -866,7 +866,7 @@ function drawGrowth(A, k, recs, low) {
       const y = hy + headH + i * (rowH + gap);
       name(o, y);
       cx.textAlign = 'left'; cx.font = '700 15px "Noto Sans KR",sans-serif'; cx.fillStyle = INK;
-      const pct = o.c.pct != null && isFinite(o.c.pct) ? ` (${Math.abs(o.c.pct).toFixed(0)}%)` : '';
+      const pct = o.c.pct != null && isFinite(o.c.pct) ? ` (${o.c.d > 0 ? '+' : '−'}${Math.abs(o.c.pct).toFixed(0)}%)` : ''; // 줄어든 파워는 −57%, 늘어난 시간은 +2%
       cx.fillText(o.c.same ? '그대로예요' : `▼ ${fmt(k, Math.abs(o.c.d))}${unit(k) ? ' ' + unit(k) : ''} ${lessWord}${pct}`, left, y + rowH / 2);
       marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + 60, ty: y, by: y + rowH, lx: left, html: tipHtml(o) });
     });
