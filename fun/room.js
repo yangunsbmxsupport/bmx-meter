@@ -1,6 +1,7 @@
 // 대세 게임방: 메뉴로는 안 보여요. 네모를 그리거나, 한 번 찾은 게임 모양을 다시 그리면 열려요.
 // 퀴즈를 맞히면 게임이 열려요: 그 아이의 오늘 판수만큼 (1판째 1문제 … 5판째부터 5문제, 날짜가 바뀌면 다시 1문제).
 // 문제가 3개 넘게 나오면 반쯤은 셈 문제라서 고정 문제가 천천히 줄어요. 틀리면 바로 다른 문제, 3번 연속 틀리면 5분 쉬기.
+// 찍기 막기: 문제가 뜨고 2초 동안은 답 버튼이 안 눌려요 (먼저 읽게).
 // 문제: 상식·넌센스·영어·BMX는 모든 학년, 학교에서 배우는 문제는 그 학년부터 (fun/q0~q7.js, 필요할 때만 받아요)
 // 셈 문제와 랩타임 문제는 숫자를 매번 새로 만들어요. 한 번 본 문제는 그 아이에게 다시 안 나와요 (다 보면 처음부터)
 (function () {
@@ -21,6 +22,8 @@
 #dsFun .qa button{display:flex;align-items:center;justify-content:center;gap:8px}
 #dsFun .qa .qn{flex:none;width:24px;height:24px;border-radius:50%;background:#ff3d9a;color:#000;font:800 13px/24px system-ui,sans-serif;text-align:center}
 #dsFun .qa .qt{flex:1;text-align:center}
+#dsFun .qa.wait button{opacity:.35}
+#dsFun .qa button{transition:opacity .3s}
 #dsFun .qa button.ok{background:#1f6b3a;border-color:#40ff8a}
 #dsFun .qa button.no{background:#6b1f2a;border-color:#ff4d6a}
 #dsFun .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;width:min(100%,460px)}
@@ -132,6 +135,14 @@
         b.onclick = () => answer(b, o === Q.a);
         box.appendChild(b);
       });
+      const msg = W.body.querySelector('[data-m]'), READ = '문제를 먼저 읽어요';
+      box.classList.add('wait'); box.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      msg.textContent = READ;
+      setTimeout(() => {
+        if (!alive || !box.isConnected) return;
+        box.classList.remove('wait'); box.querySelectorAll('button').forEach(x => { x.disabled = false; });
+        if (msg.textContent === READ) msg.textContent = '';
+      }, 2000);
       if (first) { first = false; F.hold(1000); }
       function answer(b, right) {
         box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.o === Q.a) x.classList.add('ok'); });
