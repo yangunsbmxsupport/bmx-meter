@@ -1227,6 +1227,30 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5 * 60e3) check(false); });
   })();
 
+  // ---------- 새로고침해도 보던 자리 그대로 ----------
+  // 화면을 얼마나 내려 봤는지 기억했다가, 새로고침(제목 누르기 포함)이나 뒤로 가기로 다시 열면 기록이 다 그려진 뒤 그 자리로 가요.
+  // 손가락으로 먼저 움직이면 그만둬요.
+  (function () {
+    const KEY = 'daese_y:' + location.pathname;
+    let nav = ''; try { nav = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ y: Math.round(scrollY), q: location.search })); } catch (e) {} };
+    addEventListener('pagehide', keep);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
+    let saved = null; try { saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!/^(reload|back_forward)$/.test(nav) || !saved || !(saved.y > 0) || saved.q !== location.search) return;
+    let stop = false;
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(t => addEventListener(t, () => { stop = true; }, { once: true, passive: true, capture: true }));
+    const t0 = Date.now();
+    (function tick() {
+      if (stop) return;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      if (max >= saved.y - 2) return scrollTo(0, saved.y);
+      if (Date.now() - t0 > 5000) return max > 0 && scrollTo(0, max);
+      setTimeout(tick, 120);
+    })();
+  })();
+
   // ---------- 도구 제목을 누르면 새로고침 (처음으로 가는 건 처음 버튼만) ----------
   document.addEventListener('click', e => {
     const h = e.target.closest && e.target.closest('header:not(.hd) h1');
