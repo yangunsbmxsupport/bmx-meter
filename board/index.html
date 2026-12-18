@@ -298,7 +298,7 @@ const ACC = '#ff3d9a', BAR = '#5c5c5c', ME = '#40d9ff', INK = '#f4f4f4', DIM = '
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
   '미터': { label: '대세 페달', main: '최대 파워(W)', low: [] },
-  '힐타임': { label: '대세 힐타임', main: '힐 타임(초)', low: ['힐 타임(초)'] },
+  '힐타임': { label: '대세 스타트힐', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
   '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)', '평균 랩(초)', '총 시간(초)'] },
   // 자세(폼)는 360도 힘 지도만 남겼어요. cols에 없는 예전 칸(대세 점수·각도·흔들림)은 보드에서 숨기고, 이름만 바뀐 칸은 새 이름으로 이어 붙여요
@@ -689,7 +689,7 @@ function drawAll_() {
   const hasRaces = !V.demo && races && races.length, inR = isRace();
   $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
   const tabs = inR ? [{ name: RES, label: '대회별 결과' }].concat(V.apps.filter(a => isRaceName(a.name)).map(a => ({ name: a.name, label: META[a.name].label })))
-    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name === '폼' ? '자세' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로)
+    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name === '폼' ? '자세' : a.name === '힐타임' ? '스타트힐' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로)
   setBtns($('tabs'), tabs.map(t => ({ key: t.name, label: t.label, attrs: { role: 'tab', 'data-app': t.name, 'aria-selected': String(t.name === V.app) } })));
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
@@ -1413,7 +1413,7 @@ const BADGES = [
   // 팀 1위 (지금까지)
   { e: '🔥', n: '파워왕', g: '팀 1위', why: '페달 최대 파워 팀 1위' },
   { e: '⚡', n: '번개왕', g: '팀 1위', why: '게이트 반응 시간 팀 1위' },
-  { e: '⛰️', n: '언덕왕', g: '팀 1위', why: '힐타임 팀 1위' },
+  { e: '⛰️', n: '언덕왕', g: '팀 1위', why: '스타트힐 팀 1위' },
   { e: '🏁', n: '바퀴왕', g: '팀 1위', why: '랩타임 가장 빠른 랩 팀 1위' },
   { e: '🦘', n: '점프왕', g: '팀 1위', why: '제자리 멀리뛰기 팀 1위' },
   { e: '🧱', n: '버티기왕', g: '팀 1위', why: '플랭크 팀 1위' },
@@ -1423,7 +1423,7 @@ const BADGES = [
   { e: '🚀', n: '신기록왕', g: '최근 30일 1위', why: '최근 30일 개인 최고 기록을 가장 많이 세움 (2번 넘게)' },
   { e: '🚴', n: '페달왕', g: '최근 30일 1위', why: '최근 30일 페달로 가장 멀리 달림' },
   { e: '💪', n: '근력왕', g: '최근 30일 1위', why: '최근 30일 웨이트를 가장 많이 함 (3번 넘게)' },
-  { e: '🔁', n: '출발왕', g: '최근 30일 1위', why: '최근 30일 힐타임·게이트 출발을 가장 많이 함 (10번 넘게)' },
+  { e: '🔁', n: '출발왕', g: '최근 30일 1위', why: '최근 30일 스타트힐·게이트 출발을 가장 많이 함 (10번 넘게)' },
   { e: '🐓', n: '아침왕', g: '최근 30일 1위', why: '최근 30일 아침 9시 전에 가장 많이 훈련 (3번 넘게)' },
   { e: '🦉', n: '올빼미왕', g: '최근 30일 1위', why: '최근 30일 저녁 8시 넘어 가장 많이 훈련 (3번 넘게)' },
   { e: '🏖️', n: '주말전사', g: '최근 30일 1위', why: '최근 30일 주말 훈련을 가장 많이 함 (2번 넘게)' },
@@ -1453,7 +1453,7 @@ const BADGES = [
   { e: '⏳', n: '페달 1시간', g: '도전', why: '한 번에 페달 60분 넘게' },
   { e: '🌏', n: '페달 500km', g: '도전', why: '페달로 모두 500km 넘게' },
   { e: '🛣️', n: '페달 100km', g: '도전', why: '페달로 모두 100km 넘게' },
-  { e: '🧗', n: '힐타임 100번', g: '도전', why: '힐타임 출발 모두 100번 넘게' },
+  { e: '🧗', n: '스타트힐 100번', g: '도전', why: '스타트힐 출발 모두 100번 넘게' },
   { e: '🎡', n: '트랙 100바퀴', g: '도전', why: '랩타임으로 모두 100바퀴 넘게' },
   { e: '🏋️', n: '푸시업 1000개', g: '도전', why: '푸시업 모두 1000개 넘게' },
   { e: '🦾', n: '웨이트 완주', g: '도전', why: '하루에 웨이트 7종목을 모두 함' },
@@ -1670,7 +1670,7 @@ function badgeMap() {
   for (const [r, t] of allTools) if (['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트'].every(n => t.has(n))) give(r, '올클리어');
   for (const r of lucky) give(r, '행운아');
   for (const [r, v] of tot.km) { if (v >= 100) give(r, '페달 100km'); if (v >= 500) give(r, '페달 500km'); }
-  for (const [r, v] of tot.hill) if (v >= 100) give(r, '힐타임 100번');
+  for (const [r, v] of tot.hill) if (v >= 100) give(r, '스타트힐 100번');
   for (const [r, v] of tot.lap) if (v >= 100) give(r, '트랙 100바퀴');
   for (const [r, v] of tot.push) if (v >= 1000) give(r, '푸시업 1000개');
   for (const [r, v] of tot.form) if (v >= 5) give(r, '자세 연구가');
@@ -1754,6 +1754,7 @@ function badgeLink(r) {
   if (V.demo) return;
   const key = 'daese_badges_' + r; let had = null;
   try { had = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  if (Array.isArray(had)) had = had.map(n => n === '힐타임 100번' ? '스타트힐 100번' : n);   // 힐타임 → 스타트힐 이름 바꿈
   const now = mine.map(B => B.n);
   if (had) { const fresh = mine.filter(B => !had.includes(B.n)); if (fresh.length) D.celebrate(fresh.some(B => B.g === '대회') ? 'team' : 'me', `${r} ${fresh.slice(0, 3).map(B => B.e + ' ' + B.n).join(' · ')}${fresh.length > 3 ? ` 외 ${fresh.length - 3}개` : ''}`, '🏅 새 배지!'); }
   // 한 번 축하한 배지는 잊지 않아요. 기록이 나눠 불러와지거나 이번 주 왕이 바뀌어 잠깐 빠졌다 돌아와도 다시 터뜨리지 않게요
@@ -1791,7 +1792,7 @@ $('badgeAll').addEventListener('click', e => { if (e.target === $('badgeAll')) $
 // 훈련한 날마다 보라 포도 1알, 그날 개인 최고 기록이 나오면 금포도 1알을 더 줘요. 30알이 차면 선물 받을 차례
 const GRAPE_ROWS = [7, 6, 5, 5, 4, 2, 1];
 // 참 잘했어요 기준: 그날 기록이 아래 중 하나를 넘어야 보라 포도 1알 (저장 버튼만 여러 번 눌러서는 못 받아요)
-const GRAPE_RULE = '페달 15분, 힐타임 5번, 게이트 10번, 랩타임 5바퀴, 웨이트 4종목 가운데 하나를 넘은 날';
+const GRAPE_RULE = '페달 15분, 스타트힐 5번, 게이트 10번, 랩타임 5바퀴, 웨이트 4종목 가운데 하나를 넘은 날';
 function grapesOf(r) {
   const day = new Map(), g = k => { if (!day.has(k)) day.set(k, { pedal: 0, hill: 0, gate: 0, lap: 0, wt: new Set() }); return day.get(k); };
   for (const a of V.apps) if (!isRaceName(a.name)) for (const o of a.recs) {
@@ -1845,7 +1846,7 @@ function recapPage() {
   const m = location.hash.match(/^#recap=([^&]+)&(\d{4})(?:-(\d{1,2}))?$/);
   if (!m) { if (window.DaeseRecap) window.DaeseRecap.close(); return; }
   const want = { r: decodeURIComponent(m[1]), y: +m[2], m: m[3] ? +m[3] - 1 : null };
-  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=5'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
+  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=6'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
   recapJs.then(() => {
     const R = window.DaeseRecap; if (!R) return;
     // 예시(?demo)로 결산을 열면 리포트 예시와 같은 기록으로 바꿔요. 리포트에서 누른 아이가 결산에도 있게요
@@ -1942,7 +1943,7 @@ function secretOpen() {
   $('secBig').innerHTML = [[recs, '기록'], [days.size, '훈련한 날'], [riders.size, '선수']].map(([v, l]) => `<div><b>${nf(v)}${more && l === '기록' ? '+' : ''}</b><span>${l}</span></div>`).join('');
   const items = [
     ['페달로 달린 거리', sum('미터', '거리(km)'), 'km', 1], ['페달 탄 시간', sum('미터', '탄 시간(분)'), '분'],
-    ['힐타임 출발', cnt('힐타임'), '번'], ['게이트 출발 연습', cnt('게이트'), '번'], ['트랙 바퀴', sum('랩타임', '랩 수(바퀴)'), '바퀴'],
+    ['스타트힐 출발', cnt('힐타임'), '번'], ['게이트 출발 연습', cnt('게이트'), '번'], ['트랙 바퀴', sum('랩타임', '랩 수(바퀴)'), '바퀴'],
     ['푸시업', sum('웨이트', '푸시업(회)'), '회'], ['점프 스쿼트', sum('웨이트', '점프 스쿼트(회)'), '회'], ['윗몸일으키기', sum('웨이트', '윗몸일으키기(회)'), '회'],
     ['1분 버피', sum('웨이트', '1분 버피(회)'), '회'], ['플랭크 버틴 시간', sum('웨이트', '플랭크(초)') / 60, '분', 1], ['자세 영상 분석', cnt('폼'), '번']
   ].filter(x => x[1] > 0);
