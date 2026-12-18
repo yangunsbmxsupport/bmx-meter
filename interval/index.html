@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 인터벌 · 달리기·쉬기 반복 타이머</title>
-<meta name="claude:search" content="대세 인터벌: 인터벌 시간, 쉬는 시간, 라운드 수를 정하면 인터벌과 쉬기를 번갈아 세어 주는 인터벌 타이머 웹페이지예요. 큰 숫자로 남은 초를 보여 주고, 인터벌 앞마다 셋, 둘, 하나에 맞춰 짧은 삑 소리를 낸 뒤 대세 게이트·랜덤게이트와 같은 출발 신호 삐 삐 삐 삐— 소리가 나요. 셋·둘·하나 소리 켜기·끄기, BMX 스프린트 10초·쉬기 50초 같은 빠른 설정, 잠깐 멈춤·계속, 화면 꺼짐 막기가 있어요. 기록은 저장하지 않고 설정은 이 기기에만 남아요.">
+<meta name="claude:search" content="대세 인터벌: 인터벌 시간, 쉬는 시간, 라운드 수를 정하면 인터벌과 쉬기를 번갈아 세어 주는 인터벌 타이머 웹페이지예요. 큰 숫자로 남은 초를 보여 주고, 인터벌 앞마다 셋, 둘, 하나에 맞춰 짧은 삑 소리를 낸 뒤 대세 게이트·랜덤게이트와 같은 출발 신호 삐 삐 삐 삐— 소리가 나요. BMX 스프린트 10초·쉬기 50초 같은 빠른 설정, 잠깐 멈춤·계속, 화면 꺼짐 막기가 있어요. 기록은 저장하지 않고 설정은 이 기기에만 남아요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,8 +65,6 @@ main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
 .stp button{width:48px;padding:0;font-size:24px;line-height:1}
 .stp input{width:4.2em;min-height:46px;text-align:center;font:800 24px var(--num);background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 4px;-moz-appearance:textfield;appearance:textfield}
 .stp input::-webkit-inner-spin-button,.stp input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.tog{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;font-weight:700}
-.tog input{width:26px;height:26px;accent-color:var(--acc);flex:none}
 .note{font-size:13px;color:var(--dim);margin:8px 0 0}
 .note b{color:var(--ink)}
 fieldset{border:0;margin:0;padding:0;min-width:0}
@@ -95,7 +93,6 @@ fieldset:disabled{opacity:.5}
   <div class="st"><label for="work">인터벌 <small>초</small></label><div class="stp"><button type="button" data-k="work" data-d="-5" aria-label="인터벌 5초 줄이기">−</button><input id="work" type="number" inputmode="numeric" min="5" max="600"><button type="button" data-k="work" data-d="5" aria-label="인터벌 5초 늘리기">+</button></div></div>
   <div class="st"><label for="rest">쉬기 <small>초</small></label><div class="stp"><button type="button" data-k="rest" data-d="-5" aria-label="쉬기 5초 줄이기">−</button><input id="rest" type="number" inputmode="numeric" min="5" max="600"><button type="button" data-k="rest" data-d="5" aria-label="쉬기 5초 늘리기">+</button></div></div>
   <div class="st"><label for="rounds">라운드 <small>몇 번 할까요</small></label><div class="stp"><button type="button" data-k="rounds" data-d="-1" aria-label="라운드 하나 줄이기">−</button><input id="rounds" type="number" inputmode="numeric" min="1" max="50"><button type="button" data-k="rounds" data-d="1" aria-label="라운드 하나 늘리기">+</button></div></div>
-  <label class="tog"><input type="checkbox" id="voice"> 셋·둘·하나 알려 주기</label>
   <p class="note">인터벌 앞마다 셋·둘·하나에 맞춰 <b>삑 삑 삑</b>, 그다음 게이트 출발 신호 <b>삐 삐 삐 삐—</b>가 나요. 긴 삐에 달려요.</p>
   <p class="note">소리가 작으면 폰 <b>음량</b>을 올려요. 하는 동안 화면이 꺼지지 않아요. 설정은 이 기기에만 남고 기록은 저장하지 않아요.</p>
  </fieldset>
@@ -118,7 +115,7 @@ const PRESETS = [
  { name: '30·30', work: 30, rest: 30, rounds: 8 },
  { name: '타바타', work: 20, rest: 10, rounds: 8 }
 ];
-const DEF = { work: 10, rest: 50, rounds: 6, voice: true };
+const DEF = { work: 10, rest: 50, rounds: 6 };
 const S = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(K_SET) || 'null') || {}); } catch (e) { return Object.assign({}, DEF); } })();
 const saveS = () => { try { localStorage.setItem(K_SET, JSON.stringify(S)); } catch (e) {} };
 const clamp = (k, v) => Math.max(LIM[k][0], Math.min(LIM[k][1], Math.round(v)));
@@ -152,26 +149,6 @@ function tone(f, t, dur) {
 function hush() { while (playing.length) { try { playing.pop().stop(); } catch (e) {} } }
 // 셋·둘·하나는 폰 목소리(말소리 기능)를 쓰지 않아요. 아이폰은 무음 모드면 말소리를 막고, 말하는 동안 화면이 버벅여요.
 // 대신 출발 신호와 같은 소리 장치 시계에 미리 예약해서 무음 모드에서도 제때 나요.
-// interval/voice/ 에 녹음 파일(3·2·1·rest·end .mp3)을 넣으면 삐 대신 그 목소리가 나요 (예: 양꼬치님 목소리)
-const CLIP = { '셋': '3', '둘': '2', '하나': '1', '쉬어': 'rest', '끝': 'end' };
-const clips = {}; let clipTried = false;
-function loadClips() {
-  if (clipTried || !ctx || !window.fetch) return; clipTried = true;
-  Object.keys(CLIP).forEach(w => {
-    fetch(`voice/${CLIP[w]}.mp3`).then(r => r.ok ? r.arrayBuffer() : null)
-      .then(b => b && new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))
-      .then(buf => { if (buf) clips[w] = buf; }).catch(() => {});
-  });
-}
-/** 녹음 파일을 t(소리 장치 시계)에 틀어요. 없으면 false */
-function clip(w, t) {
-  const buf = clips[w]; if (!buf || !ctx) return false;
-  t = Math.max(t || 0, ctx.currentTime + 0.01);
-  const src = ctx.createBufferSource();
-  src.buffer = buf; src.connect(master); src.start(t);
-  playing.push(src); src.onended = () => { const i = playing.indexOf(src); if (i >= 0) playing.splice(i, 1); };
-  return true;
-}
 function wake2() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
 /** 소리 장치가 켜져 있으면 바로, 아니면 켠 다음에 해요 */
 function withCtx(f) { if (!ctx) return; if (ctx.state === 'running') f(); else ctx.resume().then(f, () => {}); }
@@ -201,9 +178,8 @@ const now = () => (performance.now() - t0) / 1000;
 function fire(e) {
   e.done = true;
   if (e.k === 'n') {
-    // 셋·둘·하나: 녹음이 있으면 녹음, 없으면 출발 신호보다 높고 짧은 삑
-    if (!S.voice) return;
-    withCtx(() => { if (mode !== 'run') return; const t = ctx.currentTime + Math.max(0.02, e.at - now()); if (!clip(e.w, t)) tone(1175, t, 0.12); });
+    // 셋·둘·하나: 늘 소리로 알려요 (출발 신호보다 높고 짧은 삑)
+    withCtx(() => { if (mode !== 'run') return; const t = ctx.currentTime + Math.max(0.02, e.at - now()); tone(1175, t, 0.12); });
   } else if (e.k === 'gate') {
     // 출발 신호는 소리 장치 시계에 미리 예약해서 화면이 바빠도 밀리지 않아요
     if (!ctx) return;
@@ -216,10 +192,8 @@ function fire(e) {
     if (ctx.state === 'running') sched(); else ctx.resume().then(sched, sched);
   } else if (e.k === 'rest') {
     withCtx(() => { const c = ctx.currentTime + 0.02; tone(1047, c, 0.1); tone(1047, c + 0.16, 0.1); });
-    if (S.voice && ctx) clip('쉬어', ctx.currentTime + 0.35);   // 녹음이 있을 때만 (짧게)
   } else if (e.k === 'end') {
     if (ctx) { const c = ctx.currentTime + 0.02; [784, 988, 1175, 1568].forEach((f, i) => tone(f, c + i * 0.13, i === 3 ? 0.45 : 0.11)); }
-    if (S.voice && ctx) clip('끝', ctx.currentTime + 0.7);
     finish();
   }
 }
@@ -273,7 +247,7 @@ function setBtns() {
 async function start() {
   // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
   if (window.Daese) Daese.sound.on('playback');
-  ensureCtx(); loadClips();
+  ensureCtx();
   keepAwake();
   P = plan(); act = 0; mode = 'run'; setBtns();
   $('clock').className = 'soon'; $('ph').textContent = '준비'; $('num').className = ''; $('num').textContent = Math.ceil(P.L - LEAD); $('rd').textContent = `1 / ${P.N} 라운드`;
@@ -336,7 +310,6 @@ document.addEventListener('visibilitychange', () => {
 // ---------- 설정 ----------
 function fill() {
   for (const k in LIM) $(k).value = S[k];
-  $('voice').checked = !!S.voice;
   $('pre').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="${p.work === S.work && p.rest === S.rest && p.rounds === S.rounds}">${p.name}<small>${p.work}초·${p.rest}초 ×${p.rounds}</small></button>`).join('');
   if (mode === 'idle') draw();
 }
@@ -348,7 +321,6 @@ document.querySelectorAll('.stp button').forEach(b => b.addEventListener('click'
   const k = b.dataset.k; S[k] = clamp(k, S[k] + +b.dataset.d); saveS(); fill();
 }));
 for (const k in LIM) $(k).addEventListener('change', () => { const v = parseFloat($(k).value); if (isFinite(v)) { S[k] = clamp(k, v); saveS(); } fill(); });
-$('voice').addEventListener('change', () => { S.voice = $('voice').checked; saveS(); });
 
 fill(); setBtns();
 </script>
