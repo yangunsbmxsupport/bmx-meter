@@ -64,6 +64,8 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .lost{position:absolute;inset:auto 0 0 0;text-align:center;font:700 clamp(11px,min(6cqh,4cqw),20px) "Noto Sans KR",sans-serif;color:#000;background:#a6a6a6;padding:2px}
 /* 칸이 낮으면 아래 작은 숫자 줄 빼기 */
 @container (max-height:150px){.sm{display:none}}
+/* 칸이 좁으면 (폰 세로에서 두 줄로 놓일 때) 이니셜이 세로로 쪼개지거나 숫자가 칸 밖으로 나가지 않게 */
+@container (max-width:340px){.top{flex-wrap:wrap;row-gap:.8cqh}.who{white-space:nowrap}.goal{margin-left:0}.time{margin-left:auto}.big .v{font-size:min(40cqh,17cqw)}.sm{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #itemBox{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px}#itemBox[hidden]{display:none}
 #itemBox form{width:min(440px,100%);background:#141414;border-radius:16px;padding:18px}#itemBox h2{margin:0 0 6px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}#itemBox p{margin:6px 0;color:var(--dim);font-size:14px}
 .its{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.its label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid #333;border-radius:10px;background:#1c1c1c;font-weight:700;cursor:pointer}.its input{width:20px;height:20px;accent-color:#ff3d9a}
