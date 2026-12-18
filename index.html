@@ -501,7 +501,7 @@ function jumpGame() {
   const STARS = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * 0.9, r: 0.6 + Math.random() * 1.4, p: Math.random() * 6, d: 0.3 + Math.random() }));
   const S = (X, y) => [W * 0.3 + (X - st.X) * Z, base - y * Z];
   // BMX 레이싱 자전거: 20인치 깍두기 타이어, 낮고 작은 프레임, 높은 라이저 바, 낮게 내린 안장, 싱글 기어, 번호판
-  function drawRider(ang, c) {
+  function drawRider(ang, c, j = 0) {
     const [sx, sy] = S(st.X, st.y);
     g.save(); g.translate(sx, sy); g.rotate(-ang); g.scale(Z * 1.25, -Z * 1.25);
 
@@ -547,15 +547,28 @@ function jumpGame() {
       L([CL[0] - 0.8, 30.2, CL[0] + FAR - 0.6, 30.2], '#e8e8e8', 1.5);           // 가로대
       L([GR[0] - 0.6, GR[1], GR[0] + 2, GR[1] + 0.2], '#111', 2.8);              // 그립
     };
-    // 선수: 페달 위에 서서 타요 (BMX는 안장에 앉지 않아요)
-    const fb = [-9.5, 11], ff = [3.5, 11], hip = [-6, 34 - 9 * c], sh = [6 - 2 * c, 49 - 12 * c], hd = [sh[0] + 5, sh[1] + 9.5], hand = [GR[0] + 0.8, GR[1] + 0.2], el = [7.5 + c, 43 - 6 * c];
+    // 선수: 페달 위에 서서 타요 (BMX는 안장에 앉지 않아요). 실제 경기장 영상의 자세 세 가지를 섞어요
+    // 보통 = 상체 숙이고 팔 거의 편 대기 자세, 펌핑(c) = 엉덩이 뒤로, 가슴을 바 쪽으로 낮추고 팔 굽혀 누르기,
+    // 점프(j) = 상체 세우고 무릎 굽혀 자전거를 몸 쪽으로 끌어올리기
+    const fb = [-9.5, 11], ff = [3.5, 11], hand = [GR[0] + 0.8, GR[1] + 0.2];
+    const cc = c * (1 - j);
+    const pose = (n, p, q) => [n[0] + (p[0] - n[0]) * cc + (q[0] - n[0]) * j, n[1] + (p[1] - n[1]) * cc + (q[1] - n[1]) * j];
+    const hip = pose([-7, 36], [-9, 33], [-4, 29]), sh = pose([6, 44], [5, 32], [7, 41]), hd = pose([12.5, 46], [12, 31], [11.5, 47.5]);
+    const ik = (a, b, l, low) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(2 * l - 0.01, Math.max(0.01, Math.hypot(dx, dy))), h = Math.sqrt(Math.max(0, l * l - d * d / 4));
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = -dy / Math.hypot(dx, dy), ny = dx / Math.hypot(dx, dy);
+      const k1 = [mx + nx * h, my + ny * h], k2 = [mx - nx * h, my - ny * h];
+      return low ? (k1[1] < k2[1] ? k1 : k2) : (k1[0] > k2[0] ? k1 : k2);   // 팔꿈치는 아래로, 무릎은 앞으로
+    };
     L([BB[0], BB[1], fb[0], fb[1]], '#888', 1.6); L([BB[0], BB[1], ff[0], ff[1]], '#bbb', 1.6);
     L([fb[0] - 1.4, fb[1], fb[0] + 1.4, fb[1]], '#666', 1.6); L([ff[0] - 1.4, ff[1], ff[0] + 1.4, ff[1]], '#ccc', 1.6);
-    L([fb[0] + 0.5, fb[1] + 1, -1 + 2 * c, 23 - 3 * c, hip[0], hip[1]], '#7f8994', 4.2);
-    L([ff[0] + 0.5, ff[1] + 1, 7.5 + 2 * c, 23 - 3 * c, hip[0], hip[1]], '#b9c2cc', 4.2);
+    const kb = ik([fb[0] + 0.5, fb[1] + 1], hip, 13.5), kf = ik([ff[0] + 0.5, ff[1] + 1], hip, 13.5);
+    L([fb[0] + 0.5, fb[1] + 1, kb[0], kb[1], hip[0], hip[1]], '#7f8994', 4.2);
+    L([ff[0] + 0.5, ff[1] + 1, kf[0], kf[1], hip[0], hip[1]], '#b9c2cc', 4.2);
     g.fillStyle = '#111'; g.fillRect(fb[0] - 1.2, fb[1] + 0.6, 4, 2); g.fillRect(ff[0] - 1.2, ff[1] + 0.6, 4, 2);
     L([hip[0], hip[1], sh[0], sh[1]], '#40d9ff', 6.4);
     nearBar();
+    const el = ik(sh, hand, 6.3, true);
     L([sh[0], sh[1], el[0], el[1], hand[0], hand[1]], '#40d9ff', 3.4);
     // 풀페이스 헬멧 (턱 보호대 + 챙)
     g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(hd[0], hd[1], 6.5, 0, 7); g.fill();
@@ -607,8 +620,10 @@ function jumpGame() {
         if (f.type === 'jump') { const [px, py] = S(f.x0 + f.up - 6, f.a + 30); g.fillStyle = '#ffd23f'; g.fillText('⬆', px, py); }
       }
     }
-    const ang = st.ground ? Math.atan(slope(st.X)) : Math.max(-0.5, Math.min(0.5, st.vy / st.v * 0.6));
     st.crouch += ((st.hold ? 1 : 0) - st.crouch) * 0.12;
+    st.jmp = (st.jmp || 0) + ((st.ground ? 0 : 1) - (st.jmp || 0)) * 0.18;
+    // 점프하면 자전거를 몸 쪽으로 끌어올려 앞바퀴가 더 들려요
+    const ang = st.ground ? Math.atan(slope(st.X)) : Math.max(-0.5, Math.min(0.7, st.vy / st.v * 0.6 + 0.22 * st.jmp * (st.vy > 0 ? 1 : 0.4)));
     // 30점부터는 바퀴 뒤로 불꽃 꼬리
     if (st.fire) {
       const [wx, wy] = S(st.X - 17, st.y + 6);
@@ -618,7 +633,7 @@ function jumpGame() {
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       st.sparks = st.sparks.filter(p => p.life > 0);
     }
-    drawRider(ang, st.over && st.why === 'pit' ? 1 : st.crouch);
+    drawRider(ang, st.over && st.why === 'pit' ? 1 : st.crouch, st.over ? 0 : st.jmp);
     // 점수 · 속도
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `800 ${34 * u}px "Barlow Condensed",sans-serif`; g.fillText(String(st.score), W / 2, H * 0.12);
