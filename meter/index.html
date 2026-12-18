@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 페달 · BMX 파워·케이던스</title>
-<meta name="claude:search" content="대세 페달: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 분홍 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 팀 코드가 있으면 지금 숫자를 0.5초마다 단체 화면(live/)으로 실시간으로 보내고, 라이더 그림 오른쪽 위 단체 화면 버튼을 누르면 단체 화면(live/)이 새 창으로 열리고, 보내는 중이면 초록 점이 붙어요(센서·설정에서 보내기를 끌 수 있어요). 파워미터(아시오마처럼 블루투스 파워 신호를 보내는 것)나 스마트 로라(띵크라이더·와후 키커·탁스처럼 블루투스 FTMS 신호를 보내는 것)를 연결하면 예상 대신 파워미터의 실제 파워와 케이던스를 저절로 쓰고, 끊기면 다시 예상으로 돌아가요. 아시오마 듀오처럼 양쪽 파워미터면 라이더 그림 오른쪽 위에 좌우(왼발·오른발) 힘 비율(3초 평균)이 나와요. 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
+<meta name="claude:search" content="대세 페달: 대전BMX유소년팀 BMX 평로라 실내 훈련용 케이던스·예상 파워 미터 웹페이지예요. 블루투스 케이던스·속도 센서를 브라우저에서 연결하고, 몸무게·자전거 무게·기어비·타이어로 예상 파워와 체중당 파워, 속도, 거리, 최근 1분 그래프를 보여 줘요. 한 번 탄 기록은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 검은 화면에 분홍 BMX를 탄 라이더가 케이던스에 맞춰 페달을 굴리고, 아주 빠르면 타이어에 불꽃이 붙어요. 팀 코드가 있으면 지금 숫자를 0.5초마다 단체 화면(live/)으로 실시간으로 보내고, 라이더 그림 오른쪽 위 단체 화면 버튼을 누르면 단체 화면(live/)이 새 창으로 열리고, 보내는 동안에만 그림 오른쪽 위에 초록 점으로 "단체 화면에 보내는 중"이 떠요(센서·설정에서 보내기를 끌 수 있어요). 파워미터(아시오마처럼 블루투스 파워 신호를 보내는 것)나 스마트 로라(띵크라이더·와후 키커·탁스처럼 블루투스 FTMS 신호를 보내는 것)를 연결하면 예상 대신 파워미터의 실제 파워와 케이던스를 저절로 쓰고, 끊기면 다시 예상으로 돌아가요. 아시오마 듀오처럼 양쪽 파워미터면 라이더 그림 오른쪽 위에 좌우(왼발·오른발) 힘 비율(3초 평균)이 나와요. 사이클 컴퓨터, 실내 트레이너 화면과 비슷해요.">
 <meta name="theme-color" content="#000000">
 <script src="../live.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -927,9 +927,9 @@ function liveTick(dt) {
 function liveTag() {
   const el = $('liveTag'), on = liveOn();
   const ok = on && Date.now() - liveSentAt < 3000;
-  el.hidden = !on;
-  el.className = ok ? 'on' : '';
-  el.textContent = ok ? '단체 화면에 보내는 중' : '단체 화면 연결 중';
+  el.hidden = !ok;
+  el.className = 'on';
+  el.textContent = '단체 화면에 보내는 중';
 }
 [$('toLive')].forEach(el => el.addEventListener('click', e => { if (S.rec && !confirm('지금 타는 기록이 여기서 멈춰요. 단체 화면으로 갈까요?')) e.preventDefault(); }));
 window.addEventListener('pagehide', () => { if (liveOn()) LV.sender().send(DS.code(), livePack(true)); });
