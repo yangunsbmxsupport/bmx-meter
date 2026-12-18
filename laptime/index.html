@@ -31,7 +31,7 @@ header button{background:#000;color:var(--acc);border-color:#000;min-height:38px
 @media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
 .tic{flex:none;display:block;width:30px;height:30px}
 .desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}}
 button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer;touch-action:manipulation}
 button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 button.hand{background:#0d2730;color:var(--me);border-color:var(--me)}
@@ -140,7 +140,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/laptime.svg" alt="" width="30" height="30"><h1>랩타임</h1><p class="desc">결승선을 지날 때마다 한 바퀴 시간 재기</p>
+ <img class="tic" src="../icons/laptime.svg" alt="" width="30" height="30"><h1>랩타임</h1><p class="desc" aria-hidden="true"></p>
  <div id="prec" hidden></div>
  <button id="setBtn" aria-haspopup="dialog">설정</button>
 </header>
@@ -159,7 +159,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
 
  <div id="clockBox">
   <div id="who"></div>
-  <div id="state">카메라를 켜 주세요</div>
+  <div id="state"></div>
   <div id="clock">0.00</div>
   <div id="clockSub"></div>
  </div>
@@ -174,7 +174,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
   <div class="chips" id="riders"><p>명단 불러오는 중…</p></div>
  </section>
 
- <section class="box">
+ <section class="box" id="lapsBox" hidden>
   <h2>바퀴 기록<span id="lapsNote"></span></h2>
   <div class="sum" id="sum" hidden></div>
   <p class="empty" id="lapsEmpty">준비를 누르고 라이더가 띠를 지나면 여기에 쌓여요.</p>
@@ -182,7 +182,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  </section>
 
  <section class="box">
-  <h2>오늘 탄 기록<span>보드에 저절로 올라가요</span></h2>
+  <h2>오늘 탄 기록</h2>
   <p class="empty" id="runsEmpty">아직 기록이 없어요.</p>
   <ul id="runs"></ul>
   <div class="row" style="justify-content:flex-end"><button class="clear" id="clearList" hidden>이 기기 목록 비우기</button></div>
@@ -218,7 +218,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  </div>
 </div>
 
-<script src="../daese.js?v=56"></script>
+<script src="../daese.js?v=57"></script>
 <script>
 'use strict';
 const APP = '랩타임';
@@ -567,7 +567,7 @@ function setMode(m, sub) {
   if (m === 'idle') { st.textContent = sub || (shaky ? SHAKE_MSG : '준비를 누르면 시작해요'); if (!live) ck.textContent = '0.00'; }
   if (m === 'wait') { st.className = 'wait'; st.textContent = sub || '띠를 처음 지나면 시계가 시작돼요'; ck.textContent = '0.00'; }
   if (m === 'run') { st.className = ck.className = 'run'; st.textContent = sub || '재는 중 · 띠를 지날 때마다 한 바퀴'; }
-  if (m === 'off') st.textContent = sub || '카메라를 켜 주세요';
+  if (m === 'off') st.textContent = sub || '';
   mb.disabled = m === 'off' || !!cal || (m === 'idle' && shaky);
   mb.textContent = m === 'run' ? '손으로 한 바퀴' : m === 'wait' ? '손으로 시작' : '준비';
   mb.className = m === 'run' || m === 'wait' ? 'hand' : 'go';
@@ -777,6 +777,7 @@ function drawLaps() {
   const s = runs.find(x => x.id === selId);
   const ul = $('laps');
   $('lapsEmpty').hidden = !!(s && s.laps.length);
+  $('lapsBox').hidden = !(s && s.laps.length);   // 첫 바퀴가 생기면 나타나요
   if (!s) { ul.innerHTML = ''; $('sum').hidden = true; $('lapsNote').textContent = ''; return; }
   const st = stats(s), rs = rows(s);
   $('lapsNote').innerHTML = `${esc(s.rider === '-' ? '연습' : (s.rider || '누구?'))} · ${new Date(s.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}${s.live ? '<span class="live">재는 중</span>' : ''}`;

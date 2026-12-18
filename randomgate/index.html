@@ -28,7 +28,7 @@ h1 a{color:inherit;text-decoration:none}
 @media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
 .tic{flex:none;display:block;width:30px;height:30px}
 .desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}}
 button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer;touch-action:manipulation}
 button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 a{color:var(--me)}
@@ -62,7 +62,7 @@ input[type=number]{width:5.5em}
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/randomgate.svg" alt="" width="30" height="30"><h1>랜덤게이트</h1><p class="desc">랜덤 출발 신호 소리</p>
+ <img class="tic" src="../icons/randomgate.svg" alt="" width="30" height="30"><h1>랜덤게이트</h1><p class="desc" aria-hidden="true"></p>
 </header>
 <main>
  <div id="clockBox">
@@ -87,7 +87,7 @@ input[type=number]{width:5.5em}
 
 </main>
 
-<script src="../daese.js?v=56"></script>
+<script src="../daese.js?v=57"></script>
 <script>
 'use strict';
 // 출발 신호는 대세 게이트와 같아요: 짧은 삐 0.06초 3번(0.12초 간격) 뒤 긴 삐 2.25초, 632Hz

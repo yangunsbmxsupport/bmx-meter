@@ -174,6 +174,8 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .shotBtns button{min-height:48px}
 .shotNote{margin:0;color:var(--dim);font-size:13px;text-align:center}
 .more{margin-top:10px;width:100%}
+.tblTog{width:100%;min-height:44px;background:transparent;border:0;color:var(--dim);font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
+.tblTog[aria-expanded="true"]{color:var(--ink);margin-bottom:4px}
 .seg{display:flex;gap:6px;margin-bottom:10px}
 .seg[hidden]{display:none}
 .seg button{min-height:38px;font-size:14px;padding:0 12px}
@@ -199,7 +201,7 @@ td.del button{min-height:34px;padding:0 10px;font-size:13px}
 header{padding-left:8px}
 @media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
 .desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}}
 .tic{flex:none;display:block;width:30px;height:30px}
 header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
 @keyframes dsPulse{50%{opacity:.55}}
@@ -209,7 +211,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/board.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">보드</a></h1><p class="desc">팀 기록판. 선수별 최고 기록 순위, 내 기록 변화 그래프, 최근 기록 표</p>
+ <img class="tic" src="../icons/board.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">보드</a></h1><p class="desc" aria-hidden="true"></p>
  <button id="me" title="내 이니셜 고르기">내 이니셜</button>
  <button id="reload" aria-label="새로 불러오기">새로고침</button>
 </header>
@@ -254,9 +256,12 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="card" id="dayCard" style="margin-top:10px" hidden><h2 id="dayTitle"></h2><div class="tbl"><table id="dayTable"></table></div></div>
   <div class="card" style="margin-top:10px">
    <div id="adminBar" hidden></div>
+   <button class="tblTog" id="tblTog" aria-expanded="false" aria-controls="tblBody">모든 기록 보기 ▾</button>
+   <div id="tblBody" hidden>
    <h2 id="tableTitle">최근 기록</h2>
    <div class="tbl"><table id="table"></table></div>
    <button class="more" id="more" hidden>더 보기</button>
+   </div>
   </div>
   </div>
   <div class="footRow"><p class="foot" id="foot"></p><button class="linkBtn" id="adminBtn">관리</button></div>
@@ -287,7 +292,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=56"></script>
+<script src="../daese.js?v=57"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -827,7 +832,7 @@ function drawRanking(A, k, recs, low) {
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, lx: left, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
   });
-  $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${BAR}"></i>팀원</span>` : '';
+  $('legend').innerHTML = '';   // 순위 막대엔 '1위'가 적혀 있어 색 설명은 안 붙여요
 }
 
 // 전체: 처음 훈련한 날보다 마지막 훈련한 날 기록이 얼마나 좋아졌는지
@@ -881,7 +886,7 @@ function drawGrowth(A, k, recs, low) {
       marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + 60, ty: y, by: y + rowH, lx: left, html: tipHtml(o) });
     });
   }
-  $('legend').innerHTML = (ups.length ? `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${BAR}"></i>좋아짐</span>` : '') + (mine ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span>` : '');
+  $('legend').innerHTML = '';   // 순위 막대엔 '1위'가 적혀 있어 색 설명은 안 붙여요
 }
 
 // 한 선수: 훈련한 날마다 그날 최고 기록 꺾은선 (일주일에 한 번이라 날짜 간격은 고르게)
@@ -1101,7 +1106,21 @@ $('table').addEventListener('click', e => {
 });
 
 // ---------- 표 ----------
+// 맨 아래 '모든 기록' 표는 접어 두고, 누르면 펼쳐요 (관리 모드는 지우기 때문에 늘 펼쳐요, 새로고침해도 그대로)
+const K_TBL = 'daese_board_tbl';
+let tblOpen = (() => { try { return sessionStorage.getItem(K_TBL) === '1'; } catch (e) { return false; } })();
+function foldTable() {
+  const open = tblOpen || isAdmin();
+  $('tblBody').hidden = !open; $('tblTog').hidden = isAdmin();
+  $('tblTog').setAttribute('aria-expanded', open);
+  $('tblTog').textContent = open ? '모든 기록 접기 ▴' : '모든 기록 보기 ▾';
+}
+$('tblTog').addEventListener('click', () => {
+  tblOpen = !tblOpen; try { sessionStorage.setItem(K_TBL, tblOpen ? '1' : '0'); } catch (e) {}
+  foldTable();
+});
 function drawTable() {
+  foldTable();
   if (V.app === RES) return drawAdminBar();
   const A = app(), k = V.metric;
   const recs = A.recs.filter(o => !V.rider || o.rider === V.rider).slice().reverse();

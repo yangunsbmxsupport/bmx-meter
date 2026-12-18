@@ -99,10 +99,10 @@ input[type=number]{width:7em;min-height:42px;font:700 18px "Noto Sans KR",sans-s
 header{padding-left:8px}
 @media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
 .desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}}
 .tic{flex:none;display:block;width:30px;height:30px}
 .clipBtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;color:#f4f4f4;background:#000;font:700 15px "Noto Sans KR",sans-serif;text-decoration:none;align-self:flex-start}
-.clipBox p{margin:0 0 8px;font-size:14px;color:var(--dim)}
+.clipOne{display:flex;width:100%;box-sizing:border-box}
 /* 재는 화면: 카메라는 위(가로는 왼쪽)에 붙어 있고, 초수는 작게, 그 아래 기록이 차곡차곡 */
 #camBox{position:sticky;top:var(--hh,52px);z-index:3}
 @media (orientation:portrait),(max-width:699px){#camBox{height:min(40vh,62vw)}}
@@ -124,7 +124,7 @@ header{padding-left:8px}
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/hilltime.svg" alt="" width="30" height="30"><h1>스타트힐</h1><p class="desc">출발 신호 마지막 긴 삐부터 언덕 아래 선까지 시간 재기</p>
+ <img class="tic" src="../icons/hilltime.svg" alt="" width="30" height="30"><h1>스타트힐</h1><p class="desc" aria-hidden="true"></p>
  <div id="prec" hidden></div>
  <button id="setBtn" aria-haspopup="dialog">설정</button>
 </header>
@@ -143,7 +143,7 @@ header{padding-left:8px}
 
  <div id="clockBox">
   <div id="who"></div>
-  <div id="state">카메라와 마이크를 켜 주세요</div>
+  <div id="state"></div>
   <div id="clock">0.00</div>
   <div id="clockSub"></div>
  </div>
@@ -159,15 +159,11 @@ header{padding-left:8px}
  </section>
 
  <section class="box">
-  <h2>오늘 기록<span>보드에 저절로 올라가요</span></h2>
+  <h2>오늘 기록</h2>
   <p id="runsEmpty">아직 기록이 없어요.</p>
   <ul id="runs"></ul>
  </section>
- <section class="box clipBox">
-  <h2>찍어 둔 영상으로 재기</h2>
-  <p>슬로모션으로 찍어 둔 영상을 올리면 같은 기록을 영상에서 재요. 영상은 기기 밖으로 안 나가요.</p>
-  <a class="clipBtn" href="../clip/?t=hilltime">영상 올려서 분석</a>
- </section>
+ <a class="clipBtn clipOne" href="../clip/?t=hilltime">찍어 둔 영상으로 재기</a>
 </main>
 
 <div id="sheet" hidden>
@@ -216,7 +212,7 @@ header{padding-left:8px}
  </div>
 </div>
 
-<script src="../daese.js?v=56"></script>
+<script src="../daese.js?v=57"></script>
 <script src="gate-onset.js"></script>
 <script>
 // 카메라 화면은 아래로 내려도 머리말 바로 밑에 붙어 있어요

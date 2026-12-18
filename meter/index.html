@@ -92,6 +92,7 @@ h2{margin:0;font-size:17px}
 .sensor strong{display:block;overflow-wrap:anywhere}
 .sensor small{color:var(--dim);font-size:13px}
 .note{font-size:14px;color:var(--dim);margin:6px 0 0}
+.more{margin-top:2px}.more summary{display:inline-block;cursor:pointer;list-style:none;font-size:13px;color:var(--dim);padding:6px 0;text-decoration:underline;text-underline-offset:3px}.more summary::-webkit-details-marker{display:none}.more[open] summary{display:none}
 label{display:block;font-size:15px;margin-top:12px}
 input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 #demoRpm{accent-color:var(--cad)}
@@ -138,7 +139,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 header{padding-left:8px}
 @media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
 .desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;color:#000;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}}
 .tic{flex:none;display:block;width:30px;height:30px}
 /* 아이폰 사파리: 다른 도구처럼 분홍 머리줄을 상태 막대 밑까지 올려요 (위가 검게 번지고 머리줄 글자가 뿌옇게 보이던 것 고침) */
 body{padding-top:0}
@@ -159,7 +160,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
 </style>
 </head>
 <body>
-<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">페달</a></h1><p class="desc">평로라 파워·케이던스. 10초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p><span id="bt"></span><a class="home" id="toLive" href="../live/" title="여러 아이 숫자를 한 화면에 보는 단체 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="16.5" cy="8" r="3" fill="currentColor"/><path d="M2 20c0-3.6 2.7-6 6-6s6 2.4 6 6zm12.6 0c0-2.3-.8-4.2-2.1-5.5.9-.3 1.9-.5 3-.5 3.3 0 6 2.4 6 6z" fill="currentColor"/></svg><span>단체 화면</span></a><button id="openSheet">센서·설정</button></header>
+<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">페달</a></h1><p class="desc" aria-hidden="true"></p><span id="bt"></span><a class="home" id="toLive" href="../live/" title="여러 아이 숫자를 한 화면에 보는 단체 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="16.5" cy="8" r="3" fill="currentColor"/><path d="M2 20c0-3.6 2.7-6 6-6s6 2.4 6 6zm12.6 0c0-2.3-.8-4.2-2.1-5.5.9-.3 1.9-.5 3-.5 3.3 0 6 2.4 6 6z" fill="currentColor"/></svg><span>단체 화면</span></a><button id="openSheet">센서·설정</button></header>
 <div id="kids"></div>
 <div id="warn" hidden><div id="warnText"></div><button id="warnClose" aria-label="안내 닫기">닫기</button></div>
 <main>
@@ -194,7 +195,8 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
   <div class="row"><h2 style="flex:1;font-size:19px">센서·설정</h2><button id="closeSheet">닫기</button></div>
   <div class="box">
    <div class="row"><h2 style="flex:1">센서</h2><button class="go" id="addBtn">센서 추가</button></div>
-   <p class="note">크랭크를 돌리거나 바퀴를 굴려 센서를 깨운 뒤 센서 추가를 눌러 목록에서 골라요. <b>파워미터</b>(아시오마 등)는 하나만 연결하면 실제 파워와 케이던스가 같이 나와요. 케이던스 센서와 속도 센서를 같이 쓰려면 한 번 더 눌러 하나 더 연결해요. 속도 센서가 없으면 케이던스와 기어비로 속도를 구해요.</p>
+   <p class="note">크랭크를 돌려 센서를 깨운 뒤 센서 추가를 눌러요.</p>
+   <details class="more"><summary>자세히</summary><p class="note"><b>파워미터</b>(아시오마 등)는 하나만 연결하면 실제 파워와 케이던스가 같이 나와요. 케이던스 센서와 속도 센서를 같이 쓰려면 한 번 더 눌러 하나 더 연결해요. 속도 센서가 없으면 케이던스와 기어비로 속도를 구해요.</p></details>
    <button class="link" id="anyBtn" hidden>기억한 센서 말고 다른 센서 보기</button>
    <button class="link" id="allBtn">목록에 센서가 안 보이면 모든 기기 보기</button>
    <div id="sensors"></div>
@@ -211,13 +213,15 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
    </div>
    <label for="wheel" id="wheelLbl">바퀴 둘레</label>
    <input type="range" id="wheel" min="1000" max="2300" step="5">
-   <p class="note">평로라 기준으로 몸무게, 자전거 무게, 타이어 크기, 속도, 가속으로 파워를 어림잡아요. 타이어는 레이스 타이어에 적정 공기압이라고 보고 계산해요. 타이어 크기를 고르면 바퀴 둘레도 그 크기에 맞춰 바뀌고, 아래 막대로 더 맞출 수 있어요. 평로라 드럼 크기에 따라 실제와 차이가 나요. 파워미터 달린 자전거로 한 번 같은 속도로 타 보고, 값이 다르면 보정 %를 맞춰 주세요. 100보다 크면 파워가 커져요. 파워미터를 연결해 두면 이 어림 대신 파워미터 숫자를 그대로 써요 (몸무게는 체중당 파워에만 써요).</p>
+   <p class="note">파워미터가 없으면 이 값들로 파워를 어림잡아요.</p>
+   <details class="more"><summary>자세히</summary><p class="note">평로라 기준으로 몸무게, 자전거 무게, 타이어 크기, 속도, 가속으로 파워를 어림잡아요. 타이어는 레이스 타이어에 적정 공기압이라고 보고 계산해요. 타이어 크기를 고르면 바퀴 둘레도 그 크기에 맞춰 바뀌고, 아래 막대로 더 맞출 수 있어요. 평로라 드럼 크기에 따라 실제와 차이가 나요. 파워미터 달린 자전거로 한 번 같은 속도로 타 보고, 값이 다르면 보정 %를 맞춰 주세요. 100보다 크면 파워가 커져요. 파워미터를 연결해 두면 이 어림 대신 파워미터 숫자를 그대로 써요 (몸무게는 체중당 파워에만 써요).</p></details>
   </div>
   <div class="box">
    <h2>단체 화면</h2>
    <div class="chk"><input type="checkbox" id="live"><label for="live" style="margin:0">단체 화면에 내 숫자 보내기</label></div>
-   <p class="note">노트북·패드·TV에서 단체 화면을 열면 같은 팀 코드를 쓰는 아이들 숫자가 한 화면에 실시간으로 나와요. 숫자는 팀 코드로 잠가서 무료 중계 서버로 보내고, 어디에도 남지 않아요.</p>
-   <p class="note" style="margin-top:10px">한 기기로 아이 여럿을 같이 태우는 단체 훈련은 맨 위 <b>단체 화면</b> 버튼으로 열고 <b>센서 붙이기</b>로 아이마다 케이던스 센서를 하나씩 붙여요.</p>
+   <p class="note">켜면 단체 화면에 내 숫자가 실시간으로 나와요.</p>
+   <details class="more"><summary>자세히</summary><p class="note">노트북·패드·TV에서 단체 화면을 열면 같은 팀 코드를 쓰는 아이들 숫자가 한 화면에 실시간으로 나와요. 숫자는 팀 코드로 잠가서 무료 중계 서버로 보내고, 어디에도 남지 않아요.</p>
+   <p class="note" style="margin-top:10px">한 기기로 아이 여럿을 같이 태우는 단체 훈련은 맨 위 <b>단체 화면</b> 버튼으로 열고 <b>센서 붙이기</b>로 아이마다 케이던스 센서를 하나씩 붙여요.</p></details>
   </div>
   <div class="box">
    <h2>체험</h2>
@@ -226,7 +230,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
   </div>
  </div>
 </div>
-<script src="../daese.js?v=56"></script>
+<script src="../daese.js?v=57"></script>
 <script src="fun.js?v=7"></script>
 <script>
 {

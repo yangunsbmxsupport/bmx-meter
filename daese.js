@@ -207,7 +207,7 @@
     el.classList.add('ds-who');
     const r = rider === undefined ? get(K_RIDER) : rider;
     el.classList.toggle('none', !r || r === '-');
-    el.innerHTML = r === '-' ? '<small>지금</small><b>연습</b><small>저장 안 함</small>' : r ? `<small>지금 기록</small><b>${esc(r)}</b>` : '<small>지금 기록</small><b>누구?</b><small>이니셜을 골라요</small>';
+    el.innerHTML = r === '-' ? '<small>지금</small><b>연습</b><small>저장 안 함</small>' : r ? `<small>지금 기록</small><b>${esc(r)}</b>` : '<small>지금 기록</small><b>누구?</b>';
   }
 
   // ---------- 아이 정보 (폰에 먼저 저장하고 기록장 아이정보 탭에도 맞춰 둬요. 공개 저장소에는 절대 안 올라가요) ----------
