@@ -141,7 +141,9 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .vbars b{width:22px;font:800 12px var(--num)}
 .scr .vbars span{height:12px;border-radius:3px;background:#555;transition:width .8s}
 .scr .vbars span.me{background:#40d9ff}
-.scr .vbars em{font:800 11px var(--num);font-style:normal;color:var(--dim)}
+.scr .vbars span.top{background:var(--acc)}
+.scr .bt.sel{background:#fff;color:#000;border-color:#fff}
+.scr .vbars em{font:800 11px var(--num);font-style:normal;color:var(--dim);white-space:nowrap}
 .scr .tbl{width:100%;border-collapse:collapse;font-size:10px}
 .scr .tbl td,.scr .tbl th{padding:3px 2px;border-bottom:1px solid #262626;text-align:left}
 .scr .tbl th{color:var(--dim);font-weight:400}
@@ -323,8 +325,8 @@ const boardScr = o => `${hd('보드', 'board', 'ABC')}<div class="bd">
  ${o.table ? `<div class="bx"><h4>최근 기록</h4><table class="tbl"><tr><th>날짜</th><th>이니셜</th><th>힐 타임(초)</th></tr><tr><td>12/14</td><td>ABC</td><td>2.43</td></tr><tr><td>12/14</td><td>DEF</td><td>2.51</td></tr><tr><td>12/13</td><td>ABC</td><td>2.49</td></tr></table></div>` : ''}
  ${o.admin ? `<div class="row" style="justify-content:flex-end"><span class="dim" style="font-size:9px">기록장과 연결됨</span><span class="bt" id="admin" style="flex:none">관리</span></div>` : ''}
 </div>`;
-const rank = (grow) => `<div class="row" style="margin-bottom:6px"><span class="bt${grow ? '' : ' go'}" id="best" style="flex:1;min-height:22px;font-size:9px">최고 기록 순위</span><span class="bt${grow ? ' go' : ''}" id="grow" style="flex:1;min-height:22px;font-size:9px">늘어난 만큼 순위</span></div>
- <div class="vbars">${(grow ? [['DEF', 90, '−0.12'], ['ABC', 66, '−0.08'], ['GHI', 30, '−0.03']] : [['ABC', 92, '2.43'], ['DEF', 84, '2.51'], ['GHI', 70, '2.66']]).map(([r, w, v]) => `<div><b>${r}</b><span style="width:${w}%"${r === 'ABC' ? ' class="me"' : ''}></span><em>${v}</em></div>`).join('')}</div>`;
+const rank = (grow, watt) => `<div class="row" style="margin-bottom:6px"><span class="bt${grow ? '' : ' sel'}" id="best" style="flex:1;min-height:22px;font-size:9px">최고 기록 순위</span><span class="bt${grow ? ' sel' : ''}" id="grow" style="flex:1;min-height:22px;font-size:9px">늘어난 만큼 순위</span></div>
+ <div class="vbars">${(grow ? [['DEF', 90, '−0.12'], ['ABC', 66, '−0.08'], ['GHI', 30, '−0.03']] : (watt ? [['ABC', 92, '572 W'], ['DEF', 82, '507 W'], ['GHI', 74, '478 W']] : [['ABC', 92, '2.43'], ['DEF', 84, '2.51'], ['GHI', 70, '2.66']])).map(([r, w, v], i) => `<div><b>${r}</b><span style="width:${w}%"${r === 'ABC' ? ' class="me"' : i === 0 ? ' class="top"' : ''}></span><em>${v}</em></div>`).join('')}</div>`;
 const lineChart = `<h4>ABC · 힐 타임(초) 변화 <i>작을수록 좋아요</i></h4><svg viewBox="0 0 200 80" width="100%" height="86"><path d="M0 20 H200 M0 50 H200" stroke="#262626"/><path id="ln" d="M10 18 L50 26 L90 30 L130 44 L170 52 L190 62" stroke="#ff3d9a" stroke-width="3" fill="none" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 1.6s ease"/><g fill="#ff3d9a">${[[10, 18], [50, 26], [90, 30], [130, 44], [170, 52], [190, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g></svg>`;
 
 // 결산 카드 (리포트에서 열어요)
@@ -502,8 +504,8 @@ const G = {
   need: ['처음 한 번 넣은 <b>팀 코드</b> (안 넣었으면 <b>처음 한 번</b> 안내를 봐요)'],
   tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요. <b>연습</b>으로 잰 기록은 안 올라와요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요. 같은 기록이 두 줄로 들어갔을 때도 여기서 지워요.', '<b>결산 카드</b>는 <b>리포트</b>에서 열어요. 아이나 팀, 달이나 해를 고르면 <b>🎁 결산 카드</b> 버튼이 생겨요. 매달 1일~7일에는 리포트 위에 지난달(1월엔 지난해) 결산 알림이 떠요.', '결산 카드 마지막 장의 <b>그림으로 만들기</b>로 한 장짜리 그림을 만들어 단톡방에 올려요. 이니셜과 기록만 들어가요.'],
   steps: [
-   { say: '맨 위 탭에서 <b>기록</b>·<b>리포트</b>·<b>경기 실적</b>을 골라요. 첫 화면 보드 칸 세 개도 같은 탭으로 바로 열려요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank() }), tap: '#s리포트', fx: c => c.$('#secB').classList.add('hot') },
-   { say: '<b>기록</b> 탭에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank() }), tap: '#t힐타임' },
+   { say: '맨 위 탭에서 <b>기록</b>·<b>리포트</b>·<b>경기 실적</b>을 골라요. 첫 화면 보드 칸 세 개도 같은 탭으로 바로 열려요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank(false, true) }), tap: '#s리포트', fx: c => c.$('#secB').classList.add('hot') },
+   { say: '<b>기록</b> 탭에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank(false, true) }), tap: '#t힐타임' },
    { say: '<b>항목</b>에서 볼 기록을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
    { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요.', s: boardScr({ tab: '힐타임', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '힐타임', chart: rank(true) })), 400) },
    { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '힐타임', chart: rank(true) }), tap: '#bABC', fx: c => c.later(() => { c.swap(boardScr({ tab: '힐타임', r: 'ABC', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
