@@ -26,9 +26,10 @@ h1{margin:0;font:400 20px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;flex:no
 h1 a{color:inherit;text-decoration:none}
 .home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#000;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
 .tic{flex:none;display:block;width:30px;height:30px}
-.desc{flex:1 1 0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desc{flex:1 1 0;min-width:0;margin:0;font:500 12px/1.3 "Noto Sans KR",sans-serif;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 header button{flex:none;font:700 14px "Noto Sans KR",sans-serif;min-height:38px;padding:0 12px;border-radius:12px;border:0;background:#000;color:var(--acc);cursor:pointer}
-@media (max-width:420px){.home span{display:none}.home{padding:0 9px}.desc{display:none}}
+@media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}.desc{order:9;flex:1 1 100%;-webkit-line-clamp:3}}
+@media (max-width:420px){.home span{display:none}.home{padding:0 9px}}
 main{max-width:860px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
 button,select{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
 button:disabled{opacity:.35;cursor:default}
@@ -151,7 +152,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/report.svg" alt="" width="30" height="30"><h1><a href="../" title="대세 첫 화면">리포트</a></h1>
+ <img class="tic" src="../icons/report.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">리포트</a></h1>
  <p class="desc">아이별·팀 전체 월간·연간 훈련 통계. 누가 많이 했는지, 얼마나 좋아졌는지</p>
  <button id="share" title="이 리포트 주소 보내기">공유</button>
  <button id="reload" aria-label="새로 불러오기">새로고침</button>
@@ -177,7 +178,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  </section>
  <p class="foot" id="foot"></p>
 </main>
-<script src="../daese.js?v=50"></script>
+<script src="../daese.js?v=51"></script>
 <script>
 {
 const $ = id => document.getElementById(id);

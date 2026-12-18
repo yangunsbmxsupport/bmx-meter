@@ -1225,8 +1225,18 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5 * 60e3) check(false); });
   })();
 
+  // ---------- 도구 제목을 누르면 새로고침 (처음으로 가는 건 처음 버튼만) ----------
+  document.addEventListener('click', e => {
+    const h = e.target.closest && e.target.closest('header:not(.hd) h1');
+    if (!h || e.defaultPrevented || e.button) return;
+    e.preventDefault();
+    if (typeof window.dsBusy === 'function' && window.dsBusy() && !confirm('지금 재는 중이에요. 새로고침하면 멈춰요. 새로고침할까요?')) return;
+    location.reload();
+  });
+
   // ---------- 화면 조각 (다크 테마, 분홍 포인트) ----------
   const css = `
+header:not(.hd) h1{cursor:pointer}
 .ds-back{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 .ds-box{width:min(420px,100%);max-height:100%;overflow-y:auto;background:#141414;color:#f4f4f4;border-radius:16px;padding:18px;font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;box-shadow:0 10px 40px #000}
 .ds-box h2{margin:0 0 4px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#ff3d9a}
