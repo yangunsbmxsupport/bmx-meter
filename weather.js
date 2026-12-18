@@ -104,17 +104,19 @@
   };
 
   // ---------- 그리기 ----------
+  // 팀 훈련하는 요일 (0 일, 3 수, 6 토). 방학에 수요일 훈련을 시작하면 3을 넣으면 돼요
+  const TRAIN_DOW = [6, 0];
   function draw(days) {
     const today = seoulDate(Date.now()), tmr = seoulDate(Date.now() + 864e5);
     days = (days || []).filter(d => d.day >= today).slice(0, 7);
     if (!days.length) return false;
     daysEl.innerHTML = days.map(d => {
       const [ic, word] = LOOK[d.k] || LOOK.cloud;
-      const wd = DAYS[new Date(d.day + 'T12:00:00Z').getUTCDay()];
+      const dow = new Date(d.day + 'T12:00:00Z').getUTCDay(), wd = DAYS[dow], tr = TRAIN_DOW.includes(dow);
       const label = d.day === today ? '오늘' : d.day === tmr ? '내일' : wd;
       const temp = d.lo === d.hi ? `${d.hi}°` : `${d.lo}~${d.hi}°`;
-      return `<div class="wx-d${d.day === today ? ' now' : ''}" data-k="${d.k}" data-w="${d.wind ? 1 : ''}" data-l="${label}" data-t="${temp}" aria-label="${label} ${word}${d.wind ? ', 바람 셈' : ''}, ${temp}">
-        <b>${label}</b><i aria-hidden="true">${ic}</i><span>${word}</span><em>${temp}</em>${d.wind ? '<small>💨 바람 셈</small>' : ''}</div>`;
+      return `<div class="wx-d${d.day === today ? ' now' : ''}${tr ? ' tr' : ''}" data-k="${d.k}" data-w="${d.wind ? 1 : ''}" data-l="${label}" data-t="${temp}" aria-label="${label}${tr ? ' 훈련날' : ''} ${word}${d.wind ? ', 바람 셈' : ''}, ${temp}">
+        ${tr ? '<u aria-hidden="true">훈련</u>' : ''}<b>${label}</b><i aria-hidden="true">${ic}</i><span>${word}</span><em>${temp}</em>${d.wind ? '<small>💨 바람 셈</small>' : ''}</div>`;
     }).join('');
     box.hidden = false;
     return true;
