@@ -21,11 +21,13 @@ html{word-break:keep-all;overflow-wrap:break-word}
 html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 h1,h2,h3{font-synthesis:none}
 html,body{margin:0;background:#000;color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-main{max-width:720px;margin:0 auto;padding:22px 16px 40px}
-/* 아이폰 사파리(iOS 26)는 맨 위에 붙은 고정 띠가 없으면 상태 막대 밑을 번지게 처리해서 제목이 그림자 진 것처럼 흐려 보여요.
-   다른 도구 화면의 머리줄처럼 맨 위에 검은 고정 띠를 두면 또렷해요 (2026-12-18) */
-.sbar{position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top),2px);background:#000;z-index:40;pointer-events:none}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:720px;margin:0 auto;padding:0 16px 40px}
+/* 아이폰·아이패드 사파리(iOS 26)는 맨 위에 붙어 있는 머리줄이 없으면 상태 막대 밑을 번지게 처리해서 제목이 그림자 진 것처럼 흐려 보여요.
+   얇은 띠(#197)로는 안 고쳐져서, 다른 도구 화면처럼 제목 줄을 맨 위에 붙는 머리줄로 만들어요 (터치 기기만, 2026-12-18) */
+.hd{background:#000;padding:calc(22px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}
+.hd .top{max-width:688px;margin:0 auto}
+@media (hover:none),(pointer:coarse){.hd{position:sticky;top:0;z-index:40;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px}}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .top>div{min-width:0}
 .top .tr{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:8px}
@@ -38,6 +40,7 @@ h1{margin:0;display:flex;align-items:center;gap:.12em;font:400 clamp(24px,7.6vw,
 h1 img{flex:none;display:block;width:auto;height:1.05em;margin:0 0 0 .14em}
 .sub{color:var(--dim);margin:6px 0 0}
 #kids{margin-top:12px}
+@media (hover:none),(pointer:coarse){#kids{margin-top:2px}}
 .box{margin-top:22px;padding:12px 10px 10px;border:1px solid #262626;border-radius:20px}
 .bh{margin:0 4px 10px;font:400 22px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -108,12 +111,13 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 </style>
 </head>
 <body>
-<div class="sbar" aria-hidden="true"></div>
-<main>
+<header class="hd">
  <div class="top">
   <div><h1>대세 연구소<img src="icons/logo-jump.webp" alt="대전 BMX 레이싱 팀 로고" width="386" height="220"></h1><p class="sub">대전BMX유소년팀 훈련 연구소</p></div>
   <div class="tr"><a class="help" href="guide/"><i aria-hidden="true">?</i>사용법 보기</a></div>
  </div>
+</header>
+<main>
  <div id="kids"></div>
  <div data-ds-outbox hidden></div>
  <section class="box" aria-labelledby="bTrain">
@@ -147,7 +151,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 <script src="daese.js?v=47"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}</script>
 <script src="weather.js?v=10" defer></script>
-<script src="fun/hidden.js?v=14" defer></script>
+<script src="fun/hidden.js?v=15" defer></script>
 <script>
 // 숨은 재미: 제목 옆 팀 로고를 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
@@ -238,7 +242,8 @@ const hold = (el, ms, fn) => {
     const now = Date.now();
     if (now - last > 450 || spinning) { last = now; return; }
     last = 0; spinning = true;
-    const a = document.querySelector('main').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 1100, easing: 'cubic-bezier(.5,0,.3,1)' });
+    const roll = el => el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 1100, easing: 'cubic-bezier(.5,0,.3,1)' });
+    roll(document.querySelector('.hd')); const a = roll(document.querySelector('main'));
     a.onfinish = () => { spinning = false; if (!Daese.egg('roll')) Daese.toast('바렐 롤! 🌀', 'ok'); };
   });
 }
