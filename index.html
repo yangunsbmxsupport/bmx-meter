@@ -295,7 +295,7 @@ hold(document.getElementById('bTrain'), 700, () => {
     const calm = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
     const W = innerWidth, H = innerHeight, R = img.naturalHeight / img.naturalWidth;
     const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:auto;touch-action:none;background:radial-gradient(circle at 50% 45%,rgba(90,62,8,.55),rgba(0,0,0,.88) 70%)';
+    box.style.cssText = 'position:fixed;inset:0;z-index:58;overflow:hidden;pointer-events:auto;touch-action:none;background:radial-gradient(circle at 50% 45%,rgba(90,62,8,.55),rgba(0,0,0,.88) 70%)';
     document.body.appendChild(box);
     const el = (w, css) => { const i = img.cloneNode(); i.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${w * R}px;will-change:transform,opacity;${css || ''}`; box.appendChild(i); return i; };
     const end = () => { if (!box.isConnected) return; box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }).onfinish = () => { box.remove(); busy = false; reset(); }; };
