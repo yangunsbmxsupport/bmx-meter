@@ -1170,9 +1170,6 @@
       try { return navigator.sendBeacon(API, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e) { return false; }
     },
     /** 팀 로고 투표: 팀 코드 없이도 돼요. 기기마다 한 표 (다시 고르면 바뀌어요) */
-    vote: (pick, dev) => API ? send({ action: 'vote', pick, dev }, true) : Promise.reject(fail('noapi')),
-    votes: () => API ? send({ action: 'votes' }) : Promise.reject(fail('noapi')),
-    voteOpen: open => call({ action: 'voteOpen', open: open ? 1 : '', admin: adminGet() }, true),
     /** 관리자 (지우기). 관리자 코드는 이 기기에만 저장돼요. */
     admin: () => adminGet(),
     setAdmin: c => adminSet(c),
