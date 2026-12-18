@@ -222,7 +222,7 @@ const crankSvg = `<svg viewBox="0 0 120 70" width="100%" height="70"><circle cx=
 // 첫 화면 (대세)
 const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div><h1>대세</h1><div class="dim" style="font-size:9px">대전BMX유소년팀 훈련 연구소</div></div><span style="margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid var(--acc);border-radius:99px;color:var(--acc);padding:2px 6px;font:700 8px/1.2 sans-serif">? 사용법 보기</span></div>
  <div class="row" style="align-items:center;gap:4px"><span class="dim" style="font-size:8px">우리 아이</span>${me ? `<span class="me set">${me}</span><span class="me" style="border-style:dashed;color:#a6a6a6">+ 아이</span>` : `<span class="me" id="me" style="border-color:var(--acc);color:var(--acc)">+ 내 이니셜</span>`}</div>
- <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '대세 페달'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['laptime', '대세 랩타임'], ['form', '대세 자세'], ['weight', '대세 웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
+ <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '대세 페달'], ['hilltime', '대세 힐타임'], ['gate', '대세 게이트'], ['laptime', '대세 랩타임'], ['form', '대세 자세'], ['weight', '대세 웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트'], ['interval', '인터벌']].map(([i, t]) => `<div class="hc"><span class="ic">${IC(i)}</span><b>${t}</b></div>`).join('')}</div>
 </div>
  <div class="harr">▼ 기록이 저절로 모여요 ▼</div>
  <div class="hbox"><div class="hh">기록</div><div class="hp h3"><div class="hc hb"><span class="ic">${IC('board')}</span><b>훈련 기록</b></div><div class="hc"><span class="ic">${IC('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${IC('race')}</span><b>경기 실적</b></div></div></div></div>`;
@@ -288,6 +288,13 @@ const rgScr = o => `${hd('랜덤게이트', 'randomgate')}<div class="bd">
  <div class="bx" style="position:relative;text-align:center"><div class="lights" id="lights"><i></i><i></i><i></i><i></i></div><div style="font:400 20px 'Black Han Sans',sans-serif;color:${o.go ? '#5be37d' : '#a6a6a6'}" id="rgSt">${o.st || '준비됐어요'}</div>${bubble}</div>
  ${bt(o.btn || '출발 신호', 'go', 'go wide')}
  <div class="bx"><h4>신호 고르기</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('말소리', '<span id="vV">Riders ready</span>', 'voiceF')}${fld('무작위로 기다리는 시간', '0.1 ~ 2.7초')}${fld('저절로 계속 반복', `<span id="autoV">${o.auto ? '켜짐 · 10초' : '꺼짐'}</span>`, 'autoF')}</div></div>
+</div>`;
+
+// 대세 인터벌 (보드 연결 없음)
+const ivScr = o => `${hd('인터벌', 'interval')}<div class="bd">
+ <div class="bx" style="position:relative;text-align:center;transition:background .25s${o.work ? ';background:var(--acc);color:#000' : ''}" id="ivBox"><div style="font:400 15px 'Black Han Sans',sans-serif;color:${o.work ? '#000' : o.rest ? '#40d9ff' : o.soon ? '#ffd400' : '#a6a6a6'}" id="ivPh">${o.ph || '준비됐어요'}</div><div style="font:800 60px/1 var(--num)" id="ivN">${o.n === undefined ? 10 : o.n}</div><div style="font-size:10px;color:${o.work ? '#000' : '#a6a6a6'}">${o.rd || '운동 10초 · 쉬기 50초 · 6라운드'}</div>${bubble}</div>
+ <div class="row">${bt(o.btn || '시작', 'go', 'go wide')}${o.btn ? bt('그만', 'stop', '') : ''}</div>
+ <div class="bx"><h4>빠른 설정</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('빠른 설정', '<span id="pV">스프린트 10초·50초 ×6</span>', 'preF')}${fld('운동 · 쉬기 · 라운드', '10초 · 50초 · 6번')}${fld('목소리로 알려 주기', '<span id="vV">켜짐</span>', 'vF')}</div></div>
 </div>`;
 
 // 찍어 둔 영상으로 재기
@@ -460,6 +467,18 @@ const G = {
    { say: '<b>저절로 계속 반복</b>을 켜면 정한 초마다 다음 신호가 나와요. 기록은 어디에도 저장하지 않아요.', s: rgScr({ st: '10초 뒤 다음 출발', auto: 0 }), tap: '#autoF', fx: c => c.later(() => { c.$('#autoV').textContent = '켜짐 · 10초'; c.$('#autoF').classList.add('hot'); }, 800), ms: 3400 }
   ]
  },
+ interval: {
+  tab: '인터벌', ic: 'interval', title: '대세 인터벌', href: '../interval/',
+  what: '운동과 쉬기를 번갈아 세어 주는 타이머예요. 운동 앞마다 목소리로 <b>셋, 둘, 하나</b>를 세고 게이트 출발 신호 <b>삐 삐 삐 삐—</b>를 내요. 팀 코드·이니셜이 필요 없고, 기록은 저장하지 않아요.',
+  need: ['폰이나 패드 1대 (크게 쓰려면 블루투스 스피커)'],
+  tips: ['아이폰은 <b>무음 스위치</b>를 꺼야 소리가 나요. 소리도 크게 올려요.', '빠른 설정: <b>스프린트</b> 운동 10초·쉬기 50초 ×6, <b>30·30</b> ×8, <b>타바타</b> 20초·10초 ×8. 운동·쉬기는 5초씩, 라운드는 1번씩 <b>+ −</b>로 바꿔요.', '<b>목소리로 알려 주기</b>를 끄면 셋·둘·하나 대신 짧은 삐가 나요. 게이트 출발 신호는 그대로 나요.', '하는 동안 화면이 꺼지지 않아요. 다른 앱에 다녀오면 <b>잠깐 멈춤</b>이 되고, <b>계속</b>을 누르면 이어서 세요.'],
+  steps: [
+   { say: '첫 화면 <b>인터벌</b>을 열고 <b>빠른 설정</b>을 고르거나 운동·쉬기·라운드를 정해요.', s: ivScr({}), tap: '#preF', fx: c => { c.$('#preF').classList.add('hot'); c.later(() => { c.$('#pV').textContent = '타바타 20초·10초 ×8'; }, 700); c.later(() => { c.$('#pV').textContent = '스프린트 10초·50초 ×6'; }, 2200); }, ms: 3200 },
+   { say: '<b>시작</b>을 누르면 목소리로 <b>셋, 둘, 하나</b>, 그다음 게이트 출발 신호 <b>삐 삐 삐 삐—</b>. 긴 삐에 달려요!', s: ivScr({ soon: 1, ph: '곧 출발', n: 3, rd: '1 / 6 라운드', btn: '잠깐 멈춤' }), tap: '#go', fx: c => { ['셋', '둘', '하나'].forEach((w, j) => c.later(() => { c.bub(w, 650); c.$('#ivN').textContent = 3 - j; }, 300 + j * 900)); c.later(() => c.bub('삐 삐 삐 삐———', 1100), 3000); c.later(() => c.swap(ivScr({ work: 1, ph: '달려!', n: 10, rd: '1 / 6 라운드', btn: '잠깐 멈춤' })), 3400); }, ms: 5200 },
+   { say: '운동이 끝나면 <b>"쉬어. 5라운드 남았어요"</b>. 쉬는 시간이 끝나기 전에 다시 셋, 둘, 하나.', s: ivScr({ rest: 1, ph: '쉬어요', n: 50, rd: '1 / 6 라운드', btn: '잠깐 멈춤' }), fx: c => { c.later(() => c.bub('쉬어. 5라운드 남았어요', 1600), 300); let n = 50; const id = setInterval(() => { const e = c.$('#ivN'); if (!e || n <= 46) return clearInterval(id); e.textContent = --n; }, 600); }, ms: 3600 },
+   { say: '마지막 라운드가 끝나면 <b>"끝! 수고했어요"</b>. 기록은 어디에도 저장하지 않아요. 목소리는 <b>목소리로 알려 주기</b>로 끄고 켜요.', s: ivScr({ ph: '수고했어요', n: '끝!', rd: '6라운드 다 했어요', btn: '' }).replace('color:#a6a6a6" id="ivPh"', 'color:#5be37d" id="ivPh"'), tap: '#vF', fx: c => { c.bub('끝! 수고했어요', 1500); c.later(() => { c.$('#vV').textContent = '꺼짐'; c.$('#vF').classList.add('hot'); }, 1900); }, ms: 3800 }
+  ]
+ },
  board: {
   tab: '보드', ic: 'board', title: '대세 보드', href: '../board/',
   what: '모든 도구의 기록이 저절로 모이는 팀 기록판이에요. 순위, 내 기록 변화 그래프, 최근 기록 표를 봐요.',
@@ -474,7 +493,7 @@ const G = {
   ]
  }
 };
-const ORDER = ['setup', 'meter', 'live', 'hilltime', 'gate', 'laptime', 'clip', 'form', 'weight', 'board', 'randomgate'];
+const ORDER = ['setup', 'meter', 'live', 'hilltime', 'gate', 'laptime', 'clip', 'form', 'weight', 'board', 'randomgate', 'interval'];
 
 // ---------- 재생기 ----------
 const $ = id => document.getElementById(id);
