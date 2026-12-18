@@ -822,7 +822,9 @@
   // 위 줄(헤더)은 검정 바탕에 제목만 분홍으로 해요. 분홍은 제목·주요 버튼·지금 값에만 써서 덜 어지럽게 (2026-12-18)
   try {
     const st = document.createElement('style');
-    st.textContent = 'html body>header,html body>div>header{background:#0d0d0d;color:#f4f4f4;border-bottom:1px solid #262626}'
+    // 맥에서는 검정 바탕 분홍 큰 글자가 번져 보여요(그림자처럼). 글자를 또렷하게 그려요 (2026-12-18)
+    st.textContent = 'html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}h1,h2,h3{font-synthesis:none}'
+      + 'html body>header,html body>div>header{background:#0d0d0d;color:#f4f4f4;border-bottom:1px solid #262626}'
       + 'html header h1,html header h1 a{color:#ff3d9a}'
       + 'html header .desc{color:#9a9a9a;opacity:1}'
       + 'html header .tic{filter:invert(1);opacity:.9}'
