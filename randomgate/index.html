@@ -57,12 +57,6 @@ input[type=number]{width:5.5em}
 .tog input{width:24px;height:24px;accent-color:var(--acc);flex:none}
 .note{font-size:13px;color:var(--dim);margin:6px 0 0}
 .note b{color:var(--ink)}
-a.more{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid #5a1838;background:#120509;color:var(--ink);text-decoration:none}
-a.more .ic{flex:none;width:40px;height:40px;border-radius:10px;background:var(--acc);display:grid;place-items:center}
-a.more .ic img{width:28px;height:28px;display:block}
-a.more b{display:block;font:400 17px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
-a.more span{font-size:13px;color:var(--dim)}
-a.more .go{margin-left:auto;font-size:22px;color:var(--acc)}
 </style>
 </head>
 <body>
@@ -91,10 +85,9 @@ a.more .go{margin-left:auto;font-size:22px;color:var(--acc)}
   <p class="note">고른 설정은 이 기기에만 남아요.</p>
  </section>
 
- <a class="more" href="../gate/"><span class="ic"><img src="../icons/gate.svg" alt="" width="28" height="28"></span><div><b>반응 시간도 재고 싶다면</b><span>대세 게이트는 같은 신호를 내고 카메라로 출발 반응 시간을 재서 보드에 올려요</span></div><span class="go" aria-hidden="true">›</span></a>
 </main>
 
-<script src="../daese.js?v=50"></script>
+<script src="../daese.js?v=51"></script>
 <script>
 'use strict';
 // 출발 신호는 대세 게이트와 같아요: 짧은 삐 0.06초 3번(0.12초 간격) 뒤 긴 삐 2.25초, 632Hz

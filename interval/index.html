@@ -112,7 +112,7 @@ fieldset:disabled{opacity:.5}
  </fieldset>
 </main>
 
-<script src="../daese.js?v=50"></script>
+<script src="../daese.js?v=51"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -187,6 +187,7 @@ function plan() {
 
 // ---------- 흐름: idle → run ⇄ pause → done ----------
 let mode = 'idle', t0 = 0, act = 0, tickId = 0;
+window.dsBusy = () => mode === 'run' || mode === 'pause';
 const now = () => (performance.now() - t0) / 1000;
 
 function fire(e) {
