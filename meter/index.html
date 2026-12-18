@@ -159,7 +159,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
 </style>
 </head>
 <body>
-<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../" title="대세 첫 화면">페달</a></h1><p class="desc">평로라 파워·케이던스. 10초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p><span id="bt">블루투스 확인 중</span><a class="home" id="toLive" href="../live/" title="여러 아이 숫자를 한 화면에 보는 단체 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="16.5" cy="8" r="3" fill="currentColor"/><path d="M2 20c0-3.6 2.7-6 6-6s6 2.4 6 6zm12.6 0c0-2.3-.8-4.2-2.1-5.5.9-.3 1.9-.5 3-.5 3.3 0 6 2.4 6 6z" fill="currentColor"/></svg><span>단체 화면</span></a><button id="openSheet">센서·설정</button></header>
+<header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../" title="대세 첫 화면">페달</a></h1><p class="desc">평로라 파워·케이던스. 10초 넘게 타고 끝·저장을 누르면 보드에 올라가요</p><span id="bt"></span><a class="home" id="toLive" href="../live/" title="여러 아이 숫자를 한 화면에 보는 단체 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="16.5" cy="8" r="3" fill="currentColor"/><path d="M2 20c0-3.6 2.7-6 6-6s6 2.4 6 6zm12.6 0c0-2.3-.8-4.2-2.1-5.5.9-.3 1.9-.5 3-.5 3.3 0 6 2.4 6 6z" fill="currentColor"/></svg><span>단체 화면</span></a><button id="openSheet">센서·설정</button></header>
 <div id="kids"></div>
 <div id="warn" hidden><div id="warnText"></div><button id="warnClose" aria-label="안내 닫기">닫기</button></div>
 <main>
@@ -347,7 +347,6 @@ function warn(html) { $('warnText').innerHTML = html; $('warn').hidden = !html; 
 
 function setupBanner() {
   if (!bt) {
-    $('bt').textContent = '블루투스 연결 안 됨';
     warn(isApple
       ? '<b>아이폰·아이패드의 사파리와 크롬은 블루투스 센서 연결을 지원하지 않아요.</b> App Store에서 <b>Bluefy</b> 같은 블루투스 지원 브라우저 앱을 받아 이 주소를 열어 주세요. 센서 없이 둘러보려면 오른쪽 위 센서·설정에서 체험 모드를 켜요.'
       : '<b>이 브라우저는 블루투스 센서 연결을 지원하지 않아요.</b> 안드로이드 휴대폰, PC, 맥의 <b>크롬</b>이나 <b>엣지</b>에서 열어 주세요. 센서 없이 둘러보려면 오른쪽 위 센서·설정에서 체험 모드를 켜요.');
@@ -356,7 +355,6 @@ function setupBanner() {
   }
   if (!window.isSecureContext) { warn('<b>https 주소에서만 블루투스가 돼요.</b> 깃허브 페이지 주소(https://…github.io)로 열어 주세요.'); }
   else if (inFrame) { warn('미리보기 창 안에서는 센서 연결이 막힐 수 있어요. 체험 모드로 둘러보고, 실제 연결은 깃허브 페이지에 올린 주소를 크롬에서 열어 해요.'); }
-  $('bt').textContent = '블루투스 준비됨';
   if (bt.getAvailability) bt.getAvailability().then(ok => { if (!ok) $('bt').textContent = '블루투스가 꺼져 있어요'; }).catch(() => {});
 }
 

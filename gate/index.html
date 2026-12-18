@@ -43,8 +43,7 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:16px;background:#0a0a0a;overflow-y:auto}
 @media (orientation:portrait),(max-width:699px){#camBox:has(>#start:not([hidden])){height:auto;min-height:min(46vh,62vw)}#camBox:has(>#start:not([hidden])) #start{position:relative;inset:auto;min-height:inherit;overflow:visible}}
 #camBox.nocam #start{position:static}
-#start ol{margin:0;padding-left:20px;color:var(--dim);font-size:14px}
-#start ol b{color:var(--ink)}
+#start .how{margin:0;color:var(--dim);font-size:14px}#start .how b{color:var(--ink)}#start .how a{color:var(--ink);font-weight:700;text-decoration:underline}
 #start .go{align-self:flex-start;min-height:52px;font-size:17px}
 #startErr{color:var(--bad);font-size:14px;margin:0}
 #mic{position:absolute;left:8px;right:8px;bottom:8px;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
@@ -118,7 +117,7 @@ header{padding-left:8px}
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/gate.svg" alt="" width="30" height="30"><h1>게이트</h1><p class="desc">실제 출발처럼 무작위 신호를 내고, 긴 삐부터 움직일 때까지 반응 시간 재기. 기록이 보드에 올라가요</p>
+ <img class="tic" src="../icons/gate.svg" alt="" width="30" height="30"><h1>게이트</h1><p class="desc">실제 출발처럼 무작위 신호를 내고, 긴 삐부터 움직일 때까지 반응 시간 재기</p>
  <div id="prec">꺼짐</div>
  <button id="setBtn" aria-haspopup="dialog">설정</button>
 </header>
@@ -129,7 +128,7 @@ header{padding-left:8px}
   <div id="camTip"></div>
   <div id="mic" hidden title="출발 소리 크기. 분홍 눈금이 기준이에요"><div id="micFill"></div><div id="micThr"></div></div>
   <div id="start">
-   <ol id="startHow"></ol>
+   <p class="how" id="startHow"></p>
    <button class="go" id="startBtn">켜기</button>
    <p id="startErr"></p>
   </div>
@@ -917,16 +916,7 @@ $('runs').addEventListener('click', async e => {
 let wake = null;
 async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 function startHow() {
-  const s = [];
-  if (useCam()) {
-    s.push('출발대 옆에 폰이나 패드를 <b>세워서 고정</b>해요. 손에 들면 흔들려서 안 돼요.');
-    s.push('화면에서 <b>앞바퀴</b>(또는 라이더 몸)가 들어가게 분홍 <b>네모 칸</b>을 끌어서 그려요.');
-  } else s.push('화면 아래 파란 칸에 손가락을 올려 두고 기다려요.');
-  if (usePlay() && S.voice === 'go') s.push('<b>출발 신호</b>를 누르면 <b>"준비"</b> 뒤 무작위로 기다렸다가 <b>"출발"</b>이라고 말해요. "출발"을 말하기 시작한 때부터 반응 시간을 재요.');
-  else if (usePlay()) s.push('<b>출발 신호</b>를 누르면 <b>Riders ready, Watch the gate</b> 뒤 무작위로 기다렸다가 <b>삐 삐 삐 삐—</b>가 나와요. 마지막 긴 삐(게이트가 떨어지는 신호)부터 반응 시간을 재요.');
-  else s.push('<b>준비</b>를 누르면 진짜 게이트의 출발 신호를 마이크로 듣고, 마지막 긴 삐부터 반응 시간을 재요.');
-  if (useCam()) s.push('처음 한 번 <b>설정 › 맞추기</b>를 해 두면 더 정확해요.');
-  $('startHow').innerHTML = s.map(x => `<li>${x}</li>`).join('');
+  $('startHow').innerHTML = (useCam() ? '출발대 옆에 폰을 <b>세워서 고정</b>하고 켜요.' : '켠 뒤 화면 아래 파란 칸에 손가락을 올려 두고 기다려요.') + ' 처음이면 <a href="../guide/#gate">사용법</a>을 봐요.';
   $('startBtn').textContent = useCam() ? (usePlay() ? '카메라 켜기' : '카메라·마이크 켜기') : (usePlay() ? '시작하기' : '마이크 켜기');
   $('camBox').classList.toggle('nocam', !useCam());
 }
