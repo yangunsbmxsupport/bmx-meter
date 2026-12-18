@@ -38,10 +38,10 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .tabs button{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 14px 0 6px;border-radius:14px;border:2px solid #333;background:var(--tile);color:var(--ink);font:400 16px "Black Han Sans","Noto Sans KR",sans-serif;cursor:pointer}
 .tabs button .ti{width:34px;height:34px;border-radius:10px;background:#333;display:grid;place-items:center;font:800 17px var(--num);color:var(--dim)}
 .tabs button .ti img{width:24px;height:24px;display:block}
-.tabs button[aria-selected=true]{border-color:var(--acc)}
+.tabs button[aria-selected=true]{border-color:#f4f4f4}
 .tabs button.seen .ti::after{content:"✓";position:absolute;right:-5px;top:-5px;width:17px;height:17px;border-radius:50%;background:#3ddc84;color:#000;font:800 11px/17px var(--num);text-align:center}
 .tabs button .ti{position:relative}
-.tabs button[aria-selected=true] .ti{background:var(--acc);color:#000}
+.tabs button[aria-selected=true] .ti{background:#f4f4f4;color:#000}
 /* 무대 */
 .stage{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
 @media (max-width:700px){.stage{grid-template-columns:1fr}}
@@ -84,10 +84,10 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .more{margin-top:28px;color:var(--dim);font-size:14px}
 
 /* ===== 폰 화면 안 (실제 화면을 본뜬 그림) ===== */
-.scr .hd{display:flex;align-items:center;gap:5px;background:var(--acc);color:#000;padding:7px 7px;font:400 14px/1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
-.scr .hd .hm{background:#000;color:var(--acc);border-radius:7px;padding:3px 6px;font:700 9px "Noto Sans KR",sans-serif}
-.scr .hd img{width:17px;height:17px}
-.scr .hd .r{margin-left:auto;background:#000;color:var(--acc);border-radius:7px;padding:5px 8px;font:700 10px "Noto Sans KR",sans-serif}
+.scr .hd{display:flex;align-items:center;gap:5px;background:#0d0d0d;color:#f4f4f4;border-bottom:1px solid #262626;padding:7px 7px;font:400 14px/1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
+.scr .hd .hm{background:#1d1d1d;color:#f4f4f4;border:1px solid #333;border-radius:7px;padding:3px 6px;font:700 9px "Noto Sans KR",sans-serif}
+.scr .hd img{width:17px;height:17px;filter:invert(1)}
+.scr .hd .r{margin-left:auto;background:#1d1d1d;color:#f4f4f4;border:1px solid #333;border-radius:7px;padding:5px 8px;font:700 10px "Noto Sans KR",sans-serif}
 .scr .bd{padding:8px;display:flex;flex-direction:column;gap:7px}
 .scr .bt{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:0 10px;border-radius:8px;border:1px solid #444;background:#262626;color:var(--ink);font:700 11px "Noto Sans KR",sans-serif;white-space:nowrap;transition:filter .2s,transform .2s}
 .scr .bt.go{background:var(--acc);color:#000;border-color:var(--acc)}
