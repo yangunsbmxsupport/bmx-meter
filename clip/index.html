@@ -235,11 +235,11 @@ const TOOLS = {
     sName: '출발 신호', eName: '움직임', markS: '이 장면이 출발 신호', markE: '이 장면이 움직인 순간'
   },
   hilltime: {
-    app: '힐타임', field: '힐 타임(초)', name: '힐타임', icon: 'hilltime', limit: 10,
+    app: '힐타임', field: '힐 타임(초)', name: '스타트힐', icon: 'hilltime', limit: 10,
     desc: '힐 영상을 올리면, 출발 신호(마지막 긴 삐)부터 결승선을 지날 때까지 시간을 재서 보드에 올려요',
     title: '힐 영상 올리기', resName: '힐 타임',
     rules: [
-      '휴대폰을 <b>결승선 옆에 고정</b>하고, 결승선이 <b>화면 가운데</b> 오게 옆에서 찍어요. 대세 힐타임으로 잴 때와 같은 자리예요.',
+      '휴대폰을 <b>결승선 옆에 고정</b>하고, 결승선이 <b>화면 가운데</b> 오게 옆에서 찍어요. 대세 스타트힐로 잴 때와 같은 자리예요.',
       '<b>소리를 켜고</b> 찍어요. 출발 신호(삐 삐 삐 삐-)의 마지막 긴 삐부터 재요.',
       '<b>슬로모션</b>(초당 240장이나 120장)으로, 신호부터 결승선을 지날 때까지 실제 <b>10초 이내</b>로 찍어요.',
       '여러 명이 같이 내려가도 돼요. 분석이 끝나면 결승선을 지난 라이더 사진이 나오고, 잴 라이더를 누르면 돼요.'
@@ -270,7 +270,7 @@ const HT = load('daese_ht', { dist: 0 });
 if (HILL) {
   $('distRow').hidden = false; $('distNote').hidden = false;
   $('dist').value = HT.dist || '';
-  const distNote = () => { $('distNote').textContent = HT.dist > 0 ? `신호 소리가 ${(HT.dist / SOUND).toFixed(3)}초 늦게 들려서 그만큼 앞당겨요. 대세 힐타임과 같은 값을 써요.` : '게이트 스피커에서 휴대폰까지 거리를 넣으면 소리가 늦게 오는 만큼 맞춰요. 30m면 0.09초 차이 나요.'; };
+  const distNote = () => { $('distNote').textContent = HT.dist > 0 ? `신호 소리가 ${(HT.dist / SOUND).toFixed(3)}초 늦게 들려서 그만큼 앞당겨요. 대세 스타트힐과 같은 값을 써요.` : '게이트 스피커에서 휴대폰까지 거리를 넣으면 소리가 늦게 오는 만큼 맞춰요. 30m면 0.09초 차이 나요.'; };
   distNote();
   $('dist').addEventListener('input', () => {
     const v = parseFloat($('dist').value); HT.dist = isFinite(v) && v > 0 ? Math.min(200, v) : 0;
