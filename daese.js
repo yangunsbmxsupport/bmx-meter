@@ -618,7 +618,7 @@
     dance: '순위 춤', tilt: '기울어진 리포트', flex: '근육 자랑', guide: '사용법 박사', fairy: '날씨 요정', tour: '트랙 투어',
     line: '라인 그리기', lineace: '라인 박사',
     puzzle: '대세 퍼즐', puzzle6: '퍼즐 6×6', gonogo: '출발 신호 참기', course: '코스 외우기', stroop: '색깔 헷갈리기', lapmath: '랩타임 계산',
-    room: '대세 게임방', quiz100: '퀴즈 100개', eagle: '황금 독수리' };
+    room: '대세 게임방', quiz100: '퀴즈 100개', eagle: '황금 독수리', crash: '와장창' };
   const EGG_APP = '숨은비밀', K_EGG = 'daese_eggs_by', K_EGG_SENT = 'daese_eggs_sent', K_EGG_WAIT = 'daese_eggs_wait';
   set('daese_eggs', '');   // 이니셜별 저장 전(폰에만 모으던 때) 것은 테스트였어서 새로 시작해요
   const eggList = a => (Array.isArray(a) ? a : []).filter((k, i, s) => EGGS[k] && s.indexOf(k) === i);
