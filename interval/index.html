@@ -34,8 +34,9 @@ button:disabled{opacity:.45;cursor:default}
 main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
 #clock{position:relative;overflow:hidden;background:var(--tile);border-radius:18px;padding:14px 14px 16px;text-align:center;user-select:none;-webkit-user-select:none;transition:background-color .25s}
 #ph{font:400 clamp(24px,7vw,38px)/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--dim)}
-#num{font:800 clamp(110px,42vw,230px)/1 var(--num);letter-spacing:-2px;font-variant-numeric:tabular-nums;margin:4px 0 2px;height:calc(clamp(110px,42vw,230px) * .95);display:flex;align-items:center;justify-content:center;overflow:hidden}
-#num.word{font:400 clamp(56px,19vw,110px)/1 "Black Han Sans","Noto Sans KR",sans-serif;letter-spacing:0}
+#clock{--n:clamp(110px,42vw,230px)}
+#num{font:800 var(--n)/1 var(--num);letter-spacing:-2px;font-variant-numeric:tabular-nums;margin:4px 0 2px;height:calc(var(--n) * .95);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#num.word{font:400 calc(var(--n) * .47)/1 "Black Han Sans","Noto Sans KR",sans-serif;letter-spacing:0}
 #rd{font:800 22px var(--num);letter-spacing:.5px;color:var(--dim)}
 #tot{font-size:14px;color:var(--dim);margin-top:2px;height:1.4em;line-height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -69,6 +70,19 @@ main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
 .note b{color:var(--ink)}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 fieldset:disabled{opacity:.5}
+/* 폰 가로: 큰 숫자 칸과 버튼을 옆으로 놓고, 숫자는 화면 높이에 맞춰요 (모든 상태에서 같은 크기) */
+@media (orientation:landscape) and (max-height:620px){
+ header{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}
+ .home{min-height:34px}
+ main{max-width:1100px;grid-template-columns:minmax(0,1fr) minmax(140px,24%);padding:6px 8px}
+ #clock{grid-column:1;grid-row:1;padding:6px 12px 12px;--n:clamp(60px,calc(100vh - 185px),230px)}
+ #ph{font-size:26px}
+ #num{margin:2px 0 0}
+ .btns{grid-column:2;grid-row:1;flex-direction:column}
+ .btns button,#stopBtn{flex:1 1 0;min-height:56px}
+ #set{grid-column:1 / -1}
+}
+@supports (height:100dvh){@media (orientation:landscape) and (max-height:620px){#clock{--n:clamp(60px,calc(100dvh - 185px),230px)}}}
 </style>
 </head>
 <body>
