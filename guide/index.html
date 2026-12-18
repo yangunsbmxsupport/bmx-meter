@@ -31,10 +31,10 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
 .tabs.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
-.tabs .tg{display:contents}
+.tabs .tg,.tabs .tb{display:contents}
 .tabs .gl{flex:none;align-self:center;padding:0 2px 0 10px;border-left:1px solid #333;color:var(--dim);font:700 12px "Noto Sans KR",sans-serif;white-space:nowrap}
 .tabs .tg:first-child .gl{border-left:0;padding-left:2px}
-@media (min-width:600px),(hover:hover) and (pointer:fine){.tabs{flex-direction:column;gap:10px;overflow:visible}.tabs.more{-webkit-mask-image:none;mask-image:none}.tabs .tg{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tabs .gl,.tabs .tg:first-child .gl{width:92px;padding:0;border:0;font-size:13px}}
+@media (min-width:600px),(hover:hover) and (pointer:fine){.tabs{flex-direction:column;gap:10px;overflow:visible}.tabs.more{-webkit-mask-image:none;mask-image:none}.tabs .tg{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px}.tabs .tb{display:flex;flex-wrap:wrap;gap:8px}.tabs .gl,.tabs .tg:first-child .gl{width:92px;padding:0;border:0;font-size:13px}}
 .tabs button{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 14px 0 6px;border-radius:14px;border:2px solid #333;background:var(--tile);color:var(--ink);font:400 16px "Black Han Sans","Noto Sans KR",sans-serif;cursor:pointer}
 .tabs button .ti{width:34px;height:34px;border-radius:10px;background:#333;display:grid;place-items:center;font:800 17px var(--num);color:var(--dim)}
 .tabs button .ti img{width:24px;height:24px;display:block}
@@ -472,7 +472,7 @@ const G = {
  },
  interval: {
   tab: '인터벌', ic: 'interval', title: '대세 인터벌', href: '../interval/',
-  what: '인터벌과 쉬기를 번갈아 세어 주는 타이머예요. 인터벌 앞마다 <b>셋, 둘, 하나</b>에 맞춰 짧은 <b>삑</b>을 내고 게이트 출발 신호 <b>삐 삐 삐 삐—</b>를 내요. 팀 코드·이니셜이 필요 없고, 기록은 저장하지 않아요.',
+  what: '인터벌과 쉬기를 번갈아 세어 주는 타이머예요. 인터벌 앞마다 셋, 둘, 하나에 맞춰 짧은 삑을 내고 게이트 출발 신호 삐 삐 삐 삐—를 내요. 팀 코드·이니셜이 필요 없고, 기록은 저장하지 않아요.',
   need: ['폰이나 패드 1대 (크게 쓰려면 블루투스 스피커)'],
   tips: ['소리가 작으면 폰 <b>음량</b>을 올려요.', '빠른 설정: <b>스프린트</b> 인터벌 10초·쉬기 50초 ×6, <b>30·30</b> ×8, <b>타바타</b> 20초·10초 ×8. 인터벌·쉬기는 5초씩, 라운드는 1번씩 <b>+ −</b>로 바꿔요.', '<b>셋·둘·하나 알려 주기</b>를 끄면 삑 삑 삑 없이 게이트 출발 신호만 나요.', '하는 동안 화면이 꺼지지 않아요. 다른 앱에 다녀오면 <b>잠깐 멈춤</b>이 되고, <b>계속</b>을 누르면 이어서 세요.'],
   steps: [
@@ -626,7 +626,7 @@ function pick(key, keepHash) {
   P.key = key; const g = G[key];
   $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === key));
   const sel = $('tabs').querySelector(`[data-k="${key}"]`); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  $('gTitle').textContent = g.title; $('gWhat').textContent = g.what;
+  $('gTitle').textContent = g.title; $('gWhat').innerHTML = g.what;
   $('need').innerHTML = g.need.map(x => `<li>${x}</li>`).join('');
   $('tips').innerHTML = g.tips.map(x => `<li>${x}</li>`).join('');
   $('openA').href = g.href; $('openA').textContent = key === 'setup' ? '첫 화면에서 해 보기 →' : `${g.tab === '영상으로 재기' ? '영상 분석' : '대세 ' + g.tab} 열기 →`;
@@ -659,7 +659,7 @@ function setMode(m) {
 }
 
 // ---------- 연결 ----------
-$('tabs').innerHTML = GROUPS.map(([name, ks]) => `<div class="tg" role="presentation"><span class="gl">${name}</span>${ks.map(k => { const g = G[k]; return `<button role="tab" data-k="${k}" aria-selected="false"><span class="ti">${g.ic ? `<img src="../icons/${g.ic}.svg" alt="">` : g.ti}</span>${g.tab}</button>`; }).join('')}</div>`).join('');
+$('tabs').innerHTML = GROUPS.map(([name, ks]) => `<div class="tg" role="presentation"><span class="gl">${name}</span><div class="tb" role="presentation">${ks.map(k => { const g = G[k]; return `<button role="tab" data-k="${k}" aria-selected="false"><span class="ti">${g.ic ? `<img src="../icons/${g.ic}.svg" alt="">` : g.ti}</span>${g.tab}</button>`; }).join('')}</div></div>`).join('');
 drawSeen();
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(b.dataset.k); });
 // 폰에서 옆으로 더 있으면 오른쪽 끝을 흐리게 해서 밀어 볼 수 있다고 알려요
