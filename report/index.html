@@ -57,6 +57,8 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .hero .who{font:800 40px/1 var(--num);color:var(--me);letter-spacing:1px}
 .hero .when{font:400 22px "Black Han Sans","Noto Sans KR",sans-serif}
 .hero .vs{color:var(--dim);font-size:13px;margin-left:auto}
+.hero .shr{align-self:center;min-height:36px;padding:0 12px;font-size:14px}
+#me{font-family:var(--num);font-size:19px;letter-spacing:.5px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tile{background:var(--tile);border-radius:14px;padding:10px 12px}
 .tile span{display:block;font-size:13px;color:var(--dim)}
@@ -85,7 +87,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 a.tl{color:inherit;text-decoration:none;border-radius:8px;padding:2px 0}
 a.tl:hover,a.tl:focus-visible{background:#1f1f1f;outline:none}
 .sect{display:flex;gap:6px;margin-bottom:10px}
-.sect>*{flex:1 1 0}
+.sect>*{flex:1 1 0;padding:0 6px}
 .sect [hidden]{display:none}
 .sect a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#000;border:2px solid #444;color:#f4f4f4;text-decoration:none}
 .sect button{min-height:48px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#fff;color:#000;border:2px solid #fff;border-radius:12px}
@@ -173,7 +175,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
  <img class="tic" src="../icons/board.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">보드</a></h1>
  <p class="desc">리포트: 아이별·팀 전체 월간·연간 훈련 통계. 누가 많이 했는지, 얼마나 좋아졌는지</p>
- <button id="share" title="이 리포트 주소 보내기">공유</button>
+ <button id="me" title="내 이니셜 고르기">내 이니셜</button>
  <button id="reload" aria-label="새로 불러오기">새로고침</button>
 </header>
 <main>
@@ -190,7 +192,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  </div>
  <div id="msg" class="card" hidden></div>
  <section id="rep" hidden style="display:grid;gap:10px">
-  <div class="hero"><span class="who" id="who"></span><span class="when" id="when"></span><span class="vs" id="vs"></span></div>
+  <div class="hero"><span class="who" id="who"></span><span class="when" id="when"></span><span class="vs" id="vs"></span><button id="share" class="shr" title="이 리포트 주소 보내기">공유</button></div>
   <div class="tiles" id="tiles"></div>
   <div class="card"><h2 id="calTitle"></h2><div id="cal"></div></div>
   <div class="card"><h2 id="toolTitle">도구별 훈련 횟수</h2><div class="tools" id="tools"></div></div>
@@ -635,6 +637,9 @@ function step(n) {
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('reload').onclick = load;
+function meLabel() { $('me').textContent = D.rider() || '내 이니셜'; }
+$('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); draw(); });
+meLabel();
 $('share').onclick = async () => {
   const url = location.href, title = `${V.rider === TEAM ? '팀 전체' : V.rider || ''} ${perName(V.p, V.y, V.m)} 대세 리포트`.trim();
   try {
