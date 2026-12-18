@@ -717,7 +717,7 @@ const fireOut = a => `rgba(255,82,13,${a})`, fireIn = a => `rgba(255,217,51,${a}
 
 function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   // 비율은 보내 주신 BMX 사진 그대로 (바퀴 반지름 51, 휠베이스 200 기준), 화면에 맞게 전체를 0.8배
-  const s = Math.min(w / 380, h / 290) * 0.74, gy = h * 0.86;
+  const s = Math.min(w / 380, h / 290) * 0.72, gy = h * 0.86;
   const P = v => [w / 2 + ox + v[0] * s, gy - (v[1] + 51) * s];
   const line = (a, b, lw, col) => { const p = P(a), q = P(b); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = col; ctx.lineWidth = lw * s; ctx.lineCap = 'round'; ctx.stroke(); };
   const circ = (c, r) => { const p = P(c); ctx.beginPath(); ctx.arc(p[0], p[1], r * s, 0, Math.PI * 2); };
@@ -742,7 +742,7 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   const p2 = [bb[0] - cl * Math.cos(ca), bb[1] - cl * Math.sin(ca)];
   // 몸 (사진 비율): 멈춤 = 서서 상체 숙이고 팔 편 대기 자세, 굴림 = 엉덩이 내리고 팔 굽힌 낮은 자세
   const a = Math.min(1, rpm / 50), bob = 4 * Math.sin(2 * ca) * Math.min(1, rpm / 60);
-  const hip = mix([-55, 180], [-45, 156 + bob], a), shoulder = mix([43, 228], [46, 200 + bob], a), head = mix([74, 259], [78, 229 + bob], a);   // 헬멧은 어깨 위 앞쪽, 목이 살짝 보이게
+  const hip = mix([-55, 180], [-45, 156 + bob], a), shoulder = mix([43, 228], [46, 200 + bob], a), head = mix([75, 263], [79, 233 + bob], a);   // 헬멧은 어깨 위 앞쪽, 목이 살짝 보이게
   const grip = [93, 113];
   // 옷은 보내 주신 사진의 가운데 선수처럼: 남색 저지·흰 소매, 남색 바지, 흰 양말, 흰 클릿 신발
   const NAVY = '#2c44b0', NAVY2 = '#1d2c78', EDGE = 'rgba(255,255,255,.22)';
@@ -832,9 +832,9 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   line(bb, p2, 5, grey(0.55)); line(bb, p1, 5, grey(0.9));
 
   // 몸통, 머리, 팔
+  line(shoulder, mix(shoulder, head, 0.75), 13, '#d9a27c');                             // 목: 몸통 뒤에서 나와 헬멧 아래로 살짝만 보여요
   line(hip, shoulder, 47, EDGE); line(hip, shoulder, 44, NAVY);                   // 남색 저지 (든든한 몸통)
   line(mix(hip, shoulder, 0.45), shoulder, 48, NAVY);                               // 가슴·어깨
-  line(mix(shoulder, head, 0.15), mix(shoulder, head, 0.7), 15, '#d9a27c');            // 목 (살짝 보여요)
   const elbow = joint(shoulder, grip, 65, 65, false);
   line(shoulder, elbow, 20, '#fff'); line(elbow, grip, 17, '#fff');                   // 흰 소매
   line(mix(elbow, grip, 0.8), grip, 17, grey(0.15));                                 // 장갑
