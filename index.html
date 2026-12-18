@@ -150,7 +150,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=55"></script>
+<script src="daese.js?v=56"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}</script>
 <script src="weather.js?v=12" defer></script>
 <script src="fun/hidden.js?v=17" defer></script>
@@ -167,6 +167,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
     img.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 180 });
     if (taps.length < 5 || riding) return;
     taps = []; total++; riding = true;
+    if (total % 5 === 0) { crash(() => { riding = false; }); return; }   // 5번째 윌리는 화면에 쾅!
     const back = total % 2 === 0;
     const bike = document.createElement('img');
     bike.src = 'icons/bmx.svg'; bike.alt = '';
@@ -188,6 +189,110 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
     if (!Daese.egg(back ? 'backwheelie' : 'wheelie')) Daese.toast(back ? '거꾸로 윌리! 🔄' : '윌리! 🚲', 'ok');
     a.onfinish = () => { bike.remove(); riding = false; };
   });
+}
+// 숨은 재미: 윌리를 5번 하면 자전거가 상자에 쾅 부딪혀 화면이 와장창 깨져 내리고, 자전거는 유유히 지나가요
+// 화면은 2초쯤 뒤(또는 화면을 누르면) 저절로 돌아와요. 움직임 줄이기를 켠 폰은 번쩍 한 번만 해요
+function crash(done) {
+  const W = innerWidth, H = innerHeight, hd = document.querySelector('.hd'), mn = document.querySelector('main');
+  const calm = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+  const said = () => { if (!Daese.egg('crash')) Daese.toast('와장창! 💥', 'ok'); };
+  if (calm) {
+    const f = document.createElement('div');
+    f.style.cssText = 'position:fixed;inset:0;z-index:60;background:#fff;pointer-events:none';
+    document.body.appendChild(f);
+    f.animate([{ opacity: .5 }, { opacity: 0 }], { duration: 400 }).onfinish = () => { f.remove(); done(); };
+    said(); return;
+  }
+  // 자전거가 왼쪽에서 달려와 화면 40%쯤에서 부딪혀요
+  const bike = document.createElement('img');
+  bike.src = 'icons/bmx.svg'; bike.alt = '';
+  bike.style.cssText = 'position:fixed;z-index:62;pointer-events:none;width:120px;height:120px;bottom:calc(18% + env(safe-area-inset-bottom));left:0;transform-origin:20% 88%;filter:drop-shadow(0 6px 10px rgba(255,61,154,.6))';
+  document.body.appendChild(bike);
+  const hitX = Math.round(W * 0.4), by = bike.getBoundingClientRect();
+  const ix = hitX + 108, iy = Math.round(by.top + by.height * 0.45);
+  const go = bike.animate([
+    { transform: 'translateX(-140px) rotate(0deg)' },
+    { transform: `translateX(${(hitX - 140) / 2}px) rotate(-28deg) translateY(-10px)`, offset: 0.5 },
+    { transform: `translateX(${hitX}px) rotate(-30deg) translateY(-12px)` }
+  ], { duration: 1100, easing: 'ease-in', fill: 'forwards' });
+  go.onfinish = () => {
+    // 쾅! 부딪힌 자리에서 금이 쫙 가요
+    try { navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch (e) {}
+    const lay = document.createElement('div');
+    lay.style.cssText = 'position:fixed;inset:0;z-index:61;overflow:hidden;background:#000;touch-action:none';
+    // 지금 보이는 화면을 조각마다 하나씩 복사해서, 조각 모양대로 잘라 떨어뜨려요
+    const page = document.createElement('div');
+    const sy = scrollY, top = hd.getBoundingClientRect().top;
+    const hc = hd.cloneNode(true), mc = mn.cloneNode(true);
+    [hc, mc].forEach(n => n.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')));
+    hc.style.cssText = `position:absolute;left:0;right:0;top:${top}px;z-index:2;margin:0`;
+    mc.style.cssText = `position:absolute;left:${mn.getBoundingClientRect().left}px;width:${mn.offsetWidth}px;top:${mn.getBoundingClientRect().top}px;margin:0`;
+    page.append(mc, hc);
+    // 부딪힌 점을 중심으로 부채꼴 2겹 → 조각 14~16개 (가볍게)
+    const R = Math.hypot(Math.max(ix, W - ix), Math.max(iy, H - iy)) + 40, n = 8, cuts = [];
+    let a0 = Math.random() * Math.PI;
+    for (let i = 0; i < n; i++) cuts.push(a0 + (i + Math.random() * 0.6 - 0.3) * Math.PI * 2 / n);
+    const pt = (a, r) => [ix + Math.cos(a) * r, iy + Math.sin(a) * r];
+    const mid = cuts.map(() => 70 + Math.random() * 90);
+    const shards = [];
+    for (let i = 0; i < n; i++) {
+      const a = cuts[i], b = cuts[(i + 1) % n] + (i === n - 1 ? Math.PI * 2 : 0);
+      shards.push([[ix, iy], pt(a, mid[i]), pt(b, mid[(i + 1) % n])]);
+      shards.push([pt(a, mid[i]), pt(a, R), pt((a + b) / 2, R), pt(b, R), pt(b, mid[(i + 1) % n])]);
+    }
+    const parts = shards.map((poly, k) => {
+      const s = document.createElement('div');
+      s.style.cssText = `position:absolute;inset:0;clip-path:polygon(${poly.map(p => p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px').join(',')});will-change:transform`;
+      s.appendChild(k ? page.cloneNode(true) : page);
+      lay.appendChild(s); return { s, poly };
+    });
+    // 금 간 선 (흰 줄 + 반짝)
+    const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none';
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round';
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.shadowColor = '#ff3d9a'; g.shadowBlur = 6;
+    shards.forEach(poly => { g.lineWidth = 1 + Math.random() * 1.6; g.beginPath(); poly.forEach((p, j) => j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); });
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(ix, iy, 6, 0, 7); g.fill();
+    lay.appendChild(cv);
+    document.body.appendChild(lay);
+    hd.style.visibility = mn.style.visibility = 'hidden';
+    said();
+    // 자전거가 부딪힌 반동으로 살짝 튕긴 뒤, 아무 일 없다는 듯 천천히 지나가요
+    bike.animate([
+      { transform: `translateX(${hitX}px) rotate(-30deg) translateY(-12px)` },
+      { transform: `translateX(${hitX - 18}px) rotate(6deg)`, offset: 0.12 },
+      { transform: `translateX(${hitX - 10}px) rotate(0deg)`, offset: 0.22 },
+      { transform: `translateX(${W + 30}px) rotate(0deg)` }
+    ], { duration: 3600, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => bike.remove();
+    const anims = [];
+    const fall = setTimeout(() => {
+      cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+      parts.forEach(({ s, poly }) => {
+        const cx = poly.reduce((t, p) => t + p[0], 0) / poly.length, cy = poly.reduce((t, p) => t + p[1], 0) / poly.length;
+        const dx = (cx - ix) * 0.25 + (Math.random() - 0.5) * 60, rot = (Math.random() - 0.5) * 70;
+        const delay = Math.hypot(cx - ix, cy - iy) * 0.35 + Math.random() * 120;
+        s.style.transformOrigin = `${cx}px ${cy}px`;
+        anims.push(s.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${dx * 0.3}px,${-14 - Math.random() * 20}px) rotate(${rot * 0.15}deg)`, opacity: 1, offset: 0.15 },
+          { transform: `translate(${dx}px,${H + 200}px) rotate(${rot}deg)`, opacity: 0.9 }
+        ], { duration: 1100 + Math.random() * 400, delay, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' }));
+      });
+    }, 450);
+    // 2.4초 뒤(또는 누르면) 원래 화면으로
+    let back = false;
+    const restore = () => {
+      if (back) return; back = true; clearTimeout(fall); clearTimeout(tm);
+      hd.style.visibility = mn.style.visibility = '';
+      lay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).onfinish = () => { lay.remove(); done(); };
+      [hd, mn].forEach(e => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 }));
+    };
+    const tm = setTimeout(restore, 2600);
+    lay.addEventListener('click', restore);
+    addEventListener('pagehide', restore, { once: true });
+    if (sy !== scrollY) scrollTo(0, sy);
+  };
 }
 // 숨은 재미: 맨 아래 Copyright 글씨를 7번 누르면 영화처럼 크레딧이 올라가요 (끝까지 보면 쿠키 영상도 있어요)
 {
