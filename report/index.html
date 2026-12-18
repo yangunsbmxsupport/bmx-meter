@@ -180,7 +180,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <button id="reload" aria-label="새로 불러오기">새로고침</button>
 </header>
 <main>
- <div class="sect" role="group" aria-label="보드 탭"><a id="toRec" href="../board/">기록</a><button aria-pressed="true">리포트</button><a id="toRace" href="../board/?s=race">경기 실적</a></div>
+ <div class="sect" role="group" aria-label="보드 탭"><a id="toRec" href="../board/">훈련 기록</a><button aria-pressed="true">리포트</button><a id="toRace" href="../board/?s=race">경기 실적</a></div>
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요.</div>
  <div class="rcNew" id="rcNew" hidden><a id="rcNewA" href="#"></a><button id="rcNewX" aria-label="결산 알림 닫기">✕</button></div>
  <div class="card">
@@ -545,7 +545,7 @@ function drawTools(R, P, Q, team) {
     let top = '';
     if (team && x.p.length) { const c = new Map(); x.p.forEach(o => c.set(o.rider, (c.get(o.rider) || 0) + 1)); const [r, n] = [...c].sort((a, b) => b[1] - a[1])[0]; top = `<i>가장 많이 ${esc(r)} ${n}번</i>`; }
     const href = `../board/?${new URLSearchParams(Object.assign(V.demo ? { demo: '' } : {}, { t: x.t.app }, team ? {} : { r: V.rider }))}`;
-    return `<a class="tl${x.p.length && x.p.length === mx ? ' top' : ''}" href="${esc(href)}" title="보드 기록에서 ${esc(x.t.short)} 보기"><span class="nm"><img src="../icons/${x.t.icon}.svg" alt="">${esc(x.t.short)}</span><span class="bar"><s style="width:${x.p.length / mx * 100}%"></s></span><span class="ct"><b>${x.p.length}</b>번 · ${daysOf(x.p).size}일<em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + '번'}</em>${top}</span></a>`;
+    return `<a class="tl${x.p.length && x.p.length === mx ? ' top' : ''}" href="${esc(href)}" title="훈련 기록에서 ${esc(x.t.short)} 보기"><span class="nm"><img src="../icons/${x.t.icon}.svg" alt="">${esc(x.t.short)}</span><span class="bar"><s style="width:${x.p.length / mx * 100}%"></s></span><span class="ct"><b>${x.p.length}</b>번 · ${daysOf(x.p).size}일<em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + '번'}</em>${top}</span></a>`;
   }).join('');
 }
 
