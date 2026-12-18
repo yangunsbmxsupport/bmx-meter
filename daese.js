@@ -1353,6 +1353,21 @@
     draw();
   }
 
+  /** 코드 칸: 폰 비밀번호처럼 앞 글자는 ●로 가리고, 방금 친 글자만 1초 보여요. 진짜 값은 input.real() */
+  function maskLast(inp) {
+    let real = '', shown = '', t = 0;
+    const paint = last => { shown = '●'.repeat(Math.max(0, real.length - (last ? 1 : 0))) + (last ? real.slice(-1) : ''); inp.value = shown; };
+    inp.addEventListener('input', () => {
+      const v = inp.value; let k = 0;
+      while (k < v.length && k < shown.length && v[k] === shown[k]) k++;   // 앞에서 그대로인 글자까지는 예전 값
+      const typed = v.length > shown.length;
+      real = real.slice(0, k) + v.slice(k).replace(/●/g, '');
+      clearTimeout(t); paint(typed);
+      if (typed) t = setTimeout(() => paint(false), 1000);
+    });
+    inp.real = () => real;
+  }
+
   /** 관리자 코드 넣는 창. 맞으면 true, 닫으면 false. */
   function adminLogin() {
     style();
@@ -1361,20 +1376,21 @@
       back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsAT">
   <h2 id="dsAT">관리자 모드</h2>
   <p>관리자 코드를 넣으면 이 기기에서 기록을 지울 수 있어요. 팀 코드와는 다른 코드예요.</p>
-  <label>관리자 코드<input class="ds-code" id="dsAdmin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label>관리자 코드<input class="ds-code" id="dsAdmin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
   <p class="ds-err" id="dsAErr"></p>
   <div class="ds-row"><button id="dsACancel">닫기</button><button class="ds-go" id="dsAOk">확인</button></div>
 </div>`;
       document.body.appendChild(back);
       const q = id => back.querySelector('#' + id);
       const input = q('dsAdmin'), err = q('dsAErr'), ok = q('dsAOk');
+      maskLast(input);
       const close = v => { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
       const onKey = e => { if (e.key === 'Escape') close(false); if (e.key === 'Enter' && document.activeElement === input) ok.click(); };
       document.addEventListener('keydown', onKey);
       q('dsACancel').onclick = () => close(false);
       back.addEventListener('click', e => { if (e.target === back) close(false); });
       ok.onclick = async () => {
-        const c = input.value.trim();
+        const c = input.real().trim();
         if (!c) { err.textContent = '관리자 코드를 넣어 주세요.'; input.focus(); return; }
         ok.disabled = true; err.textContent = '확인하는 중…';
         try { await D.checkAdmin(c); adminSet(c); close(true); }
