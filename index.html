@@ -88,9 +88,10 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 .wx-d em{white-space:nowrap;font:800 15px "Barlow Condensed","Noto Sans KR",sans-serif;font-style:normal;color:var(--dim)}
 .wx-d small{font-size:10px;color:#ffd23f;line-height:1.2}
 .wx-wait{grid-column:1/-1;margin:6px 0;color:var(--dim);font-size:13px;text-align:center}
-.wx-src{margin:8px 4px 0;text-align:right;color:#6f6f6f;font-size:11px}
+.wx-src{margin:8px 4px 0;display:flex;align-items:center;gap:6px 10px;color:#6f6f6f;font-size:11px;line-height:1.35}
+.wx-src>span{flex:1 1 0;min-width:0;text-align:right;word-break:keep-all;overflow-wrap:anywhere}
 .wx-src a{color:inherit}
-.wx-accb{float:left;font:700 12px "Noto Sans KR",sans-serif;min-height:28px;margin:-6px 0 0;padding:0 10px;border-radius:9px;border:1px solid #444;background:#222;color:var(--ink);cursor:pointer}
+.wx-accb{flex:none;font:700 12px "Noto Sans KR",sans-serif;min-height:28px;margin:0;padding:0 10px;border-radius:9px;border:1px solid #444;background:#222;color:var(--ink);cursor:pointer}
 .wx-accb[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 .wx-acc{margin:10px 4px 0;padding:10px;border-radius:12px;background:#0d0d0d;font-size:13px;line-height:1.45}
 .wx-acc[hidden]{display:none}
@@ -151,7 +152,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 </main>
 <script src="daese.js?v=51"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}</script>
-<script src="weather.js?v=10" defer></script>
+<script src="weather.js?v=11" defer></script>
 <script src="fun/hidden.js?v=17" defer></script>
 <script>
 // 숨은 재미: 제목 옆 팀 로고를 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)

@@ -46,7 +46,7 @@
     <div class="wx-chips" role="group" aria-label="경기장 고르기">${VENUES.map(v => `<button type="button" data-v="${v.id}" aria-pressed="${v === venue}">${v.name}</button>`).join('')}</div></div>
     <div class="wx-days" aria-live="polite"></div>
     <div class="wx-acc" hidden aria-live="polite"></div>
-    <p class="wx-src"><button type="button" class="wx-accb">🎯 적중률</button>날씨 예보 모델 여러 개를 비교해서 정했어요 · 자료 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
+    <p class="wx-src"><button type="button" class="wx-accb">🎯 적중률</button><span>날씨 예보 모델 여러 개를 비교해서 정했어요 · 자료 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span></p>`;
   const daysEl = box.querySelector('.wx-days');
   const accEl = box.querySelector('.wx-acc'), accBtn = box.querySelector('.wx-accb');
 

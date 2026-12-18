@@ -290,7 +290,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D = window.Daese;
-const ACC = '#ff3d9a', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
+const ACC = '#ff3d9a', BAR = '#5c5c5c', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
 
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
@@ -800,7 +800,7 @@ function drawRanking(A, k, recs, low) {
   marks = [];
   list.forEach((o, i) => {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
-    cx.fillStyle = o.rider === mine ? ME : ACC; rrect(left, y, bw, rowH, 4); cx.fill();
+    cx.fillStyle = o.rider === mine ? ME : o.v[k] === list[0].v[k] ? ACC : BAR; rrect(left, y, bw, rowH, 4); cx.fill();
     cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
     cx.fillText(o.rider, left - 10, y + rowH / 2);
     cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
@@ -808,7 +808,7 @@ function drawRanking(A, k, recs, low) {
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
   });
-  $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${ACC}"></i>팀원</span>` : '';
+  $('legend').innerHTML = mine && by.has(mine) ? `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span><span><i style="background:${BAR}"></i>팀원</span>` : '';
 }
 
 // 전체: 처음 훈련한 날보다 마지막 훈련한 날 기록이 얼마나 좋아졌는지
@@ -835,7 +835,7 @@ function drawGrowth(A, k, recs, low) {
   const mine = D.rider(), { rankX, left } = labelCols(list.map(o => o.r), list.length), right = 150, max = Math.max(...list.map(o => Math.abs(o.c.d))) || 1;
   list.forEach((o, i) => {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * Math.abs(o.c.d) / max);
-    cx.fillStyle = !o.c.good ? '#4a4a4a' : o.r === mine ? ME : ACC; rrect(left, y, bw, rowH, 4); cx.fill();
+    cx.fillStyle = !o.c.good ? '#333' : o.r === mine ? ME : i === 0 ? ACC : BAR; rrect(left, y, bw, rowH, 4); cx.fill();
     cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
     cx.fillText(o.r, left - 10, y + rowH / 2);
     cx.textAlign = 'left'; cx.font = '700 15px "Noto Sans KR",sans-serif'; cx.fillStyle = o.c.good ? INK : DIM;
@@ -845,7 +845,7 @@ function drawGrowth(A, k, recs, low) {
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y,
       html: `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · ${W()} ${o.n}번` });
   });
-  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>좋아짐</span><span><i style="background:#4a4a4a"></i>아직 처음보다 낮음</span>` + (mine ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span>` : '');
+  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>1위</span><span><i style="background:${BAR}"></i>좋아짐</span><span><i style="background:#333"></i>아직 처음보다 낮음</span>` + (mine ? `<span><i style="background:${ME}"></i>내 기록 (${esc(mine)})</span>` : '');
 }
 
 // 한 선수: 훈련한 날마다 그날 최고 기록 꺾은선 (일주일에 한 번이라 날짜 간격은 고르게)
