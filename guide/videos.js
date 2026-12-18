@@ -17,7 +17,7 @@ window.GUIDE_VIDEOS = {
   gate: '',     // 대세 게이트
   laptime: '',  // 대세 랩타임
   clip: '',     // 찍어 둔 영상으로 재기 (게이트·힐타임)
-  form: '',     // 대세 폼
+  form: '',     // 대세 자세
   weight: '',   // 대세 웨이트
   board: ''     // 대세 보드
 };
