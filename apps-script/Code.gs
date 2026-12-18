@@ -41,6 +41,7 @@ function doPost(e) {
 function handle_(p) {
   try {
     if (TEAM_CODE === '여기에-팀코드') return out_({ ok: false, error: 'setup' });
+    if (VOTE_ACTIONS.indexOf(p.action) >= 0) return vote_(p);   // 팀 로고 투표는 팀 코드 없이도 누구나 해요
     if (String(p.code || '') !== TEAM_CODE) return out_({ ok: false, error: 'code' });
     autoRename_();
     seedRoster_();
@@ -65,6 +66,49 @@ function handle_(p) {
   } catch (err) {
     return out_({ ok: false, error: 'server', message: String(err && err.message || err) });
   }
+}
+
+// ---------- 팀 로고 투표 ----------
+// 첫 화면을 연 사람은 팀 코드 없이도 투표해요. 기기마다 한 표이고, 다시 고르면 그 줄을 고쳐 써요 (두 번 세지 않아요).
+// 투표 탭: 날짜시간, 투표, 기기, 선택. 마감·다시 열기는 관리자만 해요.
+const VOTE_TAB = '투표', VOTE_NAME = '팀로고', VOTE_PICKS = ['1', '2'], VOTE_MAX = 3000;
+const VOTE_ACTIONS = ['vote', 'votes', 'voteOpen'];
+function vote_(p) {
+  const props = PropertiesService.getScriptProperties();
+  if (p.action === 'voteOpen') {
+    const bad = adminError_(p);
+    if (bad) return out_({ ok: false, error: bad });
+    if (p.open) props.deleteProperty('voteClosed'); else props.setProperty('voteClosed', '1');
+    return out_(voteResult_());
+  }
+  if (p.action === 'vote') {
+    const dev = String(p.dev || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), pick = String(p.pick || '');
+    if (dev.length < 8 || VOTE_PICKS.indexOf(pick) < 0) return out_({ ok: false, error: 'vote' });
+    if (props.getProperty('voteClosed')) return out_({ ok: false, error: 'voteClosed' });
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      const sh = voteSheet_(), n = sh.getLastRow() - 1;
+      const devs = n > 0 ? sh.getRange(2, 3, n, 1).getValues().map(r => String(r[0])) : [];
+      const i = devs.indexOf(dev);
+      if (i >= 0) sh.getRange(i + 2, 1, 1, 4).setValues([[new Date(), VOTE_NAME, dev, pick]]);
+      else if (n >= VOTE_MAX) return out_({ ok: false, error: 'voteFull' });
+      else sh.appendRow([new Date(), VOTE_NAME, dev, pick]);
+    } finally { lock.releaseLock(); }
+  }
+  return out_(voteResult_());
+}
+function voteSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(VOTE_TAB);
+  if (!sh) { sh = ss.insertSheet(VOTE_TAB); sh.appendRow(['날짜시간', '투표', '기기', '선택']); sh.setFrozenRows(1); }
+  return sh;
+}
+function voteResult_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(VOTE_TAB), counts = { 1: 0, 2: 0 };
+  const n = sh ? sh.getLastRow() - 1 : 0;
+  if (n > 0) sh.getRange(2, 4, n, 1).getValues().forEach(r => { const k = String(r[0]); if (k in counts) counts[k]++; });
+  return { ok: true, open: !PropertiesService.getScriptProperties().getProperty('voteClosed'), counts: counts, total: counts[1] + counts[2] };
 }
 
 // ---------- 관리자 (지우기) ----------
