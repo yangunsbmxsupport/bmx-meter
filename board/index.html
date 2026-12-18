@@ -1829,7 +1829,7 @@ function recapPage() {
   const m = location.hash.match(/^#recap=([^&]+)&(\d{4})(?:-(\d{1,2}))?$/);
   if (!m) { if (window.DaeseRecap) window.DaeseRecap.close(); return; }
   const want = { r: decodeURIComponent(m[1]), y: +m[2], m: m[3] ? +m[3] - 1 : null };
-  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=3'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
+  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=4'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
   recapJs.then(() => {
     const R = window.DaeseRecap; if (!R) return;
     // 예시(?demo)로 결산을 열면 리포트 예시와 같은 기록으로 바꿔요. 리포트에서 누른 아이가 결산에도 있게요

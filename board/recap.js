@@ -361,6 +361,9 @@ function shell(want) {
     document.body.appendChild(box);
     const tr = box.querySelector('#rcpTrack');
     tr.addEventListener('scroll', () => { const i = Math.round(tr.scrollLeft / (cards[0] ? cards[0].offsetWidth + 14 : 1)); if (i !== idx) setIdx(i, false); }, { passive: true });
+    // 화면 크기가 바뀌면(폰 돌리기, 창 크기) 보던 카드로 다시 맞춰요
+    let rz = 0, k = 0; const keep = () => { if (!rz) k = idx; clearTimeout(rz); rz = setTimeout(() => { rz = 0; if (!box.hidden && cards[0]) { tr.scrollTo({ left: k * (cards[0].offsetWidth + 14), behavior: 'auto' }); setIdx(k, false); } }, 120); };
+    addEventListener('resize', keep); addEventListener('orientationchange', keep);
     box.querySelector('#rcpPrev').onclick = () => setIdx(idx - 1, true);
     box.querySelector('#rcpNext').onclick = () => setIdx(idx + 1, true);
     tr.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); setIdx(idx + 1, true); } if (e.key === 'ArrowLeft') { e.preventDefault(); setIdx(idx - 1, true); } });
