@@ -72,6 +72,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .steps{list-style:none;margin:0;padding:0;counter-reset:s}
 .steps li{counter-increment:s;margin:0}
 .steps button{display:flex;gap:10px;width:100%;text-align:left;align-items:flex-start;background:none;border:0;border-radius:10px;padding:7px 8px;color:var(--dim);font:15px/1.45 "Noto Sans KR",sans-serif;cursor:pointer}
+.steps button>span{flex:1;min-width:0}
 .steps button::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:#2a2a2a;color:var(--dim);display:grid;place-items:center;font:800 15px var(--num);margin-top:1px}
 .steps button[aria-current=step]{background:#2a0d1b;color:var(--ink)}
 .steps button[aria-current=step]::before{background:var(--acc);color:#000}
@@ -624,7 +625,7 @@ function pick(key, keepHash) {
   $('need').innerHTML = g.need.map(x => `<li>${x}</li>`).join('');
   $('tips').innerHTML = g.tips.map(x => `<li>${x}</li>`).join('');
   $('openA').href = g.href; $('openA').textContent = key === 'setup' ? '첫 화면에서 해 보기 →' : `${g.tab === '영상으로 재기' ? '영상 분석' : '대세 ' + g.tab} 열기 →`;
-  $('steps').innerHTML = g.steps.map((s, j) => `<li><button type="button" data-j="${j}">${s.say}</button></li>`).join('');
+  $('steps').innerHTML = g.steps.map((s, j) => `<li><button type="button" data-j="${j}"><span>${s.say}</span></button></li>`).join('');
   if (!keepHash) history.replaceState(null, '', '#' + key);
   setVideo(key);
   P.play = !reduce; drawPlay(); show(0);
