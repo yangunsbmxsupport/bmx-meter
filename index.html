@@ -24,7 +24,7 @@ main{max-width:720px;margin:0 auto;padding:22px 16px 40px}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .top>div{min-width:0}
 h1{margin:0;display:flex;align-items:center;gap:.12em;font:400 clamp(30px,8.6vw,64px)/1 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc);letter-spacing:2px;white-space:nowrap}
-h1 img{flex:none;display:block;width:1.05em;height:1.05em;margin-top:-.08em}
+h1 img{flex:none;display:block;width:1.3em;height:1.3em;margin:-.12em 0 -.12em .08em}
 .sub{color:var(--dim);margin:6px 0 0}
 #me{margin-left:auto;font:800 20px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--me);background:#0d2730;color:var(--me);cursor:pointer}
 #kids{margin-top:12px}
@@ -118,7 +118,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:#666}
 <body>
 <main>
  <div class="top">
-  <div><h1>대세 연구소<img src="icons/bmx.svg" alt="" width="64" height="64"></h1><p class="sub">대전BMX유소년팀 훈련 연구소</p></div>
+  <div><h1>대세 연구소<img src="icons/emblem-160.webp" alt="대전 BMX 레이싱 팀 엠블럼" width="80" height="80"></h1><p class="sub">대전BMX유소년팀 훈련 연구소</p></div>
   <button id="me" title="이 기기로 타는 라이더 고르기">내 이니셜</button>
  </div>
  <div id="kids"></div>
@@ -153,7 +153,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:#666}
 <script src="weather.js?v=10" defer></script>
 <script src="fun/hidden.js?v=13" defer></script>
 <script>
-// 숨은 재미: 제목 옆 자전거 그림을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
+// 숨은 재미: 제목 옆 팀 엠블럼을 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
   const img = document.querySelector('h1 img');
   let taps = [], total = 0, riding = false;
@@ -167,7 +167,7 @@ a.guide .go{margin-left:auto;font-size:22px;color:#666}
     taps = []; total++; riding = true;
     const back = total % 2 === 0;
     const bike = document.createElement('img');
-    bike.src = img.src; bike.alt = '';
+    bike.src = 'icons/bmx.svg'; bike.alt = '';
     bike.style.cssText = 'position:fixed;z-index:59;pointer-events:none;width:120px;height:120px;bottom:calc(18% + env(safe-area-inset-bottom));left:0;filter:drop-shadow(0 6px 10px rgba(255,61,154,.6))';
     document.body.appendChild(bike);
     const W = innerWidth, flip = '';   // 거꾸로 윌리: 앞(오른쪽)을 본 채로 뒷바퀴를 들고 뒤로(왼쪽) 굴러가요
@@ -248,7 +248,7 @@ const hold = (el, ms, fn) => {
 }
 // 숨은 재미: '훈련 도구' 글자를 꾹 누르면 자전거 떼가 화면을 달려가요
 hold(document.getElementById('bTrain'), 700, () => {
-  const src = document.querySelector('h1 img').src;
+  const src = 'icons/bmx.svg';
   for (let i = 0; i < 22; i++) {
     const b = document.createElement('img'), sz = 34 + Math.random() * 40, back = Math.random() < 0.15;
     b.src = src; b.alt = '';

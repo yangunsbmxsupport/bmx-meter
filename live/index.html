@@ -85,6 +85,8 @@ body.clean.peek header{display:flex!important}body.clean.peek #snBar{display:fle
 #peek{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;display:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #444;background:rgba(20,20,20,.75);color:#f4f4f4;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
 #unclean{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;display:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #444;background:rgba(20,20,20,.75);color:#f4f4f4;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
 body.clean #peek,body.clean #unclean{display:block}
+#emb{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));width:46px;height:46px;margin-left:-23px;z-index:5;display:none;pointer-events:none;opacity:.85}
+body.clean #emb{display:block}body.clean.peek #emb{display:none}
 body.clean{padding-top:env(safe-area-inset-top)}body.clean.peek{padding-top:0}
 /* 아이폰 사파리: 다른 도구처럼 분홍 머리줄을 상태 막대 밑까지 올려요 (위가 검게 번지고 머리줄 글자가 뿌옇게 보이던 것 고침) */
 body{padding-top:0}
@@ -94,7 +96,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 <body>
 <header><a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="대세 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>대세 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="../meter/" title="대세 페달로">대세 단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn" title="아이 칸만 크게 보여요">전체 화면</button><button id="itemBtn" title="아이 칸에 보일 항목 고르기">항목</button><button id="senBtn" title="이 기기에 케이던스 센서나 파워미터를 직접 붙여요 (단체 훈련)">센서 붙이기</button><button id="codeBtn">팀 코드</button></header>
 <main id="grid" aria-live="off"></main>
-<button id="unclean">원래 화면</button><button id="peek" aria-label="메뉴 보기">메뉴</button>
+<img id="emb" src="../icons/emblem-160.webp" alt="" width="46" height="46" loading="lazy"><button id="unclean">원래 화면</button><button id="peek" aria-label="메뉴 보기">메뉴</button>
 <div id="codeBox" hidden>
  <form id="codeForm">
   <h2>팀 코드</h2>
