@@ -46,6 +46,9 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 .card{background:var(--tile);border-radius:14px;padding:12px 14px}
 .card h2{margin:0 0 8px;font-size:16px;color:var(--dim);font-weight:700}
+.ctTitle{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.ctTitle select{min-height:40px;padding:0 6px 0 10px;font-size:15px;color:#fff;max-width:100%}
+.ctTitle span:empty{display:none}
 #msg[hidden],#demoNote[hidden]{display:none}
 #msg p{margin:6px 0}
 #msg .bad{color:#ffb08a}
@@ -243,9 +246,8 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
    <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><div class="bLink" id="bLink" hidden></div></div>
   </div>
   <div class="card" style="margin-top:10px">
-   <div class="ctl" style="margin-bottom:10px"><select id="metric" aria-label="항목"></select></div>
    <div class="seg" id="modeSeg" hidden><button data-m="best" aria-pressed="true">최고 기록 순위</button><button data-m="grow" aria-pressed="false">늘어난 만큼 순위</button></div>
-   <h2 id="chartTitle"></h2>
+   <h2 id="chartTitle" class="ctTitle"><span id="ctPre"></span><select id="metric" aria-label="항목"></select><span id="ctPost"></span></h2>
    <div id="chartWrap"><canvas id="chart" aria-describedby="chartTitle"></canvas><div id="tip" hidden></div></div>
    <div id="empty" hidden>아직 기록이 없어요.</div>
    <div class="legend" id="legend"></div>
@@ -778,13 +780,14 @@ function fit() { const r = cv.getBoundingClientRect(), d = window.devicePixelRat
 const niceMax = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
 function rrect(x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + w - r, y); cx.arcTo(x + w, y, x + w, y + r, r); cx.lineTo(x + w, y + h - r); cx.arcTo(x + w, y + h, x + w - r, y + h, r); cx.lineTo(x, y + h); cx.closePath(); }
 
+function ctTitle(pre, post) { $('ctPre').textContent = pre; $('ctPost').textContent = post ? '(' + post + ')' : ''; }
 function drawChart() {
   hideTip();
   if (V.app === RES) return;
   const A = app(), k = V.metric, recs = A.recs.filter(o => typeof o.v[k] === 'number');
   const low = lowBetter(A.name, k);
   $('empty').hidden = true; $('chartWrap').hidden = false;
-  if (!k || !recs.length) { $('modeSeg').hidden = true; $('chartWrap').hidden = true; $('empty').hidden = false; $('legend').innerHTML = ''; $('chartTitle').textContent = k || '그래프'; return; }
+  if (!k || !recs.length) { $('modeSeg').hidden = true; $('chartWrap').hidden = true; $('empty').hidden = false; $('legend').innerHTML = ''; ctTitle('', ''); return; }
   $('modeSeg').hidden = !!V.rider;
   $('modeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === V.mode));
   if (!V.rider) (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low); else drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
@@ -804,7 +807,7 @@ function drawRanking(A, k, recs, low) {
   const by = new Map();
   for (const o of recs) { const b = by.get(o.rider); if (!b || better(k, o.v[k], b.v[k])) by.set(o.rider, o); }
   const list = [...by.values()].sort((a, b) => low ? a.v[k] - b.v[k] : b.v[k] - a.v[k]);
-  $('chartTitle').textContent = `선수별 최고 ${bare(k)}${low ? ' (작을수록 좋아요)' : ''}`;
+  ctTitle('선수별 최고', low ? '작을수록 좋아요' : '');
   const rowH = 34, gap = 8;
   $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
@@ -834,7 +837,7 @@ function drawGrowth(A, k, recs, low) {
     list.push({ r, f, l, c, n: ss.length, score: low ? -c.d : c.d });
   }
   list.sort((a, b) => b.score - a.score);
-  $('chartTitle').textContent = `처음 ${W()}보다 ${isRace() ? '좋아진' : '늘어난'} ${bare(k)}`;
+  ctTitle(`처음 ${W()}보다 ${isRace() ? '좋아진' : '늘어난'}`, '');
   const rowH = 34, gap = 8;
   $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
@@ -864,7 +867,7 @@ function drawGrowth(A, k, recs, low) {
 function drawTrend(A, k, recs, low) {
   $('chartWrap').style.height = '';
   const ss = sessions(recs, k);
-  $('chartTitle').textContent = `${V.rider}의 ${W()}별 ${bare(k)}${low ? ' (작을수록 좋아요)' : ''}`;
+  ctTitle(`${V.rider}의 ${W()}별`, low ? '작을수록 좋아요' : '');
   const [w, h] = fit(); cx.clearRect(0, 0, w, h);
   marks = [];
   if (!ss.length) { $('legend').innerHTML = ''; return; }
