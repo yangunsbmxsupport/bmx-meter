@@ -148,6 +148,13 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 main.pm{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"trq cad pow" "stage stage stage" "stats stats stats" "graph graph graph" "rec rec rec"}
 @media (orientation:landscape){main.pm{grid-template-columns:repeat(3,minmax(0,.75fr)) minmax(0,.95fr);grid-template-areas:"trq cad pow stats" "stage stage stage stats" "stage stage stage graph" "stage stage stage rec"}}
 @media (orientation:landscape) and (max-height:500px){main.pm{grid-template-areas:"trq cad pow stats" "stage stage stage stats" "rec rec rec stats"}}
+/* 아이 화면: 라이더 그림을 누르면 그림이 크게, 숫자는 작게 (다시 누르면 원래대로, 이 기기에 기억) */
+#stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
+main.kid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:11fr 89fr auto;grid-template-areas:"cad pow" "stage stage" "rec rec"}
+main.kid.pm{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"trq cad pow" "stage stage stage" "rec rec rec"}
+main.kid #stats,main.kid #graphBox{display:none}
+main.kid .tile{padding:3px 10px;border-radius:10px}
+main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
 </style>
 </head>
 <body>
@@ -220,7 +227,7 @@ main.pm{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"trq c
  </div>
 </div>
 <script src="../daese.js?v=44"></script>
-<script src="fun.js?v=1"></script>
+<script src="fun.js?v=2"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -793,6 +800,16 @@ function drawRider(ctx, w, h, crank, rpm, fire, time) {
   line(hip, k1, 16, '#fff'); line(k1, p1, 13, '#fff'); line([p1[0] - 6, p1[1]], [p1[0] + 12, p1[1]], 8, '#fff');
 }
 
+// 아이 화면: 라이더 그림을 한 번 누르면 그림이 크고 숫자는 작게, 다시 누르면 원래대로 (이 기기에 기억)
+let kidView = !!store.get('kid', false);
+const mainEl = document.querySelector('main');
+mainEl.classList.toggle('kid', kidView);
+$('stage').addEventListener('click', e => {
+  if (e.target.closest('button,input,label,a,select,#demoBox,#tr')) return;
+  kidView = !kidView; store.set('kid', kidView); mainEl.classList.toggle('kid', kidView);
+  DS.toast(kidView ? '아이 화면이에요. 그림을 다시 누르면 원래대로 돌아가요' : '원래 화면으로 돌아왔어요');
+});
+
 const rc = $('rider'), rx = rc.getContext('2d');
 const M = { crank: 0, rpm: 0, fire: 0, time: 0, last: null };
 function frame(ts) {
@@ -808,9 +825,9 @@ function frame(ts) {
   const [w, h, d] = fit(rc);
   rx.setTransform(d, 0, 0, d, 0, 0); rx.clearRect(0, 0, w, h);
   const fun = window.PedalFun;
-  if (fun) fun.back(rx, w, h, M.crank * ratio(), M.time);
+  if (fun) fun.back(rx, w, h, M.crank * ratio(), M.time, { rpm: M.rpm, live: S.cadLive, big: kidView });
   drawRider(rx, w, h, M.crank, M.rpm, M.fire, M.time);
-  if (fun) fun.front(rx, w, h, { dt, rpm: M.rpm, live: S.cadLive, rider: DS.rider(), demo: cfg.demo, dist: S.dist });
+  if (fun) fun.front(rx, w, h, { dt, rpm: M.rpm, live: S.cadLive, rider: DS.rider(), demo: cfg.demo, dist: S.dist, big: kidView });
   requestAnimationFrame(frame);
 }
 
