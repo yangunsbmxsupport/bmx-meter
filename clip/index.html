@@ -51,7 +51,10 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #start h2{margin:0;font:800 20px/1.2 "Noto Sans KR",sans-serif}
 #start .go{align-self:flex-start;min-height:52px;font-size:17px}
 .rules{border:1px solid #444;border-radius:10px;padding:10px 12px;background:#141414;font-size:14px}
-.rules p{margin:0 0 4px;color:#f4f4f4;font-weight:700}
+#start .key{margin:0;font-size:15px;color:var(--dim)}#start .key b{color:var(--ink)}
+.rules summary{cursor:pointer;color:#f4f4f4;font-weight:700;min-height:28px}
+.rules[open] summary{margin-bottom:4px}
+.rules .priv{margin-top:8px}
 .rules ul{margin:0;padding-left:18px;color:var(--dim)}
 .rules li{margin:2px 0}
 .rules b{color:var(--ink)}
@@ -121,16 +124,17 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
    <div id="vidTip"></div>
    <div id="start">
     <h2 id="startTitle">분석할 영상 올리기</h2>
-    <div class="rules">
-     <p><b>이런 영상만 올려 주세요</b></p>
-     <ul id="rules"></ul>
-     <div id="sigWrap" hidden>
-      <button type="button" id="sigBtn">출발 신호 틀기</button>
-      <p class="note" id="sigNote">게이트 없이 찍을 때, 찍는 휴대폰 말고 <b>다른 휴대폰</b>에서 이 페이지를 열고 누르세요. "Riders ready. Watch the gate." 뒤 잠깐 있다가 삐 삐 삐 삐- 가 나와요. 아이폰은 무음 모드를 꺼야 소리가 나요.</p>
-     </div>
-    </div>
+    <p class="key" id="keyLine"></p>
     <label class="btn go" for="file">영상 올리기</label>
-    <p class="priv">"올리기"는 이 기기 안에서 영상을 여는 거예요. 영상은 어디에도 올라가지 않고, 결과 숫자만 이니셜로 보드에 저장돼요.</p>
+    <details class="rules" id="rulesBox">
+     <summary>찍는 법 자세히</summary>
+     <ul id="rules"></ul>
+     <p class="priv">"올리기"는 이 기기 안에서 영상을 여는 거예요. 영상은 어디에도 올라가지 않고, 결과 숫자만 이니셜로 보드에 저장돼요.</p>
+    </details>
+    <div id="sigWrap" hidden>
+     <button type="button" id="sigBtn">출발 신호 틀기</button>
+     <p class="note" id="sigNote">게이트 없이 찍을 때, 찍는 휴대폰 말고 <b>다른 휴대폰</b>에서 이 페이지를 열고 누르세요. "Riders ready. Watch the gate." 뒤 잠깐 있다가 삐 삐 삐 삐- 가 나와요. 아이폰은 무음 모드를 꺼야 소리가 나요.</p>
+    </div>
    </div>
    <input type="file" id="file" accept="video/*">
   </div>
@@ -224,6 +228,7 @@ const TOOLS = {
     app: '게이트', field: '반응 시간(초)', name: '게이트', icon: 'gate', limit: 5, foul: 0.1,
     desc: '혼자 출발한 슬로모션 영상을 올리면, 마지막 긴 삐부터 라이더가 움직일 때까지 반응 시간을 재서 보드에 올려요. 게이트 없이 평지에서 찍어도 돼요',
     title: '게이트 출발 영상 올리기', resName: '반응 시간',
+    key: '혼자 출발하는 모습을 <b>옆에서</b>, 출발 신호 소리까지 <b>슬로모션</b>으로 찍은 영상을 올려요.',
     rules: [
       '<b>혼자 출발한 영상</b>만 분석할 수 있어요. 반응 시간은 한 명만 재요. 옆에 다른 라이더가 같이 있으면 누가 움직였는지 헷갈려요.',
       '<b>슬로모션</b>(초당 240장이나 120장)으로 찍은 영상만 돼요.',
@@ -238,6 +243,7 @@ const TOOLS = {
     app: '힐타임', field: '힐 타임(초)', name: '스타트힐', icon: 'hilltime', limit: 10,
     desc: '힐 영상을 올리면, 출발 신호(마지막 긴 삐)부터 결승선을 지날 때까지 시간을 재서 보드에 올려요',
     title: '힐 영상 올리기', resName: '힐 타임',
+    key: '휴대폰을 <b>결승선 옆에 고정</b>하고, 소리를 켜고 <b>슬로모션</b>으로 찍은 영상을 올려요.',
     rules: [
       '휴대폰을 <b>결승선 옆에 고정</b>하고, 결승선이 <b>화면 가운데</b> 오게 옆에서 찍어요. 대세 스타트힐로 잴 때와 같은 자리예요.',
       '<b>소리를 켜고</b> 찍어요. 출발 신호(삐 삐 삐 삐-)의 마지막 긴 삐부터 재요.',
@@ -254,6 +260,10 @@ const LIMIT = T.limit, FILE_MAX = 180, COARSE = 400, SOUND = 343, GATE_FALL = 0.
 document.title = `대세 ${T.name} 분석 · 찍어 둔 영상`;
 $('tic').src = `../icons/${T.icon}.svg`; $('toolLink').textContent = T.name; $('toolLink').href = `../${TK}/`;
 $('startTitle').textContent = T.title;
+$('keyLine').innerHTML = T.key;
+// 새로고침해도 '찍는 법 자세히'가 열린 채 그대로
+try { if (sessionStorage.getItem('daese_clip_rules') === '1') $('rulesBox').open = true; } catch (e) {}
+$('rulesBox').addEventListener('toggle', () => { try { sessionStorage.setItem('daese_clip_rules', $('rulesBox').open ? '1' : '0'); } catch (e) {} });
 $('rules').innerHTML = T.rules.map(r => `<li>${r}</li>`).join('');
 $('sName').textContent = T.sName; $('eName').textContent = T.eName;
 $('markS').textContent = T.markS; $('markE').textContent = T.markE;

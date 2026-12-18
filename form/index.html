@@ -143,7 +143,7 @@ details table{margin-top:6px}
     <h2 class="up">분석할 영상 올리기</h2>
     <p class="key">평로라 위 자전거를 <b>바로 옆에서</b> 찍은 <b>슬로모션 영상</b>을 올려요.</p>
     <label class="btn go" for="file">영상 올리기</label>
-    <details class="rules">
+    <details class="rules" id="rulesBox">
      <summary>찍는 법 자세히</summary>
      <ul>
       <li><b>보통 영상</b>(초당 30·60장)도 분석돼요. 다만 한 바퀴에 찍히는 장수가 적어서 대략만 봐요. <b>정밀 분석은 슬로모션</b>(초당 240장, 적어도 120장)이어야 해요.</li>
@@ -248,6 +248,9 @@ const $ = id => document.getElementById(id);
 const DS = window.Daese, F = window.DaeseForm;
 const APP = '폼';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 새로고침해도 '찍는 법 자세히'가 열린 채 그대로
+try { if (sessionStorage.getItem('daese_form_rules') === '1') $('rulesBox').open = true; } catch (e) {}
+$('rulesBox').addEventListener('toggle', () => { try { sessionStorage.setItem('daese_form_rules', $('rulesBox').open ? '1' : '0'); } catch (e) {} });
 const K_SET = 'daese_form_set';
 const load = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (e) { return Object.assign({}, d); } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
