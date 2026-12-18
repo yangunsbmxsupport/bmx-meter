@@ -388,6 +388,7 @@ function trend(t, k, recs) {
 
 // ---------- 그리기 ----------
 function draw() {
+  if (!V.demo) $('toRec').href = '../board/' + (V.rider && V.rider !== TEAM ? '?r=' + encodeURIComponent(V.rider) : '');
   drawPicker();
   needHist();
   if (V.rider === TEAM) return drawTeam();
