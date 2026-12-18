@@ -12,7 +12,7 @@ window.PedalFun = (() => {
   const TOP = 230;     // 게이지 끝 rpm
   const LAP = 350;     // BMX 트랙 한 바퀴 (m, 어림값)
   const MAX_PARTS = 160;
-  const F = { big: false, gold: false, key: null, best: 0, savedBest: 0, onRec: false, lvl: 0, flash: 0, lastUp: -9, banner: null, parts: [], lap: -1, time: 0, wind: 0, spark: 0 };
+  const F = { big: false, ox: 0, gold: false, key: null, best: 0, savedBest: 0, onRec: false, lvl: 0, flash: 0, lastUp: -9, banner: null, parts: [], lap: -1, time: 0, wind: 0, spark: 0 };
   const geo = (w, h) => ({ s: Math.min(w / 380, h / 290), gy: h * 0.86 }); // drawRider와 같은 비율
   const lvlOf = r => STEPS.filter(([t]) => r >= t).length;
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -28,6 +28,7 @@ window.PedalFun = (() => {
 
   // 멀리 보이는 언덕과 트랙 깃발 (라이더보다 먼저 그려요)
   function back(ctx, w, h, wheelAng, time, o) {
+    F.ox = (o && o.ox) || 0;
     const { s, gy } = geo(w, h), travel = -wheelAng * 50 * s;
     const far = travel * 0.08;
     ctx.beginPath(); ctx.moveTo(0, gy);
@@ -52,7 +53,7 @@ window.PedalFun = (() => {
   function road(ctx, w, h, travel, time, r) {
     const t = Math.min(1, (r - 100) / 110); if (t <= 0) return;
     const { s, gy } = geo(w, h), gold = F.gold;
-    const x0 = w / 2 - 82 * s, L = Math.min(x0 + 20, (60 + 320 * t) * s), H = (18 + 70 * t) * s * (gold ? 1.2 : 1);
+    const x0 = w / 2 + F.ox - 82 * s, L = Math.min(x0 + 20, (60 + 320 * t) * s), H = (18 + 70 * t) * s * (gold ? 1.2 : 1);
     const step = 18 * s, first = x0 - ((((x0 + travel) % step) + step) % step);
     const fade = (c0, c1) => { const g = ctx.createLinearGradient(x0, 0, x0 - L, 0); g.addColorStop(0, c0); g.addColorStop(0.65, c0); g.addColorStop(1, c1); return g; };
     const layers = gold ? [[fade(GOLD, 'rgba(255,217,51,0)'), 1], [fade('#fff6cf', 'rgba(255,246,207,0)'), 0.5]]
@@ -108,7 +109,7 @@ window.PedalFun = (() => {
     } else F.wind = 0;
     if (r >= 130) {
       F.spark += dt * Math.min(70, (r - 130) * 1.1 + 10);
-      const cx = w / 2 - 100 * s, cy = gy - 3 * s;
+      const cx = w / 2 + F.ox - 100 * s, cy = gy - 3 * s;
       for (; F.spark >= 1; F.spark--) add({ k: 's', x: cx + rnd(-6, 6) * s, y: cy, vx: -rnd(150, 420) * s, vy: -rnd(60, 260) * s, g: 900 * s, life: rnd(0.25, 0.55), age: 0, col: F.gold ? (Math.random() < 0.5 ? GOLD : '#fff') : Math.random() < 0.5 ? GOLD : (r >= 200 ? FIRE : ACC) });
     } else F.spark = 0;
 
