@@ -37,6 +37,7 @@ const CSS = `
 .rc .st span{display:block;color:#a6a6a6;font-size:12.5px}
 .rc .st b{display:block;font:800 44px/1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .rc .st b small{font:700 14px "Noto Sans KR",sans-serif;margin-left:2px}
+.rc var{font-style:normal}
 .rc .st i{display:block;font-style:normal;font-size:12px;font-weight:700}
 .rc .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:auto}
 .rc .cal div{aspect-ratio:1;border-radius:7px;background:#0d0d0d;color:#555;display:flex;align-items:center;justify-content:center;font:700 13px "Barlow Condensed",sans-serif}
@@ -50,7 +51,7 @@ const CSS = `
 .rc .bars b{font:800 13px "Barlow Condensed",sans-serif}
 .rc .bars span{font-size:10px;color:#a6a6a6}
 .rc .tl{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center}
-.rc .tl img{width:34px;height:34px;border-radius:9px;background:#2a2a2a;padding:5px;filter:invert(1)}
+.rc .tl img{width:34px;height:34px;border-radius:9px;background:#d5d5d5;padding:5px;filter:invert(1)}
 .rc .tl .bar{height:12px;background:#0d0d0d;border-radius:5px;overflow:hidden;margin-top:4px}
 .rc .tl .bar s{display:block;height:100%;background:#5c5c5c;text-decoration:none;border-radius:5px}
 .rc .tl.top .bar s{background:#f4f4f4}
@@ -59,7 +60,7 @@ const CSS = `
 .rc .tl b small{font:700 13px "Noto Sans KR",sans-serif;color:#a6a6a6}
 .rc .hero{display:flex;gap:12px;align-items:center}
 .rc .hero h3.pk{color:#ff3d9a}
-.rc .hero img{width:64px;height:64px;border-radius:16px;background:#2a2a2a;padding:9px;filter:invert(1);flex:none}
+.rc .hero img{width:64px;height:64px;border-radius:16px;background:#d5d5d5;padding:9px;filter:invert(1);flex:none}
 .rc .ft{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .rc .ft .a{font:800 40px "Barlow Condensed",sans-serif;color:#8f8f8f;text-decoration:line-through;text-decoration-thickness:2px}
 .rc .ft .ar{color:#7a7a7a;font-size:22px}
@@ -134,7 +135,7 @@ function longestRun(keys) {
 }
 const vsTxt = (a, b, u, w, sm) => { const d = a - b, st = sm ? ' style="font-size:12px;display:block"' : ''; return d === 0 ? `<span class="vs"${st}>${prevWord(w)}과 같아요</span>` : `<span class="vs ${d > 0 ? 'up' : 'dn'}"${st}>${prevWord(w)}보다 ${d > 0 ? '+' : '−'}${Math.abs(d)}${u}</span>`; };
 const esc = s => A.esc(s);
-const N = (n, u) => `<b data-n="${n}">${n}</b>${u ? `<small>${esc(u)}</small>` : ''}`;
+const N = (n, u) => `<b><var data-n="${n}">${n}</var>${u ? `<small>${esc(u)}</small>` : ''}</b>`;
 const bigN = (n, u) => `<div class="big"><span data-n="${n}">${n}</span><small>${esc(u)}</small></div>`;
 
 // 대회 (races.json): 기간 안의 줄
@@ -161,7 +162,7 @@ function kid(r, w) {
       const a = best(x.n, k, during), b = best(x.n, k, before);
       if (a == null) continue;
       if (b == null) { firsts++; continue; }
-      if (low(x.n, k) ? a < b : a > b) { pbs++; const pc = Math.abs(a - b) / b; if (!top || pc > top.pc) top = { n: x.n, k, a, b, pc }; }
+      if (low(x.n, k) ? a < b : a > b) { pbs++; const pc = Math.abs(a - b) / b; if (fmt(k, a) !== fmt(k, b) && (!top || pc > top.pc)) top = { n: x.n, k, a, b, pc }; }   // 보이는 숫자가 같으면(0.00초 차이) 고르지 않아요
     }
   }
   const qPbs = (() => { let c = 0; for (const x of R) { const before = x.recs.filter(o => o.at < Q[0]), during = inR(x.recs, Q); for (const k of keysOf(x.n)) { const a = best(x.n, k, during), b = best(x.n, k, before); if (a != null && b != null && (low(x.n, k) ? a < b : a > b)) c++; } } return c; })();
@@ -262,7 +263,7 @@ function teamCards(T) {
     (T.perfect.length ? `<h3 class="pk">🎓 개근 ${who(T.perfect)}</h3><p class="sub">공식훈련 ${T.off.length}번을 한 번도 안 빠졌어요.</p>` : T.off.length ? `<h3>공식훈련 많이 나온 아이</h3><p class="sub">${T.attTop.slice(0, 3).map(([r, n]) => `${esc(r)} ${n}번`).join(' · ')} (공식훈련 ${T.off.length}번)</p>` : '<h3>훈련한 날이 많은 아이</h3>') +
     `<div class="list">${T.per1.slice(0, 5).map((x, i) => `<div class="${mine.has(x.r) ? 'me' : ''}"><span class="v" style="color:${i === 0 ? '#f4f4f4' : '#7a7a7a'};min-width:22px">${i + 1}</span><span class="ini">${esc(x.r)}</span><span class="nm"><small>기록 ${x.c}번</small></span><span class="v">${x.d}<small>일</small></span></div>`).join('')}</div>`));
   if (T.recs.length) out.push(card('', `<div class="eb">이번 팀 최고 기록</div><h3>도구마다 1등</h3>` +
-    `<div class="list">${T.recs.map(x => `<div><img src="../icons/${icon(x.n)}.svg" alt="" style="width:28px;height:28px;border-radius:8px;background:#2a2a2a;padding:4px;filter:invert(1)"><span class="nm">${esc(short(x.n))}${x.rec ? '<span class="tag">팀 신기록</span>' : ''}<small>${esc(A.bare(x.k))} · ${who(x.who.slice(0, 3))}</small></span><span class="v">${fmt(x.k, x.v)}<small>${esc(uw(x.k))}</small></span></div>`).join('')}</div>` +
+    `<div class="list">${T.recs.map(x => `<div><img src="../icons/${icon(x.n)}.svg" alt="" style="width:28px;height:28px;border-radius:8px;background:#d5d5d5;padding:4px;filter:invert(1)"><span class="nm">${esc(short(x.n))}${x.rec ? '<span class="tag">팀 신기록</span>' : ''}<small>${esc(A.bare(x.k))} · ${who(x.who.slice(0, 3))}</small></span><span class="v">${fmt(x.k, x.v)}<small>${esc(uw(x.k))}</small></span></div>`).join('')}</div>` +
     `<p class="sub" style="margin-top:auto">팀 신기록은 이 기간 전까지 팀의 모든 기록보다 좋아진 거예요.</p>`));
   if (T.races.length) {
     const ev = new Map(); T.races.forEach(x => { const k = x.at.getTime() + '|' + x.name; if (!ev.has(k)) ev.set(k, { at: x.at, name: x.name, place: x.place, rs: [] }); ev.get(k).rs.push(x); });
@@ -386,8 +387,8 @@ function countUp(el) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el.querySelectorAll('[data-n]').forEach(n => {
     const to = +n.dataset.n; if (!(to > 1)) return;
-    const t0 = performance.now(), dur = 700;
-    const step = t => { const p = Math.min(1, (t - t0) / dur); n.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+    let t0 = null; const dur = 700;
+    const step = t => { if (t0 == null) t0 = t; const p = Math.min(1, Math.max(0, (t - t0) / dur)); n.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
     n.textContent = '0'; requestAnimationFrame(step);
   });
 }
