@@ -546,7 +546,7 @@ function drawCards(R, P, Q, pbs) {
       (rows ? `<div class="tbl"><table><thead><tr><th>항목</th><th>최고</th><th>최저</th><th class="av">평균</th><th>변화량</th><th class="sp">흐름</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') +
       (sums ? `<div class="sum">${sums}</div>` : '') + '</div>');
   });
-  $('tcards').innerHTML = out.join('') + (out.length ? `<p class="note">최고는 그 기간 가장 좋은 기록, 최저는 가장 아쉬운 기록이에요. 시간 기록은 빠를수록 최고예요. 변화량은 ${prevWord()} 최고 기록과 이번 최고 기록의 차이예요. 분홍은 좋아진 것, 회색은 아쉬운 것이에요. 흐름 그래프는 ${V.p === 'y' ? '달마다' : '훈련한 날마다'} 가장 좋은 기록이고, 위로 갈수록 좋아진 거예요. <span class="pb">최고</span>는 지금까지 중 가장 좋은 기록이에요.</p>` : '');
+  $('tcards').innerHTML = out.join('') + (out.length ? `<p class="note">최고는 그 기간 가장 좋은 기록, 최저는 가장 아쉬운 기록이에요. 시간 기록은 빠를수록 최고예요. 변화량은 ${prevWord()} 최고 기록과 이번 최고 기록의 차이예요. 분홍은 좋아진 것, 회색은 아쉬운 것이에요. 흐름 그래프는 ${V.p === 'y' ? '달마다' : '훈련한 날마다'} 가장 좋은 기록이고, 위로 갈수록 좋아진 거예요.${pbs.size ? ' 항목 이름 옆 <span class="pb">최고</span> 딱지는 이번에 지금까지의 모든 기록을 넘은 항목이에요.' : ''}</p>` : '');
 }
 
 function drawRaces() {
