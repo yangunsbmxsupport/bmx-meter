@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 인터벌 · 달리기·쉬기 반복 타이머</title>
-<meta name="claude:search" content="대세 인터벌: 인터벌 시간, 쉬는 시간, 라운드 수를 정하면 인터벌과 쉬기를 번갈아 세어 주는 인터벌 타이머 웹페이지예요. 큰 숫자로 남은 초를 보여 주고, 인터벌 앞마다 목소리로 셋, 둘, 하나를 센 뒤 대세 게이트·랜덤게이트와 같은 출발 신호 삐 삐 삐 삐— 소리가 나요. 인터벌이 끝나면 쉬어를 말하고 마지막에는 끝! 수고했어요. 목소리 켜기·끄기, BMX 스프린트 10초·쉬기 50초 같은 빠른 설정, 잠깐 멈춤·계속, 화면 꺼짐 막기가 있어요. 기록은 저장하지 않고 설정은 이 기기에만 남아요.">
+<meta name="claude:search" content="대세 인터벌: 인터벌 시간, 쉬는 시간, 라운드 수를 정하면 인터벌과 쉬기를 번갈아 세어 주는 인터벌 타이머 웹페이지예요. 큰 숫자로 남은 초를 보여 주고, 인터벌 앞마다 셋, 둘, 하나에 맞춰 짧은 삑 소리를 낸 뒤 대세 게이트·랜덤게이트와 같은 출발 신호 삐 삐 삐 삐— 소리가 나요. 셋·둘·하나 소리 켜기·끄기, BMX 스프린트 10초·쉬기 50초 같은 빠른 설정, 잠깐 멈춤·계속, 화면 꺼짐 막기가 있어요. 기록은 저장하지 않고 설정은 이 기기에만 남아요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,13 +32,15 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
-#clock{position:relative;overflow:hidden;background:var(--tile);border-radius:18px;padding:14px 14px 16px;text-align:center;user-select:none;-webkit-user-select:none;transition:background .25s,color .25s}
+#clock{position:relative;overflow:hidden;background:var(--tile);border-radius:18px;padding:14px 14px 16px;text-align:center;user-select:none;-webkit-user-select:none;transition:background-color .25s}
 #ph{font:400 clamp(24px,7vw,38px)/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--dim)}
-#num{font:800 clamp(110px,42vw,230px)/.95 var(--num);letter-spacing:-2px;font-variant-numeric:tabular-nums;margin:4px 0 2px}
-#num.word{font:400 clamp(56px,19vw,110px)/1.6 "Black Han Sans","Noto Sans KR",sans-serif;letter-spacing:0}
+#num{font:800 clamp(110px,42vw,230px)/1 var(--num);letter-spacing:-2px;font-variant-numeric:tabular-nums;margin:4px 0 2px;height:calc(clamp(110px,42vw,230px) * .95);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#num.word{font:400 clamp(56px,19vw,110px)/1 "Black Han Sans","Noto Sans KR",sans-serif;letter-spacing:0}
 #rd{font:800 22px var(--num);letter-spacing:.5px;color:var(--dim)}
-#tot{font-size:14px;color:var(--dim);margin-top:2px;min-height:1.4em}
-#bar{position:absolute;left:0;bottom:0;height:7px;width:0;background:var(--acc)}
+#tot{font-size:14px;color:var(--dim);margin-top:2px;height:1.4em;line-height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ph{white-space:nowrap}
+#bar{position:absolute;left:0;bottom:0;height:7px;width:100%;transform:scaleX(0);transform-origin:0 0;background:var(--acc);will-change:transform}
 #clock.work{background:var(--acc);color:#000}
 #clock.work #ph,#clock.work #rd,#clock.work #tot{color:#000}
 #clock.work #bar{background:#000}
@@ -93,9 +95,9 @@ fieldset:disabled{opacity:.5}
   <div class="st"><label for="work">인터벌 <small>초</small></label><div class="stp"><button type="button" data-k="work" data-d="-5" aria-label="인터벌 5초 줄이기">−</button><input id="work" type="number" inputmode="numeric" min="5" max="600"><button type="button" data-k="work" data-d="5" aria-label="인터벌 5초 늘리기">+</button></div></div>
   <div class="st"><label for="rest">쉬기 <small>초</small></label><div class="stp"><button type="button" data-k="rest" data-d="-5" aria-label="쉬기 5초 줄이기">−</button><input id="rest" type="number" inputmode="numeric" min="5" max="600"><button type="button" data-k="rest" data-d="5" aria-label="쉬기 5초 늘리기">+</button></div></div>
   <div class="st"><label for="rounds">라운드 <small>몇 번 할까요</small></label><div class="stp"><button type="button" data-k="rounds" data-d="-1" aria-label="라운드 하나 줄이기">−</button><input id="rounds" type="number" inputmode="numeric" min="1" max="50"><button type="button" data-k="rounds" data-d="1" aria-label="라운드 하나 늘리기">+</button></div></div>
-  <label class="tog"><input type="checkbox" id="voice"> 목소리로 알려 주기</label>
-  <p class="note">인터벌 앞마다 <b>셋, 둘, 하나</b> 뒤에 게이트 출발 신호 <b>삐 삐 삐 삐—</b>가 나요. 목소리를 끄거나 폰이 목소리를 못 내면 셋·둘·하나 대신 짧은 삐가 나요.</p>
-  <p class="note">아이폰은 <b>무음 스위치</b>를 꺼야 소리가 나요. 하는 동안 화면이 꺼지지 않아요. 설정은 이 기기에만 남고 기록은 저장하지 않아요.</p>
+  <label class="tog"><input type="checkbox" id="voice"> 셋·둘·하나 알려 주기</label>
+  <p class="note">인터벌 앞마다 셋·둘·하나에 맞춰 <b>삑 삑 삑</b>, 그다음 게이트 출발 신호 <b>삐 삐 삐 삐—</b>가 나요. 긴 삐에 달려요.</p>
+  <p class="note">소리가 작으면 폰 <b>음량</b>을 올려요. 하는 동안 화면이 꺼지지 않아요. 설정은 이 기기에만 남고 기록은 저장하지 않아요.</p>
  </fieldset>
 </main>
 
@@ -130,7 +132,7 @@ function ensureCtx() {
   if (!AC) return null;
   if (!ctx) {
     ctx = new AC({ latencyHint: 'interactive' }); master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
-    ctx.onstatechange = () => { if (mode === 'run' && ctx.state !== 'running' && !talking()) ctx.resume().catch(() => {}); };
+    ctx.onstatechange = () => { if (mode === 'run' && ctx.state !== 'running') ctx.resume().catch(() => {}); };
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
@@ -138,7 +140,6 @@ function ensureCtx() {
 /** 삐 소리 하나 예약. 작은 스피커에서도 잘 들리게 네모 파형이에요 */
 function tone(f, t, dur) {
   if (!ctx) return;
-  wake2();
   if (t < ctx.currentTime) return;
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = 'square'; o.frequency.value = f;
@@ -149,8 +150,9 @@ function tone(f, t, dur) {
   o.onended = () => { const i = playing.indexOf(o); if (i >= 0) playing.splice(i, 1); };
 }
 function hush() { while (playing.length) { try { playing.pop().stop(); } catch (e) {} } }
-// 목소리: interval/voice/ 에 녹음 파일(셋·둘·하나·쉬어·끝 .mp3)이 있으면 그걸 소리 장치로 틀어요 (삐와 같은 길이라 또렷하고 안 겹쳐요).
-// 파일이 없으면 폰에 있는 한국어 목소리로 읽어요. 파일만 바꿔 넣으면 다른 목소리(예: 양꼬치님 목소리)로 바뀌어요
+// 셋·둘·하나는 폰 목소리(말소리 기능)를 쓰지 않아요. 아이폰은 무음 모드면 말소리를 막고, 말하는 동안 화면이 버벅여요.
+// 대신 출발 신호와 같은 소리 장치 시계에 미리 예약해서 무음 모드에서도 제때 나요.
+// interval/voice/ 에 녹음 파일(3·2·1·rest·end .mp3)을 넣으면 삐 대신 그 목소리가 나요 (예: 양꼬치님 목소리)
 const CLIP = { '셋': '3', '둘': '2', '하나': '1', '쉬어': 'rest', '끝': 'end' };
 const clips = {}; let clipTried = false;
 function loadClips() {
@@ -161,53 +163,18 @@ function loadClips() {
       .then(buf => { if (buf) clips[w] = buf; }).catch(() => {});
   });
 }
-function clip(w) {
+/** 녹음 파일을 t(소리 장치 시계)에 틀어요. 없으면 false */
+function clip(w, t) {
   const buf = clips[w]; if (!buf || !ctx) return false;
-  wake2();
-  const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1;
-  src.buffer = buf; src.connect(g); g.connect(master); src.start(ctx.currentTime + 0.02);
+  t = Math.max(t || 0, ctx.currentTime + 0.01);
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.connect(master); src.start(t);
   playing.push(src); src.onended = () => { const i = playing.indexOf(src); if (i >= 0) playing.splice(i, 1); };
   return true;
 }
-// 한국어 목소리: 안드로이드는 구글 목소리가 또렷해서 골라요. 아이폰은 고르지 않고 기본 목소리(유나)를 써요
-// (고품질 목소리를 고르면 내려받지 않은 폰에서는 아무 소리도 안 나요)
-let koVoice = null;
-function pickVoice() {
-  try { koVoice = speechSynthesis.getVoices().find(x => /^ko/i.test(x.lang || '') && /google/i.test(x.name)) || null; } catch (e) {}
-}
-// 말하는 동안에는 소리 장치(삐)를 억지로 다시 켜지 않아요. 아이폰은 그 순간 말소리를 끊어 버려요
-let talkUntil = 0;
-function talking() { try { return speechSynthesis.speaking || performance.now() < talkUntil; } catch (e) { return false; } }
-/** 말해요. 말이 0.5초 안에 시작되지 않으면(폰이 말소리를 막으면) fb 소리를 대신 내요 */
-function speak(text, rate, fb) {
-  if (!text) return;
-  if (clip(text)) return;
-  if (!('speechSynthesis' in window)) { if (fb) fb(); return; }
-  try {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR'; u.rate = rate || 1.1; u.pitch = 1.1; u.volume = 1;
-    if (!koVoice) pickVoice();
-    if (koVoice) u.voice = koVoice;
-    let started = false;
-    u.onstart = () => { started = true; talkUntil = performance.now() + 1500; };
-    u.onend = u.onerror = () => { talkUntil = 0; setTimeout(wake2, 40); };
-    talkUntil = performance.now() + 1200;
-    // 말하는 중이면 끊고 조금 뒤에 말해요. 끊자마자 말하면 아이폰이 새 말을 버려요
-    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 70); }
-    else speechSynthesis.speak(u);
-    if (fb) setTimeout(() => { if (!started && mode === 'run') { talkUntil = 0; fb(); } }, 550);
-  } catch (e) { if (fb) fb(); }
-}
-// 아이폰은 말소리가 나면 소리 장치(삐)를 잠깐 멈춰요. 말이 끝나면 다시 켜요
-function wake2() { if (ctx && ctx.state !== 'running' && !talking()) ctx.resume().catch(() => {}); }
-const pip = () => { if (!ctx) return; const go = () => tone(880, ctx.currentTime + 0.02, 0.09); if (ctx.state === 'running') go(); else ctx.resume().then(go, () => {}); };
-// 아이폰은 버튼을 누른 순간에 한 번 말해야 그다음 말소리가 나와요
-function unlockSpeech(text) {
-  if (!('speechSynthesis' in window)) return;
-  if (text) { speak(text); return; }
-  try { const u = new SpeechSynthesisUtterance('네'); u.volume = 0; u.lang = 'ko-KR'; speechSynthesis.speak(u); } catch (e) {}
-}
-const shush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
+function wake2() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+/** 소리 장치가 켜져 있으면 바로, 아니면 켠 다음에 해요 */
+function withCtx(f) { if (!ctx) return; if (ctx.state === 'running') f(); else ctx.resume().then(f, () => {}); }
 
 // ---------- 계획: 몇 초에 무엇을 하는지 ----------
 // 시간은 '하는 동안 흐른 초'예요. 잠깐 멈추면 이 시계도 멈춰요
@@ -219,8 +186,8 @@ function plan() {
     const ws = L + (r - 1) * (W + R), we = ws + W;
     segs.push({ a: ws, b: we, ph: 'work', r });
     if (r < N) segs.push({ a: we, b: we + R, ph: 'rest', r });
-    ['셋', '둘', '하나'].forEach((w, i) => ev.push({ t: ws - CD + i, k: 'n', w }));
-    ev.push({ t: ws - LEAD - 0.25, k: 'gate', ws });   // 삐는 바로 앞에 예약해요 (말소리 뒤에 소리 장치를 다시 켠 다음)
+    ['셋', '둘', '하나'].forEach((w, i) => ev.push({ t: ws - CD + i - 0.3, at: ws - CD + i, k: 'n', w }));
+    ev.push({ t: ws - LEAD - 0.25, k: 'gate', ws });   // 소리 장치 시계에 조금 앞서 예약해요
     ev.push(r < N ? { t: we, k: 'rest', left: N - r } : { t: we, k: 'end' });
   }
   ev.sort((x, y) => x.t - y.t);
@@ -234,8 +201,9 @@ const now = () => (performance.now() - t0) / 1000;
 function fire(e) {
   e.done = true;
   if (e.k === 'n') {
-    if (S.voice) speak(e.w, 1.1, pip);
-    else pip();
+    // 셋·둘·하나: 녹음이 있으면 녹음, 없으면 출발 신호보다 높고 짧은 삑
+    if (!S.voice) return;
+    withCtx(() => { if (mode !== 'run') return; const t = ctx.currentTime + Math.max(0.02, e.at - now()); if (!clip(e.w, t)) tone(1175, t, 0.12); });
   } else if (e.k === 'gate') {
     // 출발 신호는 소리 장치 시계에 미리 예약해서 화면이 바빠도 밀리지 않아요
     if (!ctx) return;
@@ -247,13 +215,11 @@ function fire(e) {
     };
     if (ctx.state === 'running') sched(); else ctx.resume().then(sched, sched);
   } else if (e.k === 'rest') {
-    if (ctx) { const c = ctx.currentTime + 0.02; tone(1047, c, 0.1); tone(1047, c + 0.16, 0.1); }
-    if (S.voice) {
-      setTimeout(() => { if (mode === 'run') speak('쉬어', 1.1); }, 300);   // 짧게 (길면 운동하다 맥이 빠져요)
-    }
+    withCtx(() => { const c = ctx.currentTime + 0.02; tone(1047, c, 0.1); tone(1047, c + 0.16, 0.1); });
+    if (S.voice && ctx) clip('쉬어', ctx.currentTime + 0.35);   // 녹음이 있을 때만 (짧게)
   } else if (e.k === 'end') {
     if (ctx) { const c = ctx.currentTime + 0.02; [784, 988, 1175, 1568].forEach((f, i) => tone(f, c + i * 0.13, i === 3 ? 0.45 : 0.11)); }
-    if (S.voice) setTimeout(() => speak(clips['끝'] ? '끝' : '끝! 수고했어요'), 650);
+    if (S.voice && ctx) clip('끝', ctx.currentTime + 0.7);
     finish();
   }
 }
@@ -265,6 +231,8 @@ function tick() {
   for (const e of P.ev) { if (!e.done && e.t <= act) { fire(e); if (mode !== 'run') return; } }
   draw();
 }
+// 바뀐 것만 고쳐요. 폰에서 화면이 버벅이지 않게
+const put = (el, k, v) => { if (el[k] !== v) el[k] = v; };
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function draw() {
   const c = $('clock');
@@ -274,7 +242,7 @@ function draw() {
     $('num').className = ''; $('num').textContent = S.work;
     $('rd').textContent = `인터벌 ${S.work}초 · 쉬기 ${S.rest}초 · ${S.rounds}라운드`;
     $('tot').textContent = `전체 ${mmss(plan().total - PRE - CD)}`;
-    $('bar').style.width = '0';
+    $('bar').style.transform = 'scaleX(0)';
     return;
   }
   if (mode === 'done') return;
@@ -283,18 +251,18 @@ function draw() {
   let ph, cls, num, word = false;
   if (s.ph === 'work') { ph = '달려!'; cls = 'work'; num = Math.ceil(rem); }
   else {
-    // 쉬기·준비: 남은 초는 긴 삐(출발)까지 세요. 마지막 3초는 목소리와 같이 노랗게
+    // 쉬기·준비: 남은 초는 긴 삐(출발)까지 세요. 마지막 3초는 삑 소리와 같이 노랗게
     const toGo = rem - LEAD;
     if (toGo <= 0) { ph = '출발!'; cls = 'soon'; num = 'GO'; word = true; }
     else if (toGo <= 3) { ph = '곧 출발'; cls = 'soon'; num = Math.ceil(toGo); }
     else { ph = s.ph === 'rest' ? '쉬어요' : '준비'; cls = s.ph === 'rest' ? 'rest' : 'soon'; num = Math.ceil(toGo); }
   }
-  c.className = cls + (mode === 'pause' ? ' pause' : '');
-  $('ph').textContent = mode === 'pause' ? '잠깐 멈춤' : ph;
-  $('num').className = word ? 'word' : ''; $('num').textContent = num;
-  $('rd').textContent = `${s.r} / ${P.N} 라운드`;
-  $('tot').textContent = `남은 시간 ${mmss(P.total - act)}`;
-  $('bar').style.width = Math.min(100, 100 * (act - s.a) / (s.b - s.a)) + '%';
+  put(c, 'className', cls + (mode === 'pause' ? ' pause' : ''));
+  put($('ph'), 'textContent', mode === 'pause' ? '잠깐 멈춤' : ph);
+  put($('num'), 'className', word ? 'word' : ''); put($('num'), 'textContent', String(num));
+  put($('rd'), 'textContent', `${s.r} / ${P.N} 라운드`);
+  put($('tot'), 'textContent', `남은 시간 ${mmss(P.total - act)}`);
+  $('bar').style.transform = `scaleX(${Math.min(1, (act - s.a) / (s.b - s.a)).toFixed(4)})`;
 }
 function setBtns() {
   $('goBtn').textContent = mode === 'run' ? '잠깐 멈춤' : mode === 'pause' ? '계속' : mode === 'done' ? '다시 시작' : '시작';
@@ -305,8 +273,7 @@ function setBtns() {
 async function start() {
   // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
   if (window.Daese) Daese.sound.on('playback');
-  ensureCtx(); loadClips(); pickVoice();
-  unlockSpeech(S.voice ? '준비' : '');
+  ensureCtx(); loadClips();
   keepAwake();
   P = plan(); act = 0; mode = 'run'; setBtns();
   $('clock').className = 'soon'; $('ph').textContent = '준비'; $('num').className = ''; $('num').textContent = Math.ceil(P.L - LEAD); $('rd').textContent = `1 / ${P.N} 라운드`;
@@ -314,16 +281,16 @@ async function start() {
   const ok = ctx ? (window.Daese ? await Daese.sound.ready(ctx) : ctx.state === 'running') : false;
   $('goBtn').disabled = false;
   if (mode !== 'run') return;
-  if (!ok) $('tot').textContent = '삐 소리가 안 날 수 있어요. 음량과 무음 스위치를 봐 주세요.';
+  if (!ok) $('tot').textContent = '삐 소리가 안 날 수 있어요. 음량을 봐 주세요.';
   t0 = performance.now(); act = 0;
-  clearInterval(tickId); tickId = setInterval(tick, 50); tick();
+  clearInterval(tickId); tickId = setInterval(tick, 40); tick();
 }
 function pause(msg) {
   if (mode !== 'run') return;
   act = now(); mode = 'pause';
-  clearInterval(tickId); hush(); shush();
+  clearInterval(tickId); hush();
   // 아직 안 울린 출발 신호는 계속할 때 다시 예약해요
-  for (const e of P.ev) if (e.k === 'gate' && e.done && act < e.ws) e.done = false;
+  for (const e of P.ev) if (e.done && ((e.k === 'gate' && act < e.ws) || (e.k === 'n' && act < e.at))) e.done = false;
   if (window.Daese) Daese.sound.off();
   draw(); setBtns();
   if (msg) $('tot').textContent = msg;
@@ -331,12 +298,11 @@ function pause(msg) {
 function resume() {
   if (window.Daese) Daese.sound.on('playback');
   ensureCtx(); keepAwake();
-  unlockSpeech(S.voice ? '계속' : '');
   t0 = performance.now() - act * 1000; mode = 'run';
-  clearInterval(tickId); tickId = setInterval(tick, 50); tick(); setBtns();
+  clearInterval(tickId); tickId = setInterval(tick, 40); tick(); setBtns();
 }
 function stop() {
-  mode = 'idle'; clearInterval(tickId); hush(); shush(); P = null;
+  mode = 'idle'; clearInterval(tickId); hush(); P = null;
   if (window.Daese) Daese.sound.off();
   letSleep(); draw(); setBtns();
 }
@@ -347,7 +313,7 @@ function finish() {
   $('num').className = 'word'; $('num').textContent = '끝!';
   $('rd').textContent = `${P.N}라운드 다 했어요`;
   $('tot').textContent = `인터벌 ${P.W}초 · 쉬기 ${P.R}초 · 전체 ${mmss(P.total - P.L)}`;
-  $('bar').style.width = '100%';
+  $('bar').style.transform = 'scaleX(1)';
   setTimeout(() => { if (mode === 'done' && window.Daese) Daese.sound.off(); }, 4000);
   letSleep(); setBtns();
 }
@@ -383,7 +349,6 @@ document.querySelectorAll('.stp button').forEach(b => b.addEventListener('click'
 }));
 for (const k in LIM) $(k).addEventListener('change', () => { const v = parseFloat($(k).value); if (isFinite(v)) { S[k] = clamp(k, v); saveS(); } fill(); });
 $('voice').addEventListener('change', () => { S.voice = $('voice').checked; saveS(); });
-if ('speechSynthesis' in window) { try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
 
 fill(); setBtns();
 </script>
