@@ -101,7 +101,7 @@
   const byShape = s => s === 'box' ? 'room' : Object.keys(GAMES).find(k => GAMES[k].shape === s);
 
   // ---------- 그리는 손가락 따라가기 ----------
-  const skip = t => !t.closest || !t.closest('main') || t.closest('a,button,input,select,textarea,label,.wx,[contenteditable]');
+  const skip = t => !t.closest || !t.closest('main,.hd') || t.closest('a,button,input,select,textarea,label,.wx,[contenteditable]');
   let pts = null, t0 = 0;
   function start(x, y, t) { pts = skip(t) ? null : [[x, y]]; t0 = Date.now(); }
   function move(x, y) { if (pts && pts.length < 800) { const p = pts[pts.length - 1]; if (Math.hypot(x - p[0], y - p[1]) > 3) pts.push([x, y]); } }
