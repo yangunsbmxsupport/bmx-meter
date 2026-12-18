@@ -819,6 +819,17 @@
   }
   // 빠르게 여러 번 누르는 곳이 많아서, 두 번 톡톡 눌러 확대하는 것만 꺼요 (두 손가락 확대는 그대로)
   try { const st = document.createElement('style'); st.textContent = '*{touch-action:manipulation}'; (document.head || document.documentElement).appendChild(st); } catch (e) {}
+  // 위 줄(헤더)은 검정 바탕에 제목만 분홍으로 해요. 분홍은 제목·주요 버튼·지금 값에만 써서 덜 어지럽게 (2026-12-18)
+  try {
+    const st = document.createElement('style');
+    st.textContent = 'html body>header,html body>div>header{background:#0d0d0d;color:#f4f4f4;border-bottom:1px solid #262626}'
+      + 'html header h1,html header h1 a{color:#ff3d9a}'
+      + 'html header .desc{color:#9a9a9a;opacity:1}'
+      + 'html header .tic{filter:invert(1);opacity:.9}'
+      + 'html header a.home,html header button{background:#1d1d1d;color:#f4f4f4;border:1px solid #333}'
+      + 'html header a.home:hover,html header button:hover{border-color:#555}';
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
   // 아이폰 사파리는 빈 곳을 두 번 톡톡 누르면 위 설정이 있어도 확대될 때가 있어요.
   // 두 번째 톡은 확대를 막고, 누른 것은 그대로 눌리게 해 줘요 (글자 넣는 칸은 건드리지 않아요)
   let tapT = 0, tapX = 0, tapY = 0;
