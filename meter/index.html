@@ -54,6 +54,7 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 #liveTag.off::before{display:none}
 #hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;color:var(--ink);background:rgba(0,0,0,.78);border-radius:8px;padding:3px 10px}
 #hint:empty{display:none}
+#hint.up{bottom:52px}
 #demoBox{position:absolute;left:8px;right:8px;bottom:6px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.78);border-radius:10px;padding:4px 6px 4px 10px}
 #demoBox[hidden]{display:none}
 #demoLbl{font-size:13px;color:var(--cad);font-weight:700;white-space:nowrap;min-width:5.5em}
@@ -669,6 +670,7 @@ function show() {
   $('stats').classList.toggle('six', hideSpd);
   $('stats').innerHTML = items.map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('');
   const linked = [...sensors.values()].some(s => s.state === 'connected');
+  $('hint').classList.toggle('up', !$('demoBox').hidden);
   $('hint').textContent = S.oneSide ? '아시오마 한쪽 페달 힘만 오고 있어요. 듀오라면 센서·설정에서 반대쪽 페달(이름 끝 L·R 다른 쪽)도 잡아요'
     : !(m > 0) && !S.real ? '오른쪽 위 센서·설정에서 몸무게를 넣거나 파워미터를 연결하면 파워가 나와요'
     : cfg.demo || linked ? '' : '오른쪽 위 센서·설정에서 센서를 연결하거나 체험 모드를 켜요';
