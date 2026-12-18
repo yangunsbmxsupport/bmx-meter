@@ -804,9 +804,22 @@ function drawRider(ctx, w, h, crank, rpm, fire, time, ox = 0) {
   const elbow = joint(shoulder, grip, 65, 65, false);
   line(shoulder, elbow, 13, grey(0.92)); line(elbow, grip, 12, grey(0.92));
   circ(grip, 5.5); ctx.fillStyle = grey(0.2); ctx.fill();
-  circ(head, 21); ctx.fillStyle = ACC; ctx.fill();
-  line([head[0] + 10, head[1] - 4], [head[0] + 26, head[1] - 8], 7, grey(0.2));     // 풀페이스 헬멧 턱 보호대
-  line([head[0] + 5, head[1] + 16], [head[0] + 27, head[1] + 13], 5, ACC);          // 헬멧 챙
+  // BMX 풀페이스 헬멧 옆모습 (앞을 봐요): 둥근 껍데기, 앞으로 길게 나온 챙, 큰 고글 창, 앞으로 튀어나온 턱 보호대
+  const H = v => [head[0] + v[0], head[1] + v[1]];
+  const shape = (pts, col) => {   // 점들을 이어 칠해요 (세 번째 값 1 = 뾰족한 모서리, 나머지는 둥글게)
+    const q = pts.map(v => P(H(v))), n = q.length, m = i => [(q[i][0] + q[(i + 1) % n][0]) / 2, (q[i][1] + q[(i + 1) % n][1]) / 2];
+    ctx.beginPath(); let a = m(n - 1); ctx.moveTo(a[0], a[1]);
+    for (let i = 0; i < n; i++) { const b = m(i); if (pts[i][2]) { ctx.lineTo(q[i][0], q[i][1]); ctx.lineTo(b[0], b[1]); } else ctx.quadraticCurveTo(q[i][0], q[i][1], b[0], b[1]); }
+    ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  };
+  shape([[-21, -9], [-23, 6], [-18, 19], [-5, 25], [9, 24], [19, 17], [22, 8], [22, -1, 1], [30, -5, 1], [35, -10, 1], [33, -16, 1], [25, -21, 1], [10, -20], [-4, -17], [-15, -14]], ACC);   // 껍데기 + 앞으로 튀어나온 턱 보호대
+  line(H([-15, -14]), H([-3, -17]), 3, grey(0.15)); line(H([-3, -17]), H([25, -21]), 3, grey(0.15));   // 아래 테두리
+  shape([[9, 13, 1], [23, 13, 1], [25, 4], [23, -2, 1], [10, -3, 1], [7, 5]], grey(0.1));   // 고글 창
+  line(H([-21, 6]), H([12, 6]), 5, grey(0.2));                                     // 고글 끈
+  shape([[11, 11, 1], [25, 10, 1], [26, 3, 1], [24, -1, 1], [11, 0, 1]], 'rgba(64,217,255,.9)');   // 고글 렌즈
+  line(H([14, 7]), H([22, 7]), 2, 'rgba(255,255,255,.7)');                        // 렌즈 반짝
+  shape([[2, 17, 1], [9, 25, 1], [38, 22, 1], [37, 17, 1], [21, 15, 1], [6, 15, 1]], grey(0.95));   // 챙 (앞으로 길게)
+  for (const y of [-10, -15]) line(H([21, y]), H([30, y - 1]), 2, grey(0.15));      // 턱 보호대 숨구멍
 
   // 가까운 쪽 다리
   const k1 = joint(hip, p1, 95, 95, true);
