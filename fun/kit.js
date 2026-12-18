@@ -19,7 +19,8 @@
 #dsFun .big{font:800 54px/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:#ffd23f}
 #dsFun .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #dsFun .dim{color:#a6a6a6;font-size:13px}
-#dsFun .new{color:#40ff8a;font-weight:700}`;
+#dsFun .new{color:#40ff8a;font-weight:700}
+#dsFun.lock button:not(.fx){opacity:.35}`;
   F.open = function (title, note) {
     if (!document.getElementById('dsFunCss')) { const s = document.createElement('style'); s.id = 'dsFunCss'; s.textContent = css; document.head.appendChild(s); }
     const box = document.createElement('div');
@@ -131,6 +132,18 @@
     };
     W.note('');
   };
+  // 손 떼고 다시: 게임이 막 끝났거나 퀴즈가 막 떴을 때, 게임하며 막 누르던 손가락이 바로 다음 버튼을 누르지 않게 잠깐 막아요.
+  // 막는 동안 누르기 시작한 손가락은 늦게 떼도 안 쳐요 (손을 한 번 떼고 새로 눌러야 해요). ✕ 닫기는 늘 돼요
+  let lockTo = 0, downAt = 0;
+  F.hold = function (ms) {
+    ms = ms || 1000; lockTo = performance.now() + ms;
+    const b = document.getElementById('dsFun'); if (!b) return;
+    b.classList.add('lock'); setTimeout(() => { if (performance.now() >= lockTo) b.classList.remove('lock'); }, ms + 20);
+  };
+  const inFun = e => e.target && e.target.closest && e.target.closest('#dsFun') && !e.target.closest('.fx');
+  const stop = e => { e.stopPropagation(); e.preventDefault(); };
+  document.addEventListener('pointerdown', e => { downAt = performance.now(); if (downAt < lockTo && inFun(e)) stop(e); }, true);
+  document.addEventListener('click', e => { if (inFun(e) && (performance.now() < lockTo || (e.detail && downAt < lockTo))) stop(e); }, true);
   F.vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
   F.cheer = (label, title) => window.Daese && Daese.celebrate && Daese.celebrate('me', label, title);
 })();

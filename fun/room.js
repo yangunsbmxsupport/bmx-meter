@@ -98,7 +98,7 @@
     const qs = F.ls.get(KQ, {});
     if (!F.admin() && qs.until && Date.now() < qs.until) return F.rest(W, qs.until, '퀴즈를 3번 연속 틀렸어요', '조금 쉬었다가 다시 와요. 새 문제가 기다리고 있어요');
     let alive = true; W.onClose(() => { alive = false; });
-    const need = F.need(); let got = 0;
+    const need = F.need(); let got = 0, first = true;   // 첫 문제(학년 묻기 포함)는 게임하던 손가락이 바로 누르지 않게 잠깐 막아요
     if (window.Daese && Daese.quizFetch) Daese.quizFetch();
     if (F.grade()) ask();
     else { W.body.innerHTML = `<div class="fcard"><p class="dim">잠깐만요…</p></div>`; F.gradeLoad().then(() => { if (alive) F.grade() ? ask() : askGrade(ask); }); }
@@ -111,6 +111,7 @@
         <p class="dim">한 번만 물어봐요. 1월 1일마다 저절로 한 학년 올라가요</p></div>`;
       W.body.querySelector('h3').textContent = (r ? r + ', ' : '') + '몇 학년이에요?';
       W.body.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { F.setGrade(+b.dataset.g); next(); }; });
+      if (first) { first = false; F.hold(1000); }
     }
     async function ask() {
       W.note(F.gradeName(F.grade()));
@@ -131,6 +132,7 @@
         b.onclick = () => answer(b, o === Q.a);
         box.appendChild(b);
       });
+      if (first) { first = false; F.hold(1000); }
       function answer(b, right) {
         box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.o === Q.a) x.classList.add('ok'); });
         const s = F.ls.get(KQ, {});

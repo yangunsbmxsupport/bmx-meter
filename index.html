@@ -152,7 +152,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 <script src="daese.js?v=49"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}</script>
 <script src="weather.js?v=10" defer></script>
-<script src="fun/hidden.js?v=16" defer></script>
+<script src="fun/hidden.js?v=17" defer></script>
 <script>
 // 숨은 재미: 제목 옆 팀 로고를 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
@@ -415,7 +415,8 @@ function jumpGame() {
   let y0 = null, used = false;
   box.addEventListener('pointerdown', e => {
     if (e.target.tagName === 'BUTTON') return;
-    if (st.over) { if (performance.now() - st.overAt > 700) again(); return; }
+    // 끝난 뒤: 게임하며 누르던 손가락은 무시하고, 잠깐 뒤 손을 떼고 새로 '다시 하기'를 눌러야 해요
+    if (st.over) { overDown = performance.now() - st.overAt > LOCK && onAgain(e) ? performance.now() : 0; return; }
     y0 = e.clientY; used = false;
   });
   box.addEventListener('pointermove', e => {
@@ -423,12 +424,18 @@ function jumpGame() {
     const d = e.clientY - y0;
     if (d > 20) { used = true; act('pump'); } else if (d < -20) { used = true; act('jump'); }
   });
+  let overDown = 0;
+  const LOCK = 1200;
+  // 다시 하기 버튼 자리 (draw 에서 같은 값으로 그려요, 화면 픽셀)
+  const againBox = () => { const u = dpr, w = 200 * u, h = 56 * u; return { x: W / 2 - w / 2, y: H * 0.36 + 60 * u, w, h }; };
+  const onAgain = e => { const b = againBox(), x = e.clientX * dpr, y = e.clientY * dpr, pad = 14 * dpr; return x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad; };
+  box.addEventListener('pointerup', e => { if (st.over && overDown && onAgain(e)) { overDown = 0; again(); } });
   const up = () => { if (y0 != null && !used && st.started && !st.over) st.hint = 90; y0 = null; release(); };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { y0 = null; release(); });
   const key = e => {
     if (e.key === 'Escape') return close();
-    if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); if (e.repeat) return; if (st.over) again(); else act('pump'); }
-    if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w') { e.preventDefault(); if (st.over) again(); else act('jump'); }
+    if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); if (e.repeat) return; if (st.over) { if (performance.now() - st.overAt > LOCK) again(); } else act('pump'); }
+    if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w') { e.preventDefault(); if (st.over) { if (!e.repeat && performance.now() - st.overAt > LOCK) again(); } else act('jump'); }
   };
   const keyUp = e => { if (e.key === 'ArrowDown' || e.key === 's') release(); };
   addEventListener('keydown', key); addEventListener('keyup', keyUp);
@@ -711,7 +718,12 @@ function jumpGame() {
       g.fillStyle = '#ff3d9a'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText(st.why === 'pit' ? '꽈당! 💥' : '멈췄어요 🐢', W / 2, H * 0.36);
       g.fillStyle = '#fff'; g.font = `${15 * u}px "Noto Sans KR",sans-serif`;
       g.fillText(st.why === 'pit' ? '점프대 끝에서 위로 쓸어 봐요' : '모글 꼭대기에서 쓸고 바닥까지 꾹 눌러요', W / 2, H * 0.36 + 34 * u);
-      g.fillStyle = '#a6a6a6'; g.fillText(quizAgain() ? '누르면 퀴즈 풀고 다시 해요' : '누르면 다시 해요', W / 2, H * 0.36 + 60 * u);
+      const ready = performance.now() - st.overAt > LOCK, b = againBox(), nq = quizAgain() && Fun.need ? Fun.need() : 0;
+      g.globalAlpha = ready ? 1 : 0.3;
+      g.fillStyle = '#ff3d9a'; g.beginPath(); if (g.roundRect) g.roundRect(b.x, b.y, b.w, b.h, 14 * u); else g.rect(b.x, b.y, b.w, b.h); g.fill();
+      g.fillStyle = '#000'; g.font = `700 ${18 * u}px "Noto Sans KR",sans-serif`; g.fillText('다시 하기', W / 2, b.y + b.h / 2);
+      g.globalAlpha = 1;
+      if (nq) { g.fillStyle = '#a6a6a6'; g.font = `${13 * u}px "Noto Sans KR",sans-serif`; g.fillText(`퀴즈 ${nq}문제 풀고 다시 해요`, W / 2, b.y + b.h + 18 * u); }
     }
     g.textAlign = 'left';
   }

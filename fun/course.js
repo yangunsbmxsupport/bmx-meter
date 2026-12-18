@@ -63,7 +63,7 @@
             <p class="big">${best}<small style="font-size:20px">개</small></p>
             <p>${best ? `코스 ${best}개까지 외웠어요` : '첫 코스부터 다시 도전!'}</p>
             <p class="${r.isNew ? 'new' : 'dim'}">${r.isNew ? (r.prev != null ? '🎉 새 기록!' : '첫 기록!') : `내 최고 ${r.best}개`}</p>
-            <div class="row"><button class="fbtn" type="button" data-a>한 판 더</button><button class="fbtn ghost" type="button" data-m>처음으로</button></div></div>`;
+            <div class="row"><button class="fbtn" type="button" data-a>한 판 더</button><button class="fbtn ghost" type="button" data-m>처음으로</button></div></div>`; F.hold(1000);
           W.body.querySelector('[data-a]').onclick = play;
           W.body.querySelector('[data-m]').onclick = menu;
         }, () => {});
