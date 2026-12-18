@@ -353,6 +353,19 @@ function frame(t) {
 }
 let loopGen = 0;
 function startLoop() { const g = ++loopGen; if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) loopRVFC(g); else loopRAF(g); }
+// 아이폰은 말소리·삐 소리를 낼 때 카메라 화면을 멈춰 버리기도 해요. 멈춘 걸 보면 바로 다시 틀어요
+video.addEventListener('pause', () => { if (camStream) video.play().catch(() => {}); });
+let wdT = -1, wdN = 0, wdSeen = false;   // wdSeen: 이 브라우저에서 카메라 시간이 흐르는 걸 한 번이라도 봤는지
+setInterval(() => {
+  if (!camStream || document.visibilityState !== 'visible') { wdN = 0; return; }
+  const moved = video.currentTime !== wdT;
+  if (moved && wdT > 0) wdSeen = true;
+  if (video.paused || (wdSeen && !moved)) {
+    wdN++; video.play().catch(() => {});
+    if (wdN === 3) startLoop();
+  } else wdN = 0;
+  wdT = video.currentTime;
+}, 700);
 function loopRVFC(gen) {
   let lastPF = -1;
   const cb = (now, meta) => {
