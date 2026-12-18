@@ -7,8 +7,8 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>대세 인터벌 · 운동·쉬기 반복 타이머</title>
-<meta name="claude:search" content="대세 인터벌: 운동 시간, 쉬는 시간, 라운드 수를 정하면 운동과 쉬기를 번갈아 세어 주는 인터벌 타이머 웹페이지예요. 큰 숫자로 남은 초를 보여 주고, 운동 앞마다 목소리로 셋, 둘, 하나를 센 뒤 대세 게이트·랜덤게이트와 같은 출발 신호 삐 삐 삐 삐— 소리가 나요. 운동이 끝나면 쉬어, 몇 라운드 남았어요를 말하고 마지막에는 끝! 수고했어요. 목소리 켜기·끄기, BMX 스프린트 10초·쉬기 50초 같은 빠른 설정, 잠깐 멈춤·계속, 화면 꺼짐 막기가 있어요. 기록은 저장하지 않고 설정은 이 기기에만 남아요.">
+<title>대세 인터벌 · 달리기·쉬기 반복 타이머</title>
+<meta name="claude:search" content="대세 인터벌: 인터벌 시간, 쉬는 시간, 라운드 수를 정하면 인터벌과 쉬기를 번갈아 세어 주는 인터벌 타이머 웹페이지예요. 큰 숫자로 남은 초를 보여 주고, 인터벌 앞마다 목소리로 셋, 둘, 하나를 센 뒤 대세 게이트·랜덤게이트와 같은 출발 신호 삐 삐 삐 삐— 소리가 나요. 인터벌이 끝나면 쉬어, 몇 라운드 남았어요를 말하고 마지막에는 끝! 수고했어요. 목소리 켜기·끄기, BMX 스프린트 10초·쉬기 50초 같은 빠른 설정, 잠깐 멈춤·계속, 화면 꺼짐 막기가 있어요. 기록은 저장하지 않고 설정은 이 기기에만 남아요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -74,7 +74,7 @@ fieldset:disabled{opacity:.5}
 <body>
 <header>
  <a class="home" href="../" title="대세 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/interval.svg" alt="" width="30" height="30"><h1>인터벌</h1><p class="desc">운동·쉬기 반복 타이머</p>
+ <img class="tic" src="../icons/interval.svg" alt="" width="30" height="30"><h1>인터벌</h1><p class="desc">달리기·쉬기 반복 타이머</p>
 </header>
 <main>
  <div id="clock" aria-live="polite">
@@ -90,16 +90,16 @@ fieldset:disabled{opacity:.5}
  <fieldset id="set" class="box">
   <h2>빠른 설정</h2>
   <div class="pre" id="pre"></div>
-  <div class="st"><label for="work">운동 <small>초</small></label><div class="stp"><button type="button" data-k="work" data-d="-5" aria-label="운동 5초 줄이기">−</button><input id="work" type="number" inputmode="numeric" min="5" max="600"><button type="button" data-k="work" data-d="5" aria-label="운동 5초 늘리기">+</button></div></div>
+  <div class="st"><label for="work">인터벌 <small>초</small></label><div class="stp"><button type="button" data-k="work" data-d="-5" aria-label="인터벌 5초 줄이기">−</button><input id="work" type="number" inputmode="numeric" min="5" max="600"><button type="button" data-k="work" data-d="5" aria-label="인터벌 5초 늘리기">+</button></div></div>
   <div class="st"><label for="rest">쉬기 <small>초</small></label><div class="stp"><button type="button" data-k="rest" data-d="-5" aria-label="쉬기 5초 줄이기">−</button><input id="rest" type="number" inputmode="numeric" min="5" max="600"><button type="button" data-k="rest" data-d="5" aria-label="쉬기 5초 늘리기">+</button></div></div>
   <div class="st"><label for="rounds">라운드 <small>몇 번 할까요</small></label><div class="stp"><button type="button" data-k="rounds" data-d="-1" aria-label="라운드 하나 줄이기">−</button><input id="rounds" type="number" inputmode="numeric" min="1" max="50"><button type="button" data-k="rounds" data-d="1" aria-label="라운드 하나 늘리기">+</button></div></div>
   <label class="tog"><input type="checkbox" id="voice"> 목소리로 알려 주기</label>
-  <p class="note">운동 앞마다 <b>셋, 둘, 하나</b> 뒤에 게이트 출발 신호 <b>삐 삐 삐 삐—</b>가 나요. 목소리를 끄면 셋·둘·하나 대신 짧은 삐가 나요.</p>
+  <p class="note">인터벌 앞마다 <b>셋, 둘, 하나</b> 뒤에 게이트 출발 신호 <b>삐 삐 삐 삐—</b>가 나요. 목소리를 끄면 셋·둘·하나 대신 짧은 삐가 나요.</p>
   <p class="note">아이폰은 <b>무음 스위치</b>를 꺼야 소리가 나요. 하는 동안 화면이 꺼지지 않아요. 설정은 이 기기에만 남고 기록은 저장하지 않아요.</p>
  </fieldset>
 </main>
 
-<script src="../daese.js?v=47"></script>
+<script src="../daese.js?v=48"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -221,7 +221,7 @@ function draw() {
     c.className = '';
     $('ph').textContent = '준비됐어요';
     $('num').className = ''; $('num').textContent = S.work;
-    $('rd').textContent = `운동 ${S.work}초 · 쉬기 ${S.rest}초 · ${S.rounds}라운드`;
+    $('rd').textContent = `인터벌 ${S.work}초 · 쉬기 ${S.rest}초 · ${S.rounds}라운드`;
     $('tot').textContent = `전체 ${mmss(plan().total - PRE - CD)}`;
     $('bar').style.width = '0';
     return;
@@ -295,7 +295,7 @@ function finish() {
   $('ph').textContent = '수고했어요';
   $('num').className = 'word'; $('num').textContent = '끝!';
   $('rd').textContent = `${P.N}라운드 다 했어요`;
-  $('tot').textContent = `운동 ${P.W}초 · 쉬기 ${P.R}초 · 전체 ${mmss(P.total - P.L)}`;
+  $('tot').textContent = `인터벌 ${P.W}초 · 쉬기 ${P.R}초 · 전체 ${mmss(P.total - P.L)}`;
   $('bar').style.width = '100%';
   setTimeout(() => { if (mode === 'done' && window.Daese) Daese.sound.off(); }, 4000);
   letSleep(); setBtns();
