@@ -52,7 +52,10 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 #msg .bad{color:#ffb08a}
 .raceNote{margin:10px 0 0;color:var(--dim);font-size:13px;line-height:1.5}
 .raceNote[hidden]{display:none}
-.sect{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.sect{display:flex;gap:6px;margin-bottom:10px}
+.sect>*{flex:1 1 0}
+.sect [hidden]{display:none}
+.sect a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#000;border:2px solid #444;color:#f4f4f4;text-decoration:none}
 .sect[hidden]{display:none}
 .sect button{min-height:48px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#000;border:2px solid #444}
 .sect button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
@@ -220,7 +223,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="card"><div class="bBook" id="bBook"></div></div>
  </section>
  <div id="board" hidden>
-  <div class="sect" id="sect" hidden><button data-s="train" aria-pressed="true">훈련 기록</button><button data-s="race" aria-pressed="false">대회 결과</button></div>
+  <div class="sect" id="sect" role="group" aria-label="보드 탭"><button data-s="train" aria-pressed="true">기록</button><a id="toRep" href="../report/">리포트</a><button data-s="race" aria-pressed="false">경기 실적</button></div>
   <div class="tabs" id="tabs" role="tablist" aria-label="도구"></div>
   <p id="raceNote" class="raceNote" hidden></p>
   <div id="resView" hidden>
@@ -686,7 +689,6 @@ function onTap(box, sel, fn) {
 function drawAll() { drawAll_(); keepPlace(); badgePage(); recapPage(); }
 function drawAll_() {
   const hasRaces = !V.demo && races && races.length, inR = isRace();
-  $('sect').hidden = !hasRaces;
   $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
   const tabs = inR ? [{ name: RES, label: '대회별 결과' }].concat(V.apps.filter(a => isRaceName(a.name)).map(a => ({ name: a.name, label: META[a.name].label })))
     : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name === '폼' ? '자세' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로)
@@ -1968,7 +1970,7 @@ function demoData() {
   if (s === 'race' || t) V.want = { s, t };
   V.wantRider = (q.get('r') || '').trim().toUpperCase();
 }
-if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
+if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('toRep').href = '../report/?demo'; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
 else load().then(loadOrphans);
 $('adminBtn').hidden = V.demo;
 recapPage();
