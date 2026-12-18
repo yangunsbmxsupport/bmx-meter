@@ -233,7 +233,7 @@ const homeScr = me => `<div class="bd home"><div class="row" style="align-items:
  <div class="row" style="align-items:center;gap:4px"><span class="dim" style="font-size:8px">우리 아이</span>${me ? `<span class="me set">${me}</span><span class="me" style="border-style:dashed;color:#a6a6a6">+ 아이</span>` : `<span class="me" id="me" style="border-color:#555;color:#f4f4f4">+ 내 이니셜</span>`}</div>
  <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '페달'], ['hilltime', '스타트힐'], ['gate', '게이트'], ['laptime', '랩타임'], ['form', '자세'], ['weight', '웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트'], ['interval', '인터벌']].map(([i, t]) => `<div class="hc"><span class="ic">${MK(i)}</span><b>${t}</b></div>`).join('')}</div>
 </div>
- <div class="hbox"><div class="hh">보드 <span class="dim" style="font:400 8px sans-serif">도구로 잰 건 저절로 모여요</span></div><div class="hp h3"><div class="hc hb"><span class="ic">${MK('board')}</span><b>기록</b></div><div class="hc"><span class="ic">${MK('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${MK('race')}</span><b>경기 실적</b></div></div></div></div>`;
+ <div class="hbox"><div class="hh">보드 <span class="dim" style="font:400 8px sans-serif">도구로 잰 건 저절로 모여요</span></div><div class="hp h3"><div class="hc hb"><span class="ic">${MK('board')}</span><b>훈련 기록</b></div><div class="hc"><span class="ic">${MK('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${MK('race')}</span><b>경기 실적</b></div></div></div></div>`;
 const pickPop = (code, list, on, typed, pf) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
  <div class="dim" style="font-size:9px">한 번 고르면 모든 대세 도구에 똑같이 적용돼요.</div>
  <div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}
@@ -317,7 +317,7 @@ const tline = (a, b) => `<div class="tl"><div class="sel" id="sel" style="left:$
 
 // 대세 보드
 const boardScr = o => `${hd('보드', 'board', 'ABC')}<div class="bd">
- <div class="ch" id="secB">${['기록', '리포트', '경기 실적'].map(t => `<span class="all${t === '기록' ? ' on' : ''}" id="s${t.replace(' ', '')}">${t}</span>`).join('')}</div>
+ <div class="ch" id="secB">${['훈련 기록', '리포트', '경기 실적'].map(t => `<span class="all${t === '훈련 기록' ? ' on' : ''}" id="s${t.replace(' ', '')}">${t}</span>`).join('')}</div>
  <div class="ch" id="tabsB">${['페달', '스타트힐', '게이트', '랩타임', '자세', '웨이트'].map(t => `<span class="all${t === o.tab ? ' on' : ''}" id="t${t}">${t}</span>`).join('')}</div>
  <div class="bx"><div class="ch"><span class="all${o.r ? '' : ' on'}">전체 순위</span>${['ABC', 'DEF', 'GHI'].map(r => `<span id="b${r}"${r === o.r ? ' class="on"' : ''}>${r}</span>`).join('')}</div>
  </div>
@@ -500,12 +500,12 @@ const G = {
  },
  board: {
   tab: '보드', ic: 'board', title: '대세 보드', href: '../board/',
-  what: '모든 도구의 기록이 저절로 모이는 팀 기록판이에요. 맨 위 탭 세 개로 <b>기록</b>(순위·그래프·최근 기록 표), <b>리포트</b>(월간·연간 통계), <b>경기 실적</b>(나간 대회)을 오가요.',
+  what: '모든 도구의 기록이 저절로 모이는 팀 기록판이에요. 맨 위 탭 세 개로 <b>훈련 기록</b>(순위·그래프·최근 기록 표), <b>리포트</b>(월간·연간 통계), <b>경기 실적</b>(나간 대회)을 오가요.',
   need: ['처음 한 번 넣은 <b>팀 코드</b> (안 넣었으면 <b>처음 한 번</b> 안내를 봐요)'],
-  tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요. <b>연습</b>으로 잰 기록은 안 올라와요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '그래프 막대나 점을 누르면 그 기록이 나와요. <b>한 번 더 누르거나</b> 다른 곳을 누르면 사라져요.', '내 아이는 오른쪽 위 <b>이니셜</b> 버튼이나 첫 화면 <b>우리 아이</b> 줄에서 골라요. 보드·리포트·경기 실적에서는 판 안의 칩으로 볼 아이를 골라요.', '기록에서 아이를 고른 채 <b>리포트</b> 탭을 누르면 그 아이 리포트가, 전체 순위에서 누르면 팀 전체 리포트가 열려요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요. 같은 기록이 두 줄로 들어갔을 때도 여기서 지워요.', '<b>결산 카드</b>는 <b>리포트</b>에서 열어요. 아이나 팀, 달이나 해를 고르면 <b>🎁 결산 카드</b> 버튼이 생겨요. 매달 1일~7일에는 리포트 위에 지난달(1월엔 지난해) 결산 알림이 떠요.', '결산 카드 마지막 장의 <b>그림으로 만들기</b>로 한 장짜리 그림을 만들어 단톡방에 올려요. 이니셜과 기록만 들어가요.'],
+  tips: ['기록은 도구에서 저절로 올라와요. 손으로 넣을 건 없어요. <b>연습</b>으로 잰 기록은 안 올라와요.', '방금 잰 기록이 안 보이면 오른쪽 위 <b>새로고침</b>을 눌러요.', '그래프 막대나 점을 누르면 그 기록이 나와요. <b>한 번 더 누르거나</b> 다른 곳을 누르면 사라져요.', '내 아이는 오른쪽 위 <b>이니셜</b> 버튼이나 첫 화면 <b>우리 아이</b> 줄에서 골라요. 보드·리포트·경기 실적에서는 판 안의 칩으로 볼 아이를 골라요.', '<b>훈련 기록</b>에서 아이를 고른 채 <b>리포트</b> 탭을 누르면 그 아이 리포트가, 전체 순위에서 누르면 팀 전체 리포트가 열려요.', '기록 지우기는 코치님만 해요. 맨 아래 <b>관리</b>에 관리자 코드를 넣어야 지우기 버튼이 생겨요. 같은 기록이 두 줄로 들어갔을 때도 여기서 지워요.', '<b>결산 카드</b>는 <b>리포트</b>에서 열어요. 아이나 팀, 달이나 해를 고르면 <b>🎁 결산 카드</b> 버튼이 생겨요. 매달 1일~7일에는 리포트 위에 지난달(1월엔 지난해) 결산 알림이 떠요.', '결산 카드 마지막 장의 <b>그림으로 만들기</b>로 한 장짜리 그림을 만들어 단톡방에 올려요. 이니셜과 기록만 들어가요.'],
   steps: [
-   { say: '맨 위 탭에서 <b>기록</b>·<b>리포트</b>·<b>경기 실적</b>을 골라요. 첫 화면 보드 칸 세 개도 같은 탭으로 바로 열려요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank(false, true) }), tap: '#s리포트', fx: c => c.$('#secB').classList.add('hot') },
-   { say: '<b>기록</b> 탭에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank(false, true) }), tap: '#t스타트힐' },
+   { say: '맨 위 탭에서 <b>훈련 기록</b>·<b>리포트</b>·<b>경기 실적</b>을 골라요. 첫 화면 보드 칸 세 개도 같은 탭으로 바로 열려요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank(false, true) }), tap: '#s리포트', fx: c => c.$('#secB').classList.add('hot') },
+   { say: '<b>훈련 기록</b> 탭에서 볼 <b>도구</b>를 골라요.', s: boardScr({ tab: '페달', metric: '최대 파워(W)', chart: rank(false, true) }), tap: '#t스타트힐' },
    { say: '그래프 위 <b>상자</b>에서 볼 항목을 골라요. 처음엔 <b>최고 기록 순위</b>가 나와요.', s: boardScr({ tab: '스타트힐', chart: rank() }), tap: '#metric', fx: c => c.$('#metric').classList.add('hot') },
    { say: '<b>늘어난 만큼 순위</b>를 누르면 누가 가장 많이 좋아졌는지 봐요. 처음보다 아직 낮은 아이는 아래에 따로 적혀요.', s: boardScr({ tab: '스타트힐', chart: rank() }), tap: '#grow', fx: c => c.later(() => c.swap(boardScr({ tab: '스타트힐', chart: rank(true) })), 400) },
    { say: '<b>내 이니셜</b>을 누르면 내 기록이 어떻게 변했는지 그래프로 봐요.', s: boardScr({ tab: '스타트힐', chart: rank(true) }), tap: '#bABC', fx: c => c.later(() => { c.swap(boardScr({ tab: '스타트힐', r: 'ABC', chart: lineChart })); c.later(() => { c.$('#ln').style.strokeDashoffset = '0'; }, 60); }, 400), ms: 3600 },
