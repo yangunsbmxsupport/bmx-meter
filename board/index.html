@@ -1394,7 +1394,8 @@ async function renameRider(r, b) {
 // ---------- 고르기 ----------
 onTap($('tabs'), 'button[data-app]', b => { V.app = b.dataset.app; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
 // 날짜별 순위: 날짜를 바꾸면 그래프·그날 순위 표·모든 기록이 그날 것으로 바뀌어요
-function setDay(key) { V.day = key; V.shown = 30; drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); }
+function setDay(key) { V.day = key; V.shown = 30; if (key) V.mode = 'best'; // 늘어난 만큼 순위에서 날짜를 누르면 최고 기록 순위로 바꿔요
+  drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); }
 $('daySel').addEventListener('change', () => setDay($('daySel').value));
 $('dayPrev').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (l[i + 1]) setDay(l[i + 1].key); });
 $('dayNext').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (i >= 0) setDay(i > 0 ? l[i - 1].key : ''); });
