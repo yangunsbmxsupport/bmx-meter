@@ -54,13 +54,18 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 #msg .bad{color:#ffb08a}
 .raceNote{margin:10px 0 0;color:var(--dim);font-size:13px;line-height:1.5}
 .raceNote[hidden]{display:none}
-.sect{display:flex;gap:6px;margin-bottom:10px}
+/* 메뉴 탭은 이니셜과 다르게 보여요: 맨 위 큰 탭은 한 상자로 붙은 줄, 그 아래 작은 탭은 밑줄 (이니셜은 따로 떨어진 둥근 칸) */
+.sect{display:flex;gap:0;margin-bottom:10px;padding:3px;border:2px solid #444;border-radius:15px;background:#000}
 .sect>*{flex:1 1 0;padding:0 6px}
 .sect [hidden]{display:none}
-.sect a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#000;border:2px solid #444;color:#f4f4f4;text-decoration:none}
+.sect a,.sect button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:11px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:none;color:#f4f4f4;text-decoration:none}
 .sect[hidden]{display:none}
-.sect button{min-height:48px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#000;border:2px solid #444}
-.sect button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.sect button[aria-pressed=true]{background:#fff;color:#000}
+.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #333}
+.uline::-webkit-scrollbar{display:none}
+.uline button{position:relative;flex:none;min-height:44px;padding:0 12px;border:0;border-radius:0;background:none;color:var(--dim)}
+.uline button[aria-selected=true],.uline button[aria-pressed=true]{background:none;color:#fff}
+.uline button[aria-selected=true]::after,.uline button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#fff}
 #anaView[hidden],#resView[hidden]{display:none}
 .resHead h3{margin:0;font-size:18px;line-height:1.35}
 .resHead p{margin:4px 0 0;color:var(--dim);font-size:14px}
@@ -82,10 +87,9 @@ tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.tabs,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
-.tabs button{flex:none;font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
-.tabs button[aria-selected=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.tabs button{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
 .chips button{flex:none;min-width:56px;font:800 19px var(--num);letter-spacing:.4px}
 .chips button.all{font:700 15px "Noto Sans KR",sans-serif;min-width:0;padding:0 14px}
 .chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
@@ -186,10 +190,9 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .more{margin-top:10px;width:100%}
 .tblTog{width:100%;min-height:44px;background:transparent;border:0;color:var(--dim);font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
 .tblTog[aria-expanded="true"]{color:var(--ink);margin-bottom:4px}
-.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg{margin-bottom:12px}
 .seg[hidden]{display:none}
-.seg button{min-height:38px;font-size:14px;padding:0 12px}
-.seg button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.seg button{flex:1 1 0;min-height:42px;font-size:15px;padding:0 8px}
 .up{color:#f4f4f4;font-weight:700}.down{color:var(--dim)}
 .st b.up,.st b.down{font-size:26px}
 .foot{color:var(--dim);font-size:13px;text-align:center}
@@ -235,7 +238,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </section>
  <div id="board" hidden>
   <div class="sect" id="sect" role="group" aria-label="보드 탭"><button data-s="train" aria-pressed="true">훈련 기록</button><a id="toRep" href="../report/">리포트</a><button data-s="race" aria-pressed="false">경기 실적</button></div>
-  <div class="tabs" id="tabs" role="tablist" aria-label="도구"></div>
+  <div class="tabs uline" id="tabs" role="tablist" aria-label="도구"></div>
   <p id="raceNote" class="raceNote" hidden></p>
   <div id="resView" hidden>
    <div class="card" style="margin-top:10px">
@@ -252,7 +255,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
    <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><div class="bLink" id="bLink" hidden></div></div>
   </div>
   <div class="card" style="margin-top:10px">
-   <div class="seg" id="modeSeg" hidden><button data-m="best" aria-pressed="true">최고 기록 순위</button><button data-m="grow" aria-pressed="false">늘어난 만큼 순위</button></div>
+   <div class="seg uline" id="modeSeg" hidden><button data-m="best" aria-pressed="true">최고 기록 순위</button><button data-m="grow" aria-pressed="false">늘어난 만큼 순위</button></div>
    <div class="resPick" id="dayPick" hidden><button id="dayPrev" aria-label="이전 날">◀</button><select id="daySel" aria-label="날짜 고르기"></select><button id="dayNext" aria-label="다음 날">▶</button></div>
    <h2 id="chartTitle" class="ctTitle"><span id="ctPre"></span><select id="metric" aria-label="항목"></select><span id="ctPost"></span></h2>
    <div id="chartWrap"><canvas id="chart" aria-describedby="chartTitle"></canvas><div id="tip" hidden></div></div>

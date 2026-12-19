@@ -45,9 +45,8 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .chips button[aria-pressed=true]{background:#f4f4f4;color:#000;border-color:#f4f4f4}
 .chips button.mine{border-color:var(--me)}
 .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.seg{display:flex;gap:0;border:1px solid #444;border-radius:12px;overflow:hidden;flex:none}
-.seg button{border:0;border-radius:0;min-width:56px;padding:0 10px;font:400 17px "Black Han Sans","Noto Sans KR",sans-serif;background:#1a1a1a}
-.seg button[aria-pressed=true]{background:#fff;color:#000}
+.seg{flex:none}
+.seg button{min-width:56px;padding:0 12px;font:400 17px "Black Han Sans","Noto Sans KR",sans-serif}
 .per{display:flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:flex-end}
 .per b{font:400 20px "Black Han Sans","Noto Sans KR",sans-serif;min-width:100px;white-space:nowrap;text-align:center}
 .per button{min-width:44px;padding:0}
@@ -87,11 +86,18 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .tools{display:grid;gap:8px}
 a.tl{color:inherit;text-decoration:none;border-radius:8px;padding:2px 0}
 a.tl:hover,a.tl:focus-visible{background:#1f1f1f;outline:none}
-.sect{display:flex;gap:6px;margin-bottom:10px}
+/* 메뉴 탭은 이니셜과 다르게 보여요: 맨 위 큰 탭은 한 상자로 붙은 줄, 그 아래 작은 탭은 밑줄 (이니셜은 따로 떨어진 둥근 칸) */
+.sect{display:flex;gap:0;margin-bottom:10px;padding:3px;border:2px solid #444;border-radius:15px;background:#000}
 .sect>*{flex:1 1 0;padding:0 6px}
 .sect [hidden]{display:none}
-.sect a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#000;border:2px solid #444;color:#f4f4f4;text-decoration:none}
-.sect button{min-height:48px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:#fff;color:#000;border:2px solid #fff;border-radius:12px}
+.sect a,.sect button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:11px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:none;color:#f4f4f4;text-decoration:none}
+.sect[hidden]{display:none}
+.sect button[aria-pressed=true]{background:#fff;color:#000}
+.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #333}
+.uline::-webkit-scrollbar{display:none}
+.uline button{position:relative;flex:none;min-height:44px;padding:0 12px;border:0;border-radius:0;background:none;color:var(--dim)}
+.uline button[aria-selected=true],.uline button[aria-pressed=true]{background:none;color:#fff}
+.uline button[aria-selected=true]::after,.uline button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#fff}
 .tl{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center}
 .tl .nm{display:flex;align-items:center;gap:6px;font:400 15px "Black Han Sans","Noto Sans KR",sans-serif}
 .tl .nm img{width:22px;height:22px;filter:invert(1);padding:2px;flex:none}
@@ -137,9 +143,8 @@ td.sp svg{display:block;width:92px;height:30px;margin-left:auto}
 .rc .rk small{display:block;font:700 12px "Noto Sans KR",sans-serif;color:var(--dim)}
 .empty{color:var(--dim);text-align:center;padding:26px 0}
 .chips button.all{font:700 15px "Noto Sans KR",sans-serif;min-width:0;padding:0 14px}
-.sortSeg{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.sortSeg button{min-height:38px;font-size:14px;padding:0 12px}
-.sortSeg button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.sortSeg{margin-bottom:10px}
+.sortSeg button{flex:1 1 auto;min-height:42px;font-size:14px;padding:0 8px}
 .rank{display:grid;gap:6px}
 .rk1{display:grid;grid-template-columns:30px 64px 1fr auto;gap:8px;align-items:center;background:#0d0d0d;border-radius:12px;padding:8px 10px;border:0;color:inherit;font:inherit;text-align:left;min-height:56px;width:100%;cursor:pointer}
 .rk1:hover,.rk1:focus-visible{background:#1f0a14}
@@ -187,7 +192,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <div class="card">
   <div class="chips" id="riders" aria-label="선수"></div>
   <div class="row2">
-   <div class="seg" role="group" aria-label="기간"><button data-p="m" aria-pressed="true">월간</button><button data-p="y" aria-pressed="false">연간</button></div>
+   <div class="seg uline" role="group" aria-label="기간"><button data-p="m" aria-pressed="true">월간</button><button data-p="y" aria-pressed="false">연간</button></div>
    <div class="per"><button id="prev" aria-label="이전">◀</button><b id="perLabel"></b><button id="next" aria-label="다음">▶</button></div>
   </div>
   <a class="rcl" id="recapLink" href="#" hidden></a>
@@ -198,7 +203,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
   <div class="tiles" id="tiles"></div>
   <div class="card"><h2 id="calTitle"></h2><div id="cal"></div></div>
   <div class="card"><h2 id="toolTitle">도구별 훈련 횟수</h2><div class="tools" id="tools"></div></div>
-  <div class="card" id="teamCard" hidden><h2 id="teamTitle">누가 많이 했나</h2><div class="sortSeg" id="sortSeg" role="group" aria-label="순위 기준"><button data-s="days" aria-pressed="true">훈련한 날</button><button data-s="recs" aria-pressed="false">기록 수</button><button data-s="pbs" aria-pressed="false">개인 최고 기록</button></div><div class="rank" id="rank"></div><p class="note">이름을 누르면 그 선수 리포트로 가요. 같은 숫자면 같은 순위예요.</p></div>
+  <div class="card" id="teamCard" hidden><h2 id="teamTitle">누가 많이 했나</h2><div class="sortSeg uline" id="sortSeg" role="group" aria-label="순위 기준"><button data-s="days" aria-pressed="true">훈련한 날</button><button data-s="recs" aria-pressed="false">기록 수</button><button data-s="pbs" aria-pressed="false">개인 최고 기록</button></div><div class="rank" id="rank"></div><p class="note">이름을 누르면 그 선수 리포트로 가요. 같은 숫자면 같은 순위예요.</p></div>
   <div id="tcards" style="display:grid;gap:10px"></div>
   <div class="card" id="raceCard" hidden><h2 id="raceTitle">나간 대회</h2><div class="rc" id="races"></div></div>
  </section>
