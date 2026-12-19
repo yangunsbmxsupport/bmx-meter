@@ -288,9 +288,17 @@ function outInfo() {
 }
 const ctxToOut = (t, o) => o.how === 'ts' ? o.p + (t - o.c) * 1000 : ctxToPerf(t) + o.lat;
 
-function ensureCtx() {
+// 다른 앱에 다녀오면 아이폰은 소리 장치를 멈춰요. 돌아와서 그대로 다시 켜면 '켜짐'으로 보여도 소리가 안 날 때가 있어서,
+// 다녀온 뒤 처음 버튼을 누를 때(fresh) 소리 장치를 새로 만들어요 (마이크를 쓰는 중이면 그대로 둬요)
+let ctxStale = false;
+function ensureCtx(fresh) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
+  if (ctx && fresh && (ctxStale || ctx.state === 'interrupted' || ctx.state === 'closed') && !micStream) {
+    hush(); try { ctx.close(); } catch (e) {}
+    ctx = null; master = null; startMic.loaded = null;
+  }
+  if (fresh) ctxStale = false;
   if (!ctx) {
     ctx = new AC({ latencyHint: 'interactive' });
     master = ctx.createGain(); master.gain.value = S.vol; master.connect(ctx.destination);
@@ -601,7 +609,7 @@ function cancel(msg) {
 $('goBtn').addEventListener('click', () => {
   if (mode === 'done' && nextTimer && usePlay()) { clearTimeout(nextTimer); clearInterval(countTimer); nextTimer = 0; setMode('idle', '저절로 다음 출발을 멈췄어요'); return; }
   if (busy()) { cancel('취소했어요'); return; }
-  if (usePlay()) { DS.sound.on('playback'); runSeq(); } else { G = { gen: ++seqGen, green: null, firm: false, taps: [] }; setMode('listen'); }
+  if (usePlay()) { DS.sound.on('playback'); ensureCtx(true); runSeq(); } else { G = { gen: ++seqGen, green: null, firm: false, taps: [] }; setMode('listen'); }
 });
 
 async function runSeq() {
@@ -997,7 +1005,7 @@ function stopAll(msg) {
 }
 $('startBtn').addEventListener('click', start);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') { if (busy()) cancel('다른 화면에 다녀와서 멈췄어요'); return; }
+  if (document.visibilityState !== 'visible') { ctxStale = true; if (busy()) cancel('다른 화면에 다녀와서 멈췄어요'); return; }
   const dead = s => s && s.getTracks().some(t => t.readyState === 'ended');
   if (dead(camStream) || dead(micStream)) {
     // 다른 앱에 다녀오면 아이폰은 카메라·마이크를 꺼요
