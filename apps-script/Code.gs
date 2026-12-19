@@ -12,7 +12,7 @@
  *   새 아이는 대세 보드 관리 모드에서 넣고, 팀을 나간 아이는 관리 모드에서 내보내요 (기록도 모두 지워요).
  * - 장난 입력 막기: 말이 안 되는 숫자(LIMITS)와 하루에 너무 많은 새 기록(DAY_MAX)은 받지 않아요.
  * - 지우기: 대세 보드에서 관리자 코드를 넣은 기기만 기록을 지울 수 있어요.
- *   시트에서 줄을 직접 지워도 돼요.
+ *   시트에서 줄을 직접 지워도 돼요. 그때는 보드에 최대 10분 뒤 보여요 (기록장이 답을 10분 기억해요).
  * - 기록 옮기기: 아이를 안 바꾸고 잰 기록은 저장 직후 폰에서, 또는 대세 보드 관리 모드에서 다른 아이로 옮겨요 (move).
  * - 아이 정보: 아이정보 탭에 아이마다 한 줄 (몸무게·키·크랭크·자전거·기어·타이어). 다른 폰에서도 이니셜만 누르면 따라와요.
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: HD → YHD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
@@ -48,10 +48,11 @@ function handle_(p) {
       const bad = adminError_(p);
       if (bad) return out_({ ok: false, error: bad });
     }
+    if (WRITE_ACTIONS.indexOf(p.action) >= 0) bust_();   // 고치기 전에도, 고친 뒤에도 기억해 둔 답을 버려요
     switch (p.action) {
-      case 'riders': return out_({ ok: true, riders: riders_(), renamed: aliases_(), left: left_() });
+      case 'riders': return out_({ ok: true, riders: cached_('riders', riders_), renamed: aliases_(), left: left_() });
       case 'addRider': return withLock_(() => addRider_(p));
-      case 'list': return out_({ ok: true, apps: list_(), renamed: aliases_(), left: left_() });
+      case 'list': return out_({ ok: true, apps: cached_('list', list_), renamed: aliases_(), left: left_() });
       case 'history': return out_({ ok: true, apps: history_(p) });
       case 'save': return withLock_(() => save_(p));
       case 'admin': return out_({ ok: true });
@@ -59,7 +60,7 @@ function handle_(p) {
       case 'deleteRider': return withLock_(() => deleteRider_(p));
       case 'renameRider': return withLock_(() => renameRider_(p));
       case 'move': return withLock_(() => move_(p));
-      case 'profiles': return out_({ ok: true, profiles: profiles_() });
+      case 'profiles': return out_({ ok: true, profiles: cached_('profiles', profiles_) });
       default: return out_({ ok: false, error: 'action' });
     }
   } catch (err) {
@@ -79,7 +80,51 @@ function adminError_(p) {
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
-  try { return out_(fn()); } finally { lock.releaseLock(); }
+  try { return out_(fn()); } finally { bust_(); lock.releaseLock(); }
+}
+
+// ---------- 답 잠깐 기억하기 (빠르게) ----------
+// 보드·리포트가 열 때마다 시트를 모두 읽으면 몇 초 걸려요. 한 번 읽은 답을 10분 동안 기억해 두고 바로 줘요.
+// 기록을 저장·지우기·옮기기·이니셜 바꾸기 하면 기억을 바로 버려서 새 기록이 곧장 보여요.
+// 시트를 손으로 고친 것만 최대 10분 늦게 보여요 (기억이 끝나면 다시 읽어요).
+const WRITE_ACTIONS = ['save', 'addRider', 'delete', 'deleteRider', 'renameRider', 'move'];
+const CACHE_SEC = 600;
+const CACHE_PART = 25000;             // 한 칸에 넣는 글자 수 (구글 캐시는 한 칸 100KB까지, 한글은 한 글자 3바이트)
+const CACHE_PARTS = 80;               // 이보다 크면 기억하지 않고 그냥 읽어요
+function cacheVer_(c) {
+  let v = c.get('ver');
+  if (!v) { v = Utilities.getUuid().slice(0, 8); c.put('ver', v, 21600); }
+  return v;
+}
+function bust_() {
+  try { CacheService.getScriptCache().put('ver', Utilities.getUuid().slice(0, 8), 21600); } catch (e) {}
+}
+function cached_(name, fn) {
+  let c = null, key = '';
+  try {
+    c = CacheService.getScriptCache();
+    key = name + '-' + cacheVer_(c);         // 읽는 사이 기록이 바뀌면 열쇠가 달라져서 옛 답은 다시 안 써요
+    const n = +(c.get(key) || 0);
+    if (n > 0) {
+      const keys = [];
+      for (let i = 0; i < n; i++) keys.push(key + '-' + i);
+      const got = c.getAll(keys);
+      if (keys.every(k => got[k] != null)) return JSON.parse(keys.map(k => got[k]).join(''));
+    }
+  } catch (e) { c = null; }
+  const val = fn();
+  if (c) {
+    try {
+      const text = JSON.stringify(val), n = Math.ceil(text.length / CACHE_PART) || 1;
+      if (n <= CACHE_PARTS) {
+        const put = {};
+        for (let i = 0; i < n; i++) put[key + '-' + i] = text.slice(i * CACHE_PART, (i + 1) * CACHE_PART);
+        c.putAll(put, CACHE_SEC);
+        c.put(key, String(n), CACHE_SEC);   // 조각을 다 넣은 뒤에 '몇 조각'을 적어요
+      }
+    } catch (e) {}
+  }
+  return val;
 }
 
 function out_(o) {
@@ -211,9 +256,8 @@ function riderSheet_() {
   return sh;
 }
 function riders_() {
-  const sh = riderSheet_();
-  if (sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])).filter(Boolean).sort();
+  const v = riderSheet_().getDataRange().getValues();
+  return v.slice(1).map(r => String(r[0])).filter(Boolean).sort();
 }
 function touchRider_(rider, when, isNew) {
   const sh = riderSheet_();
@@ -234,15 +278,27 @@ function recordSheets_() {
   });
 }
 
+// 기록 탭마다 시트 전체를 한 번에 읽어요 (예전엔 탭마다 대여섯 번 나눠 읽어서 느렸어요)
+function recordData_() {
+  const out = [];
+  SpreadsheetApp.getActive().getSheets().forEach(sh => {
+    const name = sh.getName();
+    if (name === RIDER_TAB) return;
+    const v = sh.getDataRange().getValues();
+    if (!v.length || v[0].length < FIXED.length) return;
+    const h = v[0].map(String);
+    if (h[0] !== FIXED[0] || h[1] !== FIXED[1] || h[2] !== FIXED[2]) return;
+    out.push({ name: name, headers: h, rows: v.slice(1) });
+  });
+  return out;
+}
+
 // ---------- 보드로 보내기 ----------
 function list_() {
-  return recordSheets_().map(sh => {
-    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
-    const count = sh.getLastRow() - 1;
-    const start = Math.max(2, sh.getLastRow() - MAX_ROWS + 1);
-    const rows = count > 0 ? sh.getRange(start, 1, sh.getLastRow() - start + 1, headers.length).getValues()
-      .map(r => r.map(v => v instanceof Date ? v.toISOString() : v)) : [];
-    return { name: sh.getName(), headers: headers, rows: rows, total: Math.max(0, count) };
+  return recordData_().map(t => {
+    const count = t.rows.length;
+    const rows = t.rows.slice(Math.max(0, count - MAX_ROWS)).map(r => r.map(v => v instanceof Date ? v.toISOString() : v));
+    return { name: t.name, headers: t.headers, rows: rows, total: count };
   });
 }
 
@@ -254,21 +310,18 @@ function history_(p) {
   const rider = alias_(cleanRider_(p.rider));
   const since = p.since ? new Date(p.since) : null;
   const only = p.apps ? String(p.apps).split(',') : null;
-  return recordSheets_().filter(sh => !only || only.indexOf(sh.getName()) >= 0).map(sh => {
-    const name = sh.getName(), last = sh.getLastRow(), lastCol = sh.getLastColumn();
-    if (last < 2) return { name: name, headers: [], rows: [] };
-    let start = 2;
+  return recordData_().filter(t => !only || only.indexOf(t.name) >= 0).map(t => {
+    const name = t.name, headers = t.headers, lastCol = headers.length;
+    if (!t.rows.length) return { name: name, headers: [], rows: [] };
+    let all = t.rows;
     if (since && !isNaN(since)) {
-      // 줄은 거의 시간 순서로 쌓여요. since 뒤 첫 줄부터 끝까지 읽어요
-      const dates = sh.getRange(2, 1, last - 1, 1).getValues();
+      // 줄은 거의 시간 순서로 쌓여요. since 뒤 첫 줄부터 끝까지 봐요
       let i = 0;
-      while (i < dates.length && !(dates[i][0] instanceof Date && dates[i][0] >= since)) i++;
-      start = 2 + i;
-      if (start > last) return { name: name, headers: [], rows: [] };
+      while (i < all.length && !(all[i][0] instanceof Date && all[i][0] >= since)) i++;
+      all = all.slice(i);
+      if (!all.length) return { name: name, headers: [], rows: [] };
     }
-    const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
-    const mine = sh.getRange(start, 1, last - start + 1, lastCol).getValues()
-      .filter(r => String(r[1]) === rider && r[0] instanceof Date);
+    const mine = all.filter(r => String(r[1]) === rider && r[0] instanceof Date);
     const cols = [];
     for (let c = 3; c < lastCol; c++) if (mine.some(r => typeof r[c] === 'number')) cols.push(c);
     return {
@@ -299,9 +352,11 @@ function move_(p) {
 // ---------- 아이 정보 (대세 페달·폼이 이니셜만 누르면 불러와요) ----------
 function profiles_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(PROF_TAB);
-  if (!sh || sh.getLastRow() < 2) return [];
-  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
-  return sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues().map(r => {
+  if (!sh) return [];
+  const v = sh.getDataRange().getValues();
+  if (v.length < 2) return [];
+  const headers = v[0].map(String);
+  return v.slice(1).map(r => {
     const o = { at: r[0] instanceof Date ? r[0].toISOString() : '', rider: String(r[1]) };
     for (let c = 3; c < headers.length; c++) if (r[c] !== '' && r[c] != null) o[headers[c]] = r[c];
     return o;

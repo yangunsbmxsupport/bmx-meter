@@ -665,9 +665,11 @@
   // 다른 폰에서 찾은 비밀 받아 오기 (보드·리포트는 기록을 받을 때 같이 받아요)
   // 받기에 성공했을 때만 '받았음' 표시를 해요 (실패하면 다음에 다시 받아요)
   const eggGot = {};
+  let listP = null;   // 보드·리포트가 기록 전체를 받는 중이거나 받았으면, 숨은 비밀을 따로 또 묻지 않아요 (그 안에 같이 와요)
   function eggFetch() {
     const r = get(K_RIDER);
     if (!API || !get(K_CODE) || !r || !navigator.onLine) return Promise.resolve();
+    if (listP) return listP.then(() => {}, () => { listP = null; return eggFetch(); });
     try { if (sessionStorage.getItem('daese_egg_got') === r) return Promise.resolve(); } catch (e) {}
     if (eggGot[r]) return eggGot[r];
     return (eggGot[r] = call({ action: 'history', rider: r, since: '', apps: EGG_APP })
@@ -852,6 +854,16 @@
   ready(owl); ready(clockEggs);
   ready(() => setTimeout(() => { eggSync(); if (!measuring()) eggFetch(); }, 2500));
   window.addEventListener('daese-rider', () => setTimeout(() => { eggSync(); eggFetch(); }, 800));
+  // 기록장 미리 깨우기: 한동안 안 쓴 기록장은 첫 대답이 1초쯤 더 걸려요. 보드·리포트가 아닌 화면을 열면
+  // 팀 코드 없이 가볍게 한 번 불러 깨워 둬요 (기록장은 코드부터 보고 바로 답해서 시트를 안 읽어요). 4분에 한 번만
+  function wakeSheet() {
+    if (!API || !navigator.onLine || /\/(board|report|perf)\//.test(location.pathname)) return;
+    const t = +get('daese_wake') || 0;
+    if (Date.now() - t < 240000) return;
+    set('daese_wake', String(Date.now()));
+    fetch(API + '?action=wake', { cache: 'no-store' }).catch(() => {});
+  }
+  ready(() => setTimeout(wakeSheet, 400));
   /**
    * 게임·퀴즈를 열 때: 이 폰에 아이가 2명 넘으면 '누가 해요?' 이니셜을 한 번 골라요 (고른 아이로 숨은 비밀·퀴즈가 남아요).
    * 한 명뿐이면 묻지 않아요. 고른 이니셜을 돌려주고, 닫으면 null
@@ -1121,7 +1133,7 @@
     /** 지난번에 받아 둔 명단 (화면을 바로 그리려고. 새 명단은 riders()로) */
     ridersCached: () => { try { const a = JSON.parse(get('daese_roster') || '[]'); return Array.isArray(a) ? a.filter(r => typeof r === 'string') : []; } catch (e) { return []; } },
     /** 기록 탭들 ('숨은비밀' 탭은 빼고, 아이들 찾은 비밀로 따로 챙겨요) */
-    list: () => call({ action: 'list' }).then(j => { eggRows(j.apps); bdayRows(j.apps); profRows(j.apps); quizRows(j.apps); return (j.apps || []).filter(a => !QUIET_APPS().includes(a.name)); }),
+    list: () => (listP = call({ action: 'list' }).then(j => { eggRows(j.apps); try { if (get(K_RIDER)) sessionStorage.setItem('daese_egg_got', get(K_RIDER)); } catch (e) {} bdayRows(j.apps); profRows(j.apps); quizRows(j.apps); return (j.apps || []).filter(a => !QUIET_APPS().includes(a.name)); })),
     /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
     history: (rider, since, apps) => call({ action: 'history', rider, since: since || '', apps: (apps || []).join(',') }).then(j => j.apps),
     /** 관리자: 새 아이 이니셜 넣기 */
