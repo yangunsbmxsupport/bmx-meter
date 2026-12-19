@@ -72,6 +72,10 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .resSum b{color:var(--ink);font:800 20px var(--num);margin-right:2px}
 td.rank{font:800 20px var(--num)}
 td.rank.pod{color:#f4f4f4}
+#dayTable tr.goDay{cursor:pointer}
+#dayTable tr.goDay td:first-child{text-decoration:underline;text-decoration-color:#555;text-underline-offset:3px}
+#dayPick{margin-bottom:10px}
+#dayTitle small.hint{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
 tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
@@ -243,6 +247,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   </div>
   <div class="card" style="margin-top:10px">
    <div class="seg" id="modeSeg" hidden><button data-m="best" aria-pressed="true">최고 기록 순위</button><button data-m="grow" aria-pressed="false">늘어난 만큼 순위</button></div>
+   <div class="resPick" id="dayPick" hidden><button id="dayPrev" aria-label="이전 날">◀</button><select id="daySel" aria-label="날짜 고르기"></select><button id="dayNext" aria-label="다음 날">▶</button></div>
    <h2 id="chartTitle" class="ctTitle"><span id="ctPre"></span><select id="metric" aria-label="항목"></select><span id="ctPost"></span></h2>
    <div id="chartWrap"><canvas id="chart" aria-describedby="chartTitle"></canvas><div id="tip" hidden></div></div>
    <div id="empty" hidden>아직 기록이 없어요.</div>
@@ -320,7 +325,7 @@ const META = {
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
   // 랩타임은 가장 빠른 랩과, 두 번째로 빠른 랩과의 차이(예전 엑셀의 Gap)만 봐요. 평균·총 시간은 많이 탈수록 바뀌어서 숨겨요
   '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)', GAP],
-    cols: ['가장 빠른 랩(초)', GAP, '랩 수(바퀴)', '랩 기록', '측정'], derive: lapGap, from: { [GAP]: ['랩 기록', '두 번째 랩(초)'] } },
+    cols: ['가장 빠른 랩(초)', GAP, '랩 수(바퀴)', '랩 기록', '측정'], derive: lapGap, from: { [GAP]: ['랩 기록', '두 번째 랩(초)'] }, byDay: true },
   // 자세(폼)는 360도 힘 지도만 남겼어요. cols에 없는 예전 칸(대세 점수·각도·흔들림)은 보드에서 숨기고, 이름만 바뀐 칸은 새 이름으로 이어 붙여요
   '폼': { label: '대세 자세', main: '360도 힘 고르기(%)', low: [],
     cols: ['360도 힘 고르기(%)', '힘 빠지는 곳', '판정', '케이던스(rpm)', '믿을 만한 정도(%)', '분석 바퀴', '크랭크/다리(%)', '크랭크 길이(mm)', '맞는 크랭크(mm)', '측정'],
@@ -346,7 +351,7 @@ function tidyKeys(name, keys) {
 }
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
 
-const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best' };
+const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best', day: '' };
 
 // ---------- 대회 기록 (연맹 경기실적에서 가져와 races.json에 넣어 둔 것. 기록장과 따로예요) ----------
 const isRaceName = n => /^대회 /.test(n);
@@ -673,6 +678,30 @@ function sessions(recs, k) {
   }
   return [...m.values()].sort((a, b) => a.at - b.at);
 }
+// ---------- 날짜별 순위 (META에 byDay가 있는 탭: 지금은 랩타임) ----------
+// 날짜를 고르면 그날 탄 아이들만, 그날 가장 좋은 기록으로 순위를 매겨요. '모든 날'이면 지금처럼 선수별 최고 순위예요.
+const byDay = () => !isRace() && !!(META[V.app] || {}).byDay;
+const WK = '일월화수목금토';
+const dLab = key => { const [y, m, d] = key.split('-').map(Number); return y !== new Date().getFullYear() ? `${String(y).slice(2)}.${m}.${d}` : `${m}/${d}`; };
+function dayList(A, k) { // 기록이 있는 날, 최근 날 먼저 (예전 기록 날짜도 들어가요)
+  const m = new Map();
+  for (const o of A.recs) {
+    if (typeof o.v[k] !== 'number') continue;
+    const key = dayKey(o.at); let d = m.get(key);
+    if (!d) m.set(key, d = { key, at: o.at, riders: new Set(), past: true });
+    d.riders.add(o.rider); if (!o.past) d.past = false;
+  }
+  return [...m.values()].sort((a, b) => a.key < b.key ? 1 : -1);
+}
+function curDay() { // 지금 보고 있는 날 (없으면 '')
+  if (!byDay() || V.rider || V.mode === 'grow' || !V.day || !V.metric) return '';
+  const A = app();
+  return A && A.recs.some(o => typeof o.v[V.metric] === 'number' && dayKey(o.at) === V.day) ? V.day : '';
+}
+function dayOpt(d) {
+  const [y, m, n] = d.key.split('-').map(Number);
+  return `${y !== new Date().getFullYear() ? String(y).slice(2) + '년 ' : ''}${m}월 ${n}일 (${WK[new Date(y, m - 1, n).getDay()]}) · ${d.riders.size}명${d.past ? ' · 예전 기록' : ''}`;
+}
 // 늘어난 값: 좋아진 쪽이면 ▲, 나빠진 쪽이면 ▼ (작을수록 좋은 항목은 줄어든 게 ▲)
 function change(k, now, before) {
   if (typeof now !== 'number' || typeof before !== 'number') return null;
@@ -704,6 +733,7 @@ function keepPlace() {
     const def = A && A.nums ? (A.nums.includes(main) ? main : (A.nums[0] || '')) : '';
     if (V.metric && V.metric !== def) p.set('m', V.metric); // 고른 항목
     if (V.mode === 'grow') p.set('v', 'grow');              // 늘어난 만큼 순위
+    if (byDay() && V.day && V.mode !== 'grow') p.set('d', V.day); // 고른 날
   }
   const plain = String(p) === String(new URLSearchParams({ t: '미터' })); // 처음 여는 자리면 주소를 깔끔하게 둬요
   const qs = [V.demo ? 'demo' : '', plain ? '' : String(p)].filter(Boolean).join('&'); // 예시 화면도 새로고침하면 그대로예요
@@ -828,7 +858,7 @@ onTap($('sect'), 'button[data-s]', b => {
   const toRace = b.dataset.s === 'race'; if (toRace === isRace()) return;
   if (toRace) { V.lastTrain = V.app; V.app = RES; }
   else V.app = V.apps.some(a => a.name === V.lastTrain) ? V.lastTrain : (V.apps.find(a => a.name === '미터') || V.apps.find(a => !isRaceName(a.name)) || V.apps[0]).name;
-  V.metric = ''; V.shown = 30; V.rider = ''; V.wantRider = ''; drawAll(); window.scrollTo({ top: 0 });
+  V.metric = ''; V.shown = 30; V.rider = ''; V.wantRider = ''; V.day = ''; drawAll(); window.scrollTo({ top: 0 });
 });
 
 // ---------- 그래프 ----------
@@ -845,10 +875,24 @@ function drawChart() {
   const A = app(), k = V.metric, recs = A.recs.filter(o => typeof o.v[k] === 'number');
   const low = lowBetter(A.name, k);
   $('empty').hidden = true; $('chartWrap').hidden = false;
-  if (!k || !recs.length) { $('modeSeg').hidden = true; $('chartWrap').hidden = true; $('empty').hidden = false; $('legend').innerHTML = ''; ctTitle('', ''); return; }
+  if (!k || !recs.length) { $('modeSeg').hidden = true; $('dayPick').hidden = true; $('chartWrap').hidden = true; $('empty').hidden = false; $('legend').innerHTML = ''; ctTitle('', ''); return; }
   $('modeSeg').hidden = !!V.rider;
   $('modeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === V.mode));
-  if (!V.rider) (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low); else drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
+  const dk = drawDayPick(A, k);
+  if (V.rider) drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
+  else if (dk) drawRanking(A, k, recs.filter(o => dayKey(o.at) === dk), low, dk);
+  else (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low);
+}
+// 날짜 고르기 줄: 최근 날 먼저. ◀는 하루 전(모든 날에서는 가장 최근 날로), ▶는 하루 뒤(가장 최근 날에서는 모든 날로)
+function drawDayPick(A, k) {
+  const show = byDay() && !V.rider && V.mode !== 'grow';
+  $('dayPick').hidden = !show;
+  if (!show) return '';
+  const list = dayList(A, k), cur = curDay(), i = list.findIndex(d => d.key === cur);
+  $('daySel').innerHTML = '<option value="">모든 날</option>' + list.map(d => `<option value="${d.key}" ${d.key === cur ? 'selected' : ''}>${esc(dayOpt(d))}</option>`).join('');
+  $('dayPrev').disabled = !list.length || (cur && i >= list.length - 1);
+  $('dayNext').disabled = !cur;
+  return cur;
 }
 
 // 순위(1위)와 이니셜이 겹치지 않게, 글꼴이 늦게 와도 실제 글자 폭으로 왼쪽 자리를 정해요
@@ -861,11 +905,11 @@ function labelCols(names, n) {
 }
 
 // 전체: 선수별 최고 기록 가로 막대 (좋은 순)
-function drawRanking(A, k, recs, low) {
+function drawRanking(A, k, recs, low, dk) {
   const by = new Map();
   for (const o of recs) { const b = by.get(o.rider); if (!b || better(k, o.v[k], b.v[k])) by.set(o.rider, o); }
   const list = [...by.values()].sort((a, b) => low ? a.v[k] - b.v[k] : b.v[k] - a.v[k]);
-  ctTitle('선수별 최고', low ? '작을수록 좋아요' : '');
+  ctTitle(dk ? `${dLab(dk)} 순위` : '선수별 최고', low ? '작을수록 좋아요' : '');
   const rowH = 34, gap = 8;
   $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
@@ -879,7 +923,7 @@ function drawRanking(A, k, recs, low) {
     cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
-    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, lx: left, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · 모두 ${rides(A.recs.filter(r => r.rider === o.rider).length)}` });
+    marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, lx: left, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · ${dk ? '그날 ' + rides(recs.filter(r => r.rider === o.rider).length) : '모두 ' + rides(A.recs.filter(r => r.rider === o.rider).length)}` });
   });
   $('legend').innerHTML = '';   // 순위 막대엔 '1위'가 적혀 있어 색 설명은 안 붙여요
 }
@@ -1020,7 +1064,7 @@ addEventListener('resize', () => { if (tipOn) hideTip(); });
 // ---------- 숫자 요약 ----------
 function drawStats() {
   const A = app(), k = V.metric;
-  if (!k) { $('statCard').hidden = true; return; }
+  if (!k || curDay()) { $('statCard').hidden = true; return; } // 날짜를 고르면 아래 '그날 순위' 표가 대신해요
   const all = A.recs.filter(o => typeof o.v[k] === 'number');
   const tile = (a, b, c, cls) => `<div class="st"><span>${a}</span><b class="${cls || ''}">${b}</b>${c ? `<small>${c}</small>` : ''}</div>`;
   const val = v => esc(fmt(k, v)) + ' <small>' + esc(unit(k)) + '</small>';
@@ -1066,7 +1110,23 @@ function drawDays() {
   const A = app(), k = V.metric;
   const all = A.recs.filter(o => typeof o.v[k] === 'number');
   if (!k || !all.length) { $('dayCard').hidden = true; return; }
-  const u = unit(k) ? ` (${unit(k)})` : '';
+  const u = unit(k) ? ` (${unit(k)})` : '', dk = curDay();
+  if (dk) { // 고른 날의 순위 표: 그날 가장 좋은 기록, 1위와 차이, (랩타임이면) 두 번째와 차이와 그날 탄 바퀴
+    const recs = all.filter(o => dayKey(o.at) === dk), low = lowBetter(A.name, k), mine = D.rider();
+    const list = [...new Set(recs.map(o => o.rider))].map(r => ({ r, b: bestOf(recs.filter(o => o.rider === r), k), mine: A.recs.filter(o => o.rider === r && dayKey(o.at) === dk) }))
+      .sort((a, b) => low ? a.b.v[k] - b.b.v[k] : b.b.v[k] - a.b.v[k]);
+    const lap = A.name === LAP, top = list[0].b.v[k], LK = '랩 수(바퀴)';
+    const sumLaps = xs => xs.reduce((a, o) => a + (typeof o.v[LK] === 'number' ? o.v[LK] : 0), 0);
+    $('dayTitle').textContent = `${dLab(dk)} 순위 · ${bare(k)}`;
+    const rows = list.map((x, i) => {
+      const same = x.b.v[k] === top, d = Math.abs(x.b.v[k] - top);
+      return `<tr class="${x.r === mine ? 'meRow' : ''}"><td class="rank${i < 3 ? ' pod' : ''}">${list.findIndex(y => y.b.v[k] === x.b.v[k]) + 1}위</td><td class="txt rider">${esc(x.r)}</td>` +
+        `<td class="${same ? 'pb' : ''}">${esc(fmt(k, x.b.v[k]))}</td><td>${same ? '–' : (low ? '+' : '−') + esc(fmt(k, Math.round(d * 100) / 100))}</td>` +
+        (lap ? `<td>${typeof x.b.v[GAP] === 'number' ? esc(fmt(GAP, x.b.v[GAP])) : '–'}</td><td>${sumLaps(x.mine) || '–'}</td>` : '') + '</tr>';
+    }).join('');
+    $('dayTable').innerHTML = `<thead><tr><th>순위</th><th class="txt">이니셜</th><th>그날 최고${esc(u)}</th><th>1위와 차이</th>${lap ? '<th>두 번째와 차이</th><th>바퀴</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
+    $('dayCard').hidden = false; return;
+  }
   if (V.rider) {
     const ss = sessions(all.filter(o => o.rider === V.rider), k);
     if (!ss.length) { $('dayCard').hidden = true; return; }
@@ -1075,14 +1135,14 @@ function drawDays() {
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>그날 최고${esc(u)}</th><th>지난번보다</th><th>처음보다</th><th>${isRace() ? '대회' : '탄 횟수'}</th></tr></thead><tbody>${rows}</tbody>`;
   } else {
     const days = sessions(all, k);
-    $('dayTitle').textContent = `${W()}별 팀 ${bare(k)}`;
+    $('dayTitle').innerHTML = esc(`${W()}별 팀 ${bare(k)}`) + (byDay() ? ' <small class="hint">날짜를 누르면 그날 순위</small>' : '');
     let prevAvg = null;
     const rows = days.map(d => {
       const recs = all.filter(o => dayKey(o.at) === d.key);
       const per = [...new Set(recs.map(o => o.rider))].map(r => bestOf(recs.filter(o => o.rider === r), k).v[k]);
       const avg = per.reduce((a, v) => a + v, 0) / per.length;
       const c = prevAvg == null ? null : change(k, avg, prevAvg); prevAvg = avg;
-      return `<tr><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, Math.round(avg * 10) / 10))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${esc(d.best.rider)}</span></td></tr>`;
+      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, Math.round(avg * 10) / 10))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${esc(d.best.rider)}</span></td></tr>`;
     }).reverse().join('');
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>선수</th><th>팀 평균${esc(u)}</th><th>지난번보다</th><th class="txt">그날 최고</th></tr></thead><tbody>${rows}</tbody>`;
   }
@@ -1172,12 +1232,12 @@ function drawTable() {
   foldTable();
   if (V.app === RES) return drawAdminBar();
   const A = app(), k = V.metric;
-  const recs = A.recs.filter(o => !V.rider || o.rider === V.rider).slice().reverse();
+  const dk = curDay(), recs = A.recs.filter(o => (!V.rider || o.rider === V.rider) && (!dk || dayKey(o.at) === dk)).slice().reverse();
   const pbIds = new Set();
   const riders = [...new Set(recs.map(o => o.rider))];
   if (k) for (const r of riders) { const b = bestOf(A.recs.filter(o => o.rider === r), k); if (b) pbIds.add(b.id); }
   const cols = A.keys;
-  $('tableTitle').textContent = V.rider ? `${V.rider}의 모든 기록` : '모든 기록 (최근 순)';
+  $('tableTitle').textContent = V.rider ? `${V.rider}의 모든 기록` : dk ? `${dLab(dk)} 모든 기록 (최근 순)` : '모든 기록 (최근 순)';
   const adm = isAdmin() && !isRace();
   const head = '<tr>' + (adm ? '<th class="txt">관리</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
   const rk = (META[A.name] || {}).ring;
@@ -1329,7 +1389,13 @@ async function renameRider(r, b) {
 }
 
 // ---------- 고르기 ----------
-onTap($('tabs'), 'button[data-app]', b => { V.app = b.dataset.app; V.metric = ''; V.shown = 30; drawAll(); });
+onTap($('tabs'), 'button[data-app]', b => { V.app = b.dataset.app; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
+// 날짜별 순위: 날짜를 바꾸면 그래프·그날 순위 표·모든 기록이 그날 것으로 바뀌어요
+function setDay(key) { V.day = key; V.shown = 30; drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); }
+$('daySel').addEventListener('change', () => setDay($('daySel').value));
+$('dayPrev').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (l[i + 1]) setDay(l[i + 1].key); });
+$('dayNext').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (i >= 0) setDay(i > 0 ? l[i - 1].key : ''); });
+$('dayTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-day]'); if (!tr) return; setDay(tr.dataset.day); $('modeSeg').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 // 숨은 재미: '전체 순위'를 빠르게 7번 누르면 이니셜 버튼들이 춤을 춰요
 let allTaps = [];
 function rankDance() {
@@ -1340,7 +1406,7 @@ function rankDance() {
 }
 onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
-onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; drawChart(); keepPlace(); });
+onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; if (V.day) setDay(''); else { drawChart(); keepPlace(); } });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
@@ -2081,7 +2147,18 @@ function demoData() {
       }
     }
   });
-  return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows }];
+  // 예시 랩타임: 최근 토요일 4번, 그날 나온 아이만 (날짜별 순위 둘러보기용)
+  const laps = [];
+  Object.entries(riders).forEach(([r, f]) => {
+    for (let wk = 0; wk < 4; wk++) {
+      if (rnd() < 0.25) continue;
+      const at = new Date(sat.getTime() - (3 - wk) * 7 * 864e5 + 2 * 3600e3), n = 3 + Math.floor(rnd() * 4);
+      const t = Array.from({ length: n }, () => Math.round((34 / f - wk * 0.3 + rnd() * 2.5) * 100) / 100), s2 = t.slice().sort((x, y) => x - y);
+      laps.push([at.toISOString(), r, 'lap' + r + wk, s2[0], s2[1], Math.round(t.reduce((x, y) => x + y, 0) / n * 100) / 100, n, Math.round(t.reduce((x, y) => x + y, 0) * 100) / 100, t.map(x => x.toFixed(2)).join(' '), '손으로']);
+    }
+  });
+  return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows },
+    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정'], rows: laps }];
 }
 
 {
@@ -2090,6 +2167,7 @@ function demoData() {
   V.wantRider = (q.get('r') || '').trim().toUpperCase();
   // 새로고침해도 보던 그대로: 항목, 늘어난 만큼 순위, 고른 대회
   V.metric = (q.get('m') || '').slice(0, 60); V.mode = q.get('v') === 'grow' ? 'grow' : 'best'; V.race = (q.get('c') || '').slice(0, 120);
+  V.day = /^\d{4}-\d\d-\d\d$/.test(q.get('d') || '') ? q.get('d') : ''; // 날짜별 순위에서 고른 날
 }
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('toRep').href = '../report/?demo'; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
 else load().then(loadOrphans);
