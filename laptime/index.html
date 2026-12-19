@@ -1109,7 +1109,7 @@ async function setTab(t, first) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   if (t !== 'bmx') { drawRiders(); return; }
   if (!window.Track) {
-    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=5'); })();
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=6'); })();
     try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   }
   if (TAB === 'bmx') Track.enter();
