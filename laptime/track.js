@@ -60,8 +60,13 @@ function onData(d, b, at) {
 }
 
 // ---------- 시계 맞추기 (결승 폰이 해요) ----------
+// 답 하나하나가 "두 시계 차이는 off ± d/2 안에 꼭 있다"는 범위를 줘요 (보낸 시각은 보내기 전에, 받은 시각은 받은 뒤에 적으니까).
+// 여러 답의 범위가 겹치는 곳이 답이고, 생길 수 있는 오차는 겹친 폭의 절반이에요. 서버 세 곳 답을 다 쓰면 더 좁아져요.
+// 폰 시계는 1초에 0.00001초쯤씩 서로 벌어져서, 오래 모은 답으로 벌어지는 빠르기도 구해요.
+// 겹치는 곳이 없어지면 한쪽 시계가 건너뛴 거예요 (화면이 꺼졌거나 다른 앱에 다녀옴). 그 앞 답은 버리고 다시 모아요.
 const samp = [];    // { t: 받은 시각(내 시계), off: 출발 시계 - 내 시계, d: 왕복에서 상대가 붙잡은 시간을 뺀 것 }
-let pingN = 0;
+let pingN = 0, startId = '', jumpMsg = 0, fastUntil = 0;
+const U0 = 50e-6;   // 빠르기를 모를 때 두 시계가 1밀리초에 벌어질 수 있는 양
 function ping() {
   if (T.role !== 'fin' || !link) return;
   const st = alive('start')[0]; if (!st) return;
@@ -72,17 +77,61 @@ function onPong(d, t4) {
   if (!(t1 > 0 && t2 > 0 && t3 > 0)) return;
   const dl = (t4 - t1) - (t3 - t2);
   if (!(dl >= 0 && dl < 3000)) return;
+  if (d.f !== startId) {   // 다른 출발 폰이거나 출발 폰을 새로 열었어요: 처음부터
+    samp.length = 0; startId = d.f; fastUntil = performance.now() + 12000;
+  }
   samp.push({ t: t4, off: ((t2 - t1) + (t3 - t4)) / 2, d: dl });
-  while (samp.length && (t4 - samp[0].t > 600e3 || samp.length > 900)) samp.shift();
+  while (samp.length && (t4 - samp[0].t > 600e3 || samp.length > 1200)) samp.shift();
+  jumpCheck();
 }
-/** 지금 쓸 시계 차이와 생길 수 있는 오차(ms). 2분 안 답으로 구하고, 없으면 null */
-function clock() {
-  const t = now(), w = samp.filter(s => t - s.t < 120e3);
-  if (!w.length) return null;
-  const md = Math.min(...w.map(s => s.d));
-  const g = w.filter(s => s.d <= md + Math.max(8, md * 0.15));
-  return { off: g.reduce((a, s) => a + s.off, 0) / g.length, err: md / 2, n: w.length, rt: md };
+/** 왕복이 짧은 답들로 두 시계가 벌어지는 빠르기(k)와 그 불확실함(u) */
+function drift() {
+  const no = { k: 0, u: U0 };
+  if (samp.length < 20) return no;
+  const md = Math.min(...samp.map(s => s.d)), g = samp.filter(s => s.d <= md + Math.max(10, md * 0.3));
+  const n = g.length; if (n < 15 || g[n - 1].t - g[0].t < 120e3) return no;
+  let tm = 0, om = 0; for (const s of g) { tm += s.t; om += s.off; } tm /= n; om /= n;
+  let sxx = 0, sxy = 0; for (const s of g) { const x = s.t - tm; sxx += x * x; sxy += x * (s.off - om); }
+  const k = sxy / sxx; let rss = 0;
+  for (const s of g) { const r = s.off - om - k * (s.t - tm); rss += r * r; }
+  const se = Math.sqrt(rss / (n - 2) / sxx);
+  if (!(se < 20e-6) || Math.abs(k) > 2e-4) return no;
+  return { k, u: Math.max(3e-6, 2 * se) };
 }
+/** 모든 답이 겹치는 범위 (at 시각 기준) */
+function overlap(at, dr) {
+  let lo = -Infinity, hi = Infinity;
+  for (const s of samp) {
+    const age = Math.abs(at - s.t), c = s.off + dr.k * (at - s.t), w = s.d / 2 + age * dr.u + 1;
+    if (c - w > lo) lo = c - w; if (c + w < hi) hi = c + w;
+  }
+  return { lo, hi };
+}
+function jumpCheck() {
+  if (samp.length < 3) return;
+  const dr = drift(), at = samp[samp.length - 1].t;
+  let lo = -Infinity, hi = Infinity;
+  for (let i = samp.length - 1; i >= 0; i--) {
+    const s = samp[i], c = s.off + dr.k * (at - s.t), w = s.d / 2 + Math.abs(at - s.t) * dr.u + 1;
+    lo = Math.max(lo, c - w); hi = Math.min(hi, c + w);
+    if (lo - hi > 15) {    // 15밀리초 넘게 어긋나면 시계가 건너뛴 거예요
+      samp.splice(0, i + 1);
+      fastUntil = performance.now() + 12000;
+      jumpMsg = performance.now() + 20000;
+      return;
+    }
+  }
+}
+/** at(이 폰 시계) 때의 시계 차이와 생길 수 있는 오차(ms). 답이 없으면 null */
+function netClock(at) {
+  if (!samp.length) return null;
+  const t = now(); at = at == null ? t : at;
+  const dr = drift(), o = overlap(at, dr);
+  const md = Math.min(...samp.map(s => s.d));
+  const ok = o.lo <= o.hi;
+  return { off: (o.lo + o.hi) / 2, err: Math.abs(o.hi - o.lo) / 2 + (ok ? 2 : 5), n: samp.length, rt: md, dr };
+}
+const clock = netClock;
 
 // ---------- 출발 폰: 출발 순간 보내기 ----------
 let starts = (() => { const r = load(K_TS, { day: '', list: [] }); return r.day === tday ? r.list : []; })();
@@ -126,8 +175,9 @@ function onRider(g, r) {
 }
 /** 출발 시각(출발 폰 시계)을 이 폰의 performance.now 기준으로 */
 function startHere(p) {
-  const c = clock();
-  return c ? { at: p.t - c.off - T0, c } : null;
+  const c0 = clock(); if (!c0) return null;
+  const c = clock(p.t - c0.off) || c0;   // 출발한 그 순간의 시계 차이 (조금씩 벌어지는 것까지)
+  return { at: p.t - c.off - T0, c };
 }
 function cross(t) {
   if (T.role !== 'fin') return;
@@ -152,10 +202,19 @@ function match(hand) {
   if (old.length) { pend = pend.filter(p => !old.includes(p)); changed = true; }
   if (changed) { saveRuns2(); drawFin(); }
 }
+/** 이 기록에 생길 수 있는 오차 나누기 (ms) */
+function errParts(cerr, hand, how) {
+  const cam = precision();
+  return {
+    clock: cerr,
+    cam: hand ? 100 : (cam == null ? 20 : cam * 1000),
+    start: how === '손' ? 100 : how === '신호' ? 15 : 10    // 신호: 스피커가 늦게 나오는 시간을 폰이 조금 틀리게 알려 주는 몫
+  };
+}
 function done(p, c, s) {
+  const e = errParts(s.c.err, c.hand, p.h);
   const ms = c.t - s.at, cam = precision();
-  const startErr = p.h === '손' ? 100 : 5;
-  const err = s.c.err + (c.hand ? 100 : (cam == null ? 20 : cam * 1000)) + startErr;
+  const err = e.clock + e.cam + e.start;
   const run = { id: 'trk-' + p.g, g: p.g, rider: p.r, venue: T.venue, s: Math.round(ms) / 1000, err: Math.round(err), at: new Date(p.w || Date.now()).toISOString(), h: p.h, hand: !!c.hand,
     meas: `시계 ±${sec2(s.c.err)} · ${c.hand ? '결승 손' : `카메라 ${fps || '?'}fps ±${cam == null ? '?' : cam.toFixed(2)}`} · 출발 ${p.h || '?'}`, sv: '' };
   truns.unshift(run); lastRes = { id: run.id, until: performance.now() + 15000 };
@@ -192,67 +251,92 @@ window.addEventListener('daese-moved', e => {
   const run = truns.find(x => x.id === d.id); if (run) { run.rider = d.to; saveRuns2(); drawFin(); }
 });
 
-// ---------- 출발 폰: 마이크 ----------
-let mic = null, node = null, fb = null, micDb = -100, rearm = 0;
+// ---------- 출발 폰: 마이크 (진짜 게이트 소리) ----------
+const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+/** 마이크를 켜고 출발 소리 감지기에 이어요. 버튼을 누른 순간에 불러야 아이폰에서 켜져요 */
+async function openMic(onMsg) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const e = new Error('이 브라우저는 마이크를 못 써요. 크롬이나 사파리로 열어 주세요.'); e.name = 'NoMic'; throw e; }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+  const c = ensureCtx();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  if (c.state !== 'running') await c.resume().catch(() => {});
+  const src = c.createMediaStreamSource(stream);
+  const mute = c.createGain(); mute.gain.value = 0; mute.connect(c.destination);
+  let nd = null, fbk = null, sp = null;
+  try {
+    if (!c.audioWorklet || typeof AudioWorkletNode === 'undefined') throw new Error('no worklet');
+    await c.audioWorklet.addModule('../hilltime/gate-onset.js');
+    nd = new AudioWorkletNode(c, 'gate-onset', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
+    nd.port.onmessage = e => onMsg(e.data);
+    src.connect(nd); nd.connect(mute);
+  } catch (e) {
+    // 오디오 워클릿이 없으면 화면 스레드에서 들어요 (조금 덜 정확)
+    nd = null;
+    if (typeof GateOnset === 'undefined') await loadJs('../hilltime/gate-onset.js');
+    fbk = new GateOnset(c.sampleRate);
+    sp = c.createScriptProcessor(1024, 1, 1); let n = 0;
+    sp.onaudioprocess = ev => {
+      const x = ev.inputBuffer.getChannelData(0);
+      const on = fbk.process(x, ev.playbackTime - x.length / c.sampleRate);
+      if (on !== null) onMsg({ type: 'onset', t: on });
+      if (++n % 2 === 0) onMsg(Object.assign({ type: 'lvl' }, fbk.levels()));
+    };
+    src.connect(sp); sp.connect(mute);
+  }
+  return {
+    stream,
+    set(o) { if (nd) nd.port.postMessage(o); else if (fbk) fbk.set(o); },
+    stop() {
+      stream.getTracks().forEach(t => t.stop());
+      try { if (nd) nd.disconnect(); if (sp) sp.disconnect(); src.disconnect(); mute.disconnect(); } catch (e) {}
+      nd = fbk = sp = null;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    }
+  };
+}
+const micErrTxt = e => e && e.name === 'NotAllowedError' ? '마이크를 허락하지 않았어요. 주소창 옆 설정에서 허용하고 다시 눌러 주세요.'
+  : e && e.name === 'NoMic' ? e.message : '마이크를 켜지 못했어요: ' + (e && e.message || e && e.name || '');
+
+let mic = null, micDb = -100, rearm = 0;
 const micCfg = () => ({ mode: T.kind === 'slam' ? 'slam' : 'beep', hz: 632, thrDb: T.kind === 'slam' ? -28 : T.thr, jumpDb: 12, hp: true });
-const micSet = o => { if (node) node.port.postMessage(o); else if (fb) fb.set(o); };
+const micSet = o => { if (mic) mic.set(o); };
 function onMic(m) {
   if (m.type === 'lvl') { micDb = Math.max(m.db, micDb - 4); return; }
   if (m.type !== 'onset') return;
-  if (sig) return;   // 이 폰이 신호를 트는 중이면 자기 소리는 안 들어요
+  if (sig) return;   // 이 폰이 소리를 내는 중이면 자기 소리는 안 들어요
   const p = ctxToPerf(m.t) - T.dist / SOUND * 1000 - (T.kind === 'slam' ? GATE_FALL : 0);
   fire(p, T.kind === 'slam' ? '쾅' : '삐');
   clearTimeout(rearm); rearm = setTimeout(() => { if (mic) micSet({ arm: true }); }, 4000);   // 4초 뒤 다음 출발을 들어요
 }
-const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 async function micOn() {
   $('tMicErr').textContent = '';
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('tMicErr').textContent = '이 브라우저는 마이크를 못 써요. 크롬이나 사파리로 열어 주세요.'; return; }
   $('tMicBtn').disabled = true;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
-  const c = ensureCtx();   // 버튼을 누른 순간에 깨워야 아이폰에서 켜져요
   try {
-    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-    if (c.state !== 'running') await c.resume().catch(() => {});
-    const src = c.createMediaStreamSource(mic);
-    const mute = c.createGain(); mute.gain.value = 0; mute.connect(c.destination);
-    try {
-      if (!c.audioWorklet || typeof AudioWorkletNode === 'undefined') throw new Error('no worklet');
-      await c.audioWorklet.addModule('../hilltime/gate-onset.js');
-      node = new AudioWorkletNode(c, 'gate-onset', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
-      node.port.onmessage = e => onMic(e.data);
-      src.connect(node); node.connect(mute);
-    } catch (e) {
-      // 오디오 워클릿이 없으면 화면 스레드에서 들어요 (조금 덜 정확)
-      node = null;
-      if (typeof GateOnset === 'undefined') await loadJs('../hilltime/gate-onset.js');
-      fb = new GateOnset(c.sampleRate);
-      const sp = c.createScriptProcessor(1024, 1, 1); let n = 0;
-      sp.onaudioprocess = ev => {
-        const x = ev.inputBuffer.getChannelData(0);
-        const on = fb.process(x, ev.playbackTime - x.length / c.sampleRate);
-        if (on !== null) onMic({ type: 'onset', t: on });
-        if (++n % 2 === 0) onMic(Object.assign({ type: 'lvl' }, fb.levels()));
-      };
-      src.connect(sp); sp.connect(mute);
-    }
+    mic = await openMic(onMic);
     micSet(Object.assign(micCfg(), { arm: true }));
-    mic.getAudioTracks().forEach(t => { t.onended = () => { micOff(); $('tMicErr').textContent = '마이크가 꺼졌어요. 다시 켜 주세요.'; }; });
+    mic.stream.getAudioTracks().forEach(t => { t.onended = () => { micOff(); $('tMicErr').textContent = '마이크가 꺼졌어요. 다시 켜 주세요.'; }; });
     keepAwake();
-  } catch (e) {
-    const n = e && e.name;
-    $('tMicErr').textContent = n === 'NotAllowedError' ? '마이크를 허락하지 않았어요. 주소창 옆 설정에서 허용하고 다시 눌러 주세요.' : '마이크를 켜지 못했어요: ' + (e && e.message || n || '');
-    micOff();
-  }
+  } catch (e) { $('tMicErr').textContent = micErrTxt(e); micOff(); }
   $('tMicBtn').disabled = false; drawStart();
 }
 function micOff() {
   clearTimeout(rearm);
-  if (mic) mic.getTracks().forEach(t => t.stop());
-  try { if (node) node.disconnect(); } catch (e) {}
-  mic = null; node = null; fb = null; micDb = -100;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (mic) mic.stop();
+  mic = null; micDb = -100;
   drawStart();
+}
+
+// 예상 오차 한 줄 (결승 폰): 지금 기록 한 번에 생길 수 있는 오차와, 그중 가장 큰 것을 줄이는 방법
+function drawAcc() {
+  const el = $('tAcc'); if (!el || T.role !== 'fin') return;
+  const c = clock();
+  if (!c) { el.innerHTML = ''; return; }
+  const e = errParts(c.err, false, '신호'), tot = e.clock + e.cam + e.start;
+  let hint;
+  if (performance.now() < jumpMsg) hint = '한쪽 폰 화면이 꺼졌거나 다른 앱에 다녀와서 시계를 다시 맞추고 있어요. 출발 폰 화면은 켜 둬요.';
+  else if (e.cam >= e.clock) hint = fps && fps < 50 ? `카메라가 1초에 ${fps}장이에요. 밝은 쪽을 향하면 더 많이 찍어요.` : !fps ? '카메라를 켜면 이 값이 맞게 나와요.' : '';
+  else hint = e.clock > 40 ? '시계가 가장 커요. 연결이 오래 이어질수록 조금씩 줄어요. 두 폰 화면은 켜 둬요.' : '';
+  el.innerHTML = `예상 오차 ±${sec2(tot)}초${hint ? `<small>${esc(hint)}</small>` : ''}`;
 }
 
 // ---------- 출발 폰: 랜덤게이트 출발 신호를 이 폰이 직접 틀기 ----------
@@ -469,6 +553,7 @@ function busy() { return T.role === 'fin' ? pend.length > 0 : false; }
 function setRole(r) {
   if (r && r !== 'start' && r !== 'fin') r = '';
   if (r !== 'start') { micOff(); sigStop(); }
+  if (r) keepAwake();   // 화면이 꺼지면 시계가 건너뛰어요
   T.role = r; saveT();
   document.body.classList.toggle('r-start', r === 'start');
   document.body.classList.toggle('r-fin', r === 'fin');
@@ -478,7 +563,7 @@ function setRole(r) {
   disconnect(); peers.clear();
   if (r) connect();
   if (r === 'start') { drawRiders(); drawStart(); }
-  drawConn(); drawFin(); drawStarts();
+  drawConn(); drawFin(); drawStarts(); drawAcc();
 }
 
 let timers = [];
@@ -489,7 +574,8 @@ function enter() {
   timers.forEach(clearInterval);
   timers = [
     setInterval(hello, 2000),
-    setInterval(() => { ping(); drawConn(); match(); }, 1000),
+    setInterval(() => { ping(); drawConn(); drawAcc(); match(); }, 1000),
+    setInterval(() => { if (performance.now() < fastUntil) ping(); }, 250),   // 처음 12초는 자주 물어서 빨리 맞춰요
     setInterval(() => { for (const s of starts) if (!s.got && !s.x && Date.now() - s.w < 180e3) goSend(s); }, 1500),
     setInterval(tickT, 100)
   ];
@@ -503,7 +589,7 @@ function leave() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { if (sig) sigStop('다른 화면에 다녀와서 멈췄어요'); return; }
   if (!document.body.classList.contains('bmx')) return;
-  if (mic && mic.getAudioTracks().some(t => t.readyState === 'ended')) { micOff(); $('tMicErr').textContent = '다른 앱에 다녀오면 마이크가 꺼져요. 다시 켜 주세요.'; }
+  if (mic && mic.stream.getAudioTracks().some(t => t.readyState === 'ended')) { micOff(); $('tMicErr').textContent = '다른 앱에 다녀오면 마이크가 꺼져요. 다시 켜 주세요.'; }
   if (!link) connect();
   hello();
 });
