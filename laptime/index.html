@@ -63,7 +63,7 @@ main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
 #clock.run{color:var(--me)}#clock.done{color:#f4f4f4}
 #clockSub{font-size:14px;color:var(--dim);min-height:1.4em}
 #ctl{display:flex;gap:8px}
-#ctl button{flex:1;min-height:58px;font-size:18px}
+#ctl button{flex:1;min-height:58px;font-size:18px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #ctl #stopBtn{flex:0 1 auto;min-width:6.5em}
 .box{background:var(--tile);border-radius:14px;padding:10px 12px}
 .box h2{margin:0 0 6px;font-size:15px;color:var(--dim);font-weight:700;display:flex;align-items:center;gap:8px}
@@ -594,8 +594,13 @@ $('mainBtn').addEventListener('click', e => {
 });
 // 준비를 누르면 옆에 취소가 생기면서 준비 버튼이 좁아져요. 아이폰은 손을 뗄 때 그 자리를 한 번 더 '누름(click)'으로 보내서,
 // 준비의 오른쪽을 누르면 방금 생긴 취소가 눌려 바로 취소됐어요 (삐 소리만 나고 시작이 안 되던 까닭). 준비를 누른 뒤 0.7초 동안은 취소를 안 받아요
-$('stopBtn').addEventListener('click', () => {
+// 안드로이드 크롬도 손을 뗀 자리를 다시 hit-test해서 click을 보낼 수 있어요. 그래서 시간만 보지 않고,
+// 손가락(마우스)이 정말 취소 위에서 눌렸을 때만 받아요. 키보드(엔터·스페이스)는 detail이 0이라 그대로 받아요
+let stopDownAt = -1e9;
+$('stopBtn').addEventListener('pointerdown', () => { stopDownAt = performance.now(); });
+$('stopBtn').addEventListener('click', e => {
   if (performance.now() - downAt < 700) return;
+  if (e.detail !== 0 && performance.now() - stopDownAt > 3000) return;   // 취소 위에서 누른 적 없는 click = 다른 버튼에서 넘어온 유령 click
   if (mode === 'run') { finishLive('끝냈어요. 준비를 누르면 다시 시작해요'); return; }
   stopSignal(); setMode('idle', '취소했어요');
 });
