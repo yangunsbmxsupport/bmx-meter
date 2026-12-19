@@ -63,6 +63,8 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .sect button[aria-pressed=true]{background:#fff;color:#000}
 .uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #333}
 .uline::-webkit-scrollbar{display:none}
+.uline.sub{border-bottom:0;margin-top:2px}
+.uline.sub button{min-height:38px;font-size:14px;padding:0 10px}
 .uline button{position:relative;flex:none;min-height:44px;padding:0 12px;border:0;border-radius:0;background:none;color:var(--dim)}
 .uline button[aria-selected=true],.uline button[aria-pressed=true]{background:none;color:#fff}
 .uline button[aria-selected=true]::after,.uline button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#fff}
@@ -239,6 +241,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  <div id="board" hidden>
   <div class="sect" id="sect" role="group" aria-label="보드 탭"><button data-s="train" aria-pressed="true">훈련 기록</button><a id="toRep" href="../report/">리포트</a><button data-s="race" aria-pressed="false">경기 실적</button></div>
   <div class="tabs uline" id="tabs" role="tablist" aria-label="도구"></div>
+  <div class="uline sub" id="lapSeg" role="group" aria-label="랩타임 종류" hidden><button data-k="랩타임" aria-pressed="true">일반 트랙</button><button data-k="BMX 트랙" aria-pressed="false">BMX 트랙</button></div>
   <p id="raceNote" class="raceNote" hidden></p>
   <div id="resView" hidden>
    <div class="card" style="margin-top:10px">
@@ -378,6 +381,7 @@ async function loadRaces() {
 }
 // ---------- 예전 랩타임 (화이트보드·종이에 적어 둔 기록을 past-laps.json에 옮겨 둔 것. 기록장과 따로예요) ----------
 // 랩타임 탭에서만 '예전 기록'으로 보여요. 배지, 포도송이, 공식훈련, 리포트, 훈련 요약 이미지에는 세지 않아요.
+const BMX = 'BMX 트랙', isLap = n => n === LAP || n === BMX;
 const LAP = '랩타임', LAP_KEYS = META[LAP].cols, LAP_NUMS = LAP_KEYS.slice(0, 2);
 let past = null;
 async function loadPast() {
@@ -492,6 +496,9 @@ function useApps(apps) {
   });
   if (!V.demo && past && past.length && !V.apps.some(a => a.name === LAP))
     V.apps.push({ name: LAP, recs: [], keys: LAP_KEYS.slice(), nums: LAP_NUMS.slice(), capped: false, from: null });
+  // 랩타임은 일반 트랙 · BMX 트랙 두 갈래로 봐요. BMX 트랙 기록이 아직 없어도 갈래는 보여요 (빈 안내)
+  if (V.apps.some(a => a.name === LAP) && !V.apps.some(a => a.name === BMX))
+    V.apps.push({ name: BMX, recs: [], keys: META[BMX].cols.slice(), nums: [], capped: false, from: null });
   appsVer++;
   if (!V.demo && D.isBday) setTimeout(() => {   // 오늘 생일인 아이가 있으면 하루 한 번 알려 줘요
     const rs = [...new Set(V.apps.flatMap(a => a.recs.map(o => o.rider)))].filter(r => D.isBday(r)).sort();
@@ -779,8 +786,13 @@ function drawAll_() {
   const hasRaces = !V.demo && races && races.length, inR = isRace();
   $('sect').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === 'race') === inR)));
   const tabs = inR ? [{ name: RES, label: '대회별 결과' }].concat(V.apps.filter(a => isRaceName(a.name)).map(a => ({ name: a.name, label: META[a.name].label })))
-    : V.apps.filter(a => !isRaceName(a.name)).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name === '폼' ? '자세' : a.name === '힐타임' ? '스타트힐' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로)
-  setBtns($('tabs'), tabs.map(t => ({ key: t.name, label: t.label, attrs: { role: 'tab', 'data-app': t.name, 'aria-selected': String(t.name === V.app) } })));
+    : V.apps.filter(a => !isRaceName(a.name) && !(a.name === BMX && V.apps.some(b => b.name === LAP))).map(a => ({ name: a.name, label: a.name === '미터' ? '페달' : a.name === '폼' ? '자세' : a.name === '힐타임' ? '스타트힐' : a.name === BMX ? '랩타임' : a.name })); // 훈련 탭은 '대세' 없이 짧게 (페달, 웨이트, 랩타임, 폼… 시트 탭 이름 '미터'는 그대로). BMX 트랙은 랩타임 아래 갈래로
+  setBtns($('tabs'), tabs.map(t => ({ key: t.name, label: t.label, attrs: { role: 'tab', 'data-app': t.name, 'aria-selected': String(t.name === V.app || (isLap(t.name) && isLap(V.app))) } })));
+  // 랩타임 아래 갈래: 일반 트랙 · BMX 트랙
+  const lapOn = !inR && isLap(V.app) && V.apps.some(a => a.name === LAP);
+  $('lapSeg').hidden = !lapOn;
+  if (lapOn) $('lapSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === V.app)));
+  $('empty').textContent = V.app === BMX ? '아직 BMX 트랙 기록이 없어요. 랩타임 › BMX 트랙에서 출발 폰·결승 폰으로 재고 결승 폰에서 경기장을 고르면 여기에 쌓여요.' : '아직 기록이 없어요.';
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
   if (V.app === RES) {
@@ -1409,7 +1421,8 @@ async function renameRider(r, b) {
 }
 
 // ---------- 고르기 ----------
-onTap($('tabs'), 'button[data-app]', b => { V.app = b.dataset.app; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
+onTap($('tabs'), 'button[data-app]', b => { if (isLap(b.dataset.app) && isLap(V.app)) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
+onTap($('lapSeg'), 'button[data-k]', b => { if (b.dataset.k === V.app) return; V.app = b.dataset.k; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
 // 날짜별 순위: 날짜를 바꾸면 그래프·그날 순위 표·모든 기록이 그날 것으로 바뀌어요
 function setDay(key) { V.day = key; V.shown = 30; if (key) V.mode = 'best'; // 늘어난 만큼 순위에서 날짜를 누르면 최고 기록 순위로 바꿔요
   drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); }
@@ -1527,12 +1540,20 @@ async function makeShot() {
       if (r.team) { g2.strokeStyle = '#ffd23f'; g2.lineWidth = 3; rr(g2, PAD, y, Wd - PAD * 2, ROW - 10, 16); g2.stroke(); }
       const cy = y + (ROW - 10) / 2 + 13;
       g2.fillStyle = i === 0 ? '#ff3d9a' : '#a6a6a6'; g2.font = `800 38px ${NUM}`; g2.fillText(String(i + 1), PAD + 26, cy);
-      g2.fillStyle = '#f4f4f4'; g2.font = `800 44px ${NUM}`; g2.fillText(r.rider, PAD + 88, cy + 2);
-      const nx = PAD + 88 + g2.measureText(r.rider).width + 18;
+      const ad = adult(r.rider);   // 어른: 이니셜은 회색, 가운데 빈 곳에 '어른' 표시
+      g2.fillStyle = ad ? '#a6a6a6' : '#f4f4f4'; g2.font = `800 44px ${NUM}`; g2.fillText(r.rider, PAD + 88, cy + 2);
+      let nx = PAD + 88 + g2.measureText(r.rider).width + 18;
+      if (ad) {   // 회색 이니셜 바로 옆에 '어른' 딱지
+        g2.font = `700 24px ${KR}`; const aw = g2.measureText('어른').width + 28;
+        g2.strokeStyle = '#7a7a7a'; g2.lineWidth = 2; rr(g2, nx, cy - 30, aw, 40, 20); g2.stroke();
+        g2.fillStyle = '#a6a6a6'; g2.fillText('어른', nx + 14, cy - 1);
+        nx += aw + 16;
+      }
       g2.fillStyle = '#7a7a7a'; g2.font = `400 24px ${KR}`; g2.fillText(`${r.n}번`, nx, cy);
+      const bx = nx + g2.measureText(`${r.n}번`).width + 50;
       if (hi) {
         const t = r.team ? '팀 신기록' : '개인 최고';
-        g2.font = `700 24px ${KR}`; const tw = g2.measureText(t).width + 28, bx = nx + g2.measureText(`${r.n}번`).width + 50;
+        g2.font = `700 24px ${KR}`; const tw = g2.measureText(t).width + 28;
         g2.fillStyle = r.team ? '#ffd23f' : '#ff3d9a'; rr(g2, bx - 14, cy - 30, tw, 40, 20); g2.fill();
         g2.fillStyle = '#000'; g2.fillText(t, bx, cy - 1);
       }
