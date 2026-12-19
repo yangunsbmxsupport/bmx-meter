@@ -12,7 +12,7 @@ const APP_T = 'BMX 트랙';
 const VEN = ['대전', '세종', '강화', '양양', '기타'];
 const KEY = v => `${v} 기록(초)`;
 const K_T = 'daese_track', K_TR = 'daese_track_runs', K_TS = 'daese_track_starts';
-const TD = { role: '', room: 1, venue: '', kind: 'beep', thr: -45, dist: 0, minRun: 8 };
+const TD = { role: '', room: 1, venue: '', kind: 'beep', voice: 'en', thr: -45, dist: 0, minRun: 8 };
 const T = load(K_T, TD);
 const saveT = () => store(K_T, T);
 const SOUND = 343, GATE_FALL = 310;           // 소리 빠르기(m/s), 게이트가 넘어져 땅에 닿기까지(ms)
@@ -88,14 +88,14 @@ function clock() {
 let starts = (() => { const r = load(K_TS, { day: '', list: [] }); return r.day === tday ? r.list : []; })();
 const saveStarts = () => store(K_TS, { day: tday, list: starts.slice(0, 60) });
 let lastFire = -1e9;
-function fire(p, how) {
+function fire(p, how, quiet) {
   if (T.role !== 'start') return;
   if (p - lastFire < 3000) return;   // 같은 출발을 두 번 세지 않아요
   lastFire = p;
   const g = me.slice(0, 4) + Date.now().toString(36);
   const ev = { g, t: T0 + p, w: Date.now() - (performance.now() - p), r: cur || '', h: how, got: false, res: null, x: false, n: 0 };
   starts.unshift(ev); saveStarts();
-  ensureCtx(); blip(1200, 120);
+  ensureCtx(); if (!quiet) blip(1200, 120);
   if (navigator.vibrate) navigator.vibrate(80);
   goSend(ev); drawStarts();
 }
@@ -199,6 +199,7 @@ const micSet = o => { if (node) node.port.postMessage(o); else if (fb) fb.set(o)
 function onMic(m) {
   if (m.type === 'lvl') { micDb = Math.max(m.db, micDb - 4); return; }
   if (m.type !== 'onset') return;
+  if (sig) return;   // 이 폰이 신호를 트는 중이면 자기 소리는 안 들어요
   const p = ctxToPerf(m.t) - T.dist / SOUND * 1000 - (T.kind === 'slam' ? GATE_FALL : 0);
   fire(p, T.kind === 'slam' ? '쾅' : '삐');
   clearTimeout(rearm); rearm = setTimeout(() => { if (mic) micSet({ arm: true }); }, 4000);   // 4초 뒤 다음 출발을 들어요
@@ -254,6 +255,66 @@ function micOff() {
   drawStart();
 }
 
+// ---------- 출발 폰: 랜덤게이트 출발 신호를 이 폰이 직접 틀기 ----------
+// 랜덤게이트·게이트와 같은 신호: 말소리 → 0.1~2.7초 무작위 → 632Hz 짧은 삐 0.06초 3번(0.12초 간격) → 긴 삐 2.25초.
+// 긴 삐가 스피커에서 나오는 순간을 이 폰이 미리 알아서, 마이크 없이 그 순간을 출발로 보내요.
+const HZ = 632, SHORT = 0.06, GAPS = 0.12, LONG = 2.25, R_MIN = 0.1, R_MAX = 2.7;
+const VOICE = { en: ['Riders ready. Watch the gate.', 'en-US'], ko: ['라이더 준비. 게이트를 보세요.', 'ko-KR'], off: ['', ''] };
+let sig = 0, sigTimers = [];
+const sigLater = (fn, ms) => sigTimers.push(setTimeout(fn, Math.max(0, ms)));
+function lights(n) { document.querySelectorAll('#tLights i').forEach((el, i) => el.classList.toggle('on', i < n)); }
+function sigTxt(t, big) { const el = $('tSigTxt'); if (el) { el.textContent = t; el.classList.toggle('big', !!big); } }
+function speakT(text, lang) {
+  return new Promise(res => {
+    if (!text || !('speechSynthesis' in window)) { setTimeout(res, text ? 1800 : 500); return; }
+    let ok = false;
+    const fin = () => { if (ok) return; ok = true; clearTimeout(to); res(); };
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = 0.95; u.volume = 1;
+    const v = speechSynthesis.getVoices().find(x => (x.lang || '').replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2)));
+    if (v) u.voice = v;
+    u.onend = fin; u.onerror = fin;
+    const to = setTimeout(fin, 1500 + text.length * 110);   // 끝났다는 알림이 안 오는 폰도 있어요
+    try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
+  });
+}
+function sigStop(msg) {
+  const was = sig; sig = 0;
+  sigTimers.forEach(clearTimeout); sigTimers = [];
+  if (was) { try { hush(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} }
+  lights(0);
+  if (window.Daese && Daese.sound && !mic) Daese.sound.off();
+  sigTxt(msg || '이 폰이 랜덤게이트 소리를 내고, 마지막 긴 삐 순간에 저절로 출발해요');
+  drawSig();
+}
+function drawSig() { const b = $('tSig'); if (!b) return; b.textContent = sig ? '멈추기' : '출발 신호 틀기'; b.classList.toggle('stop', !!sig); }
+async function sigRun() {
+  if (sig) { sigStop('멈췄어요'); return; }
+  if (mic) { micOff(); DS.toast('신호를 트는 동안은 마이크를 껐어요'); }
+  // 소리 장치는 버튼을 누른 순간에 깨워야 아이폰에서 켜져요
+  if (window.Daese && Daese.sound) Daese.sound.on('playback'); else { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+  const c = ensureCtx();
+  if (!c) { sigTxt('이 브라우저는 소리를 못 내요. 크롬이나 사파리로 열어 주세요.'); return; }
+  keepAwake();
+  const g = sig = Date.now(); drawSig(); lights(0);
+  const [text, lang] = VOICE[T.voice] || VOICE.en;
+  sigTxt(T.voice === 'ko' ? '라이더 준비…' : T.voice === 'off' ? '곧 삐가 나요…' : 'Riders ready…', true);
+  await speakT(text, lang);
+  if (sig !== g) return;
+  const ok = window.Daese && Daese.sound ? await Daese.sound.ready(c) : c.state === 'running';
+  if (sig !== g) return;
+  if (!ok) { sigStop('소리가 안 나요. 한 번 더 눌러 주세요. 그래도 안 나면 음량을 올려 주세요.'); return; }
+  sigTxt(T.voice === 'ko' ? '게이트를 보세요…' : T.voice === 'off' ? '삐…' : 'Watch the gate…', true);
+  const wait = R_MIN + Math.random() * (R_MAX - R_MIN);
+  const t0 = c.currentTime + 0.15 + wait, tg = t0 + 3 * GAPS;
+  for (let i = 0; i < 3; i++) tone(HZ, t0 + i * GAPS, SHORT, 0.5);
+  tone(HZ, tg, LONG, 0.5);
+  const now = performance.now();
+  for (let i = 0; i < 4; i++) sigLater(() => { if (sig === g) lights(i + 1); }, outAt(t0 + i * GAPS) - now);
+  const goAt = outAt(tg);   // 긴 삐가 스피커에서 나오는 순간 (이 폰 시계)
+  sigLater(() => { if (sig !== g) return; sigTxt('출발!', true); fire(goAt, '신호', true); }, goAt - now);
+  sigLater(() => { if (sig === g) sigStop('다음 라이더가 서면 또 눌러요'); }, outAt(tg + LONG) - now + 300);
+}
+
 // ---------- 그리기 ----------
 const clockTxt = ms => { const c = Math.round(ms / 10); if (c < 6000) return (c / 100).toFixed(2); const m = Math.floor(c / 6000); return m + ':' + ((c % 6000) / 100).toFixed(2).padStart(5, '0'); };
 const hm = iso => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
@@ -281,8 +342,9 @@ function drawConn() {
 }
 function drawStart() {
   if (T.role !== 'start' || !$('tMicBtn')) return;
+  drawSig();
   $('tMicBtn').hidden = !!mic; $('tMicStop').hidden = !mic; $('tLvl').hidden = !mic;
-  $('tMicState').textContent = mic ? (T.kind === 'slam' ? '듣는 중 · 게이트가 쾅 떨어지는 소리를 기다려요' : '듣는 중 · 마지막 긴 삐를 기다려요') : '마이크를 켜면 출발 소리를 저절로 들어요';
+  $('tMicState').textContent = mic ? (T.kind === 'slam' ? '듣는 중 · 게이트가 쾅 떨어지는 소리를 기다려요' : '듣는 중 · 마지막 긴 삐를 기다려요') : '진짜 게이트 기계를 쓰면 마이크로 그 소리를 들어요';
   drawStarts();
 }
 function drawStarts() {
@@ -339,7 +401,9 @@ function wire() {
     setRole('');
   });
   $('tCode').addEventListener('click', async () => { await addRider(); disconnect(); connect(); });
-  $('tMicBtn').addEventListener('click', micOn);
+  $('tSig').addEventListener('click', sigRun);
+  $('tVoice').addEventListener('change', () => { T.voice = $('tVoice').value; saveT(); });
+  $('tMicBtn').addEventListener('click', () => { if (sig) sigStop(); micOn(); });
   $('tMicStop').addEventListener('click', micOff);
   // 지금 출발: 손가락이 닿는 순간을 써요. 키보드로 누르면 click으로 와요
   $('tGo').addEventListener('pointerdown', e => fire(e.timeStamp && e.timeStamp > 1e3 ? e.timeStamp : performance.now(), '손'));
@@ -393,7 +457,7 @@ function wire() {
   $('tMin').addEventListener('input', () => { T.minRun = +$('tMin').value; saveT(); fillT(); });
 }
 function fillT() {
-  $('tRoomIn').value = T.room;
+  $('tRoomIn').value = T.room; $('tVoice').value = VOICE[T.voice] ? T.voice : 'en';
   document.querySelectorAll('input[name=tKind]').forEach(r => { r.checked = r.value === T.kind; });
   $('tThr').value = T.thr; $('tThrLbl').textContent = T.kind === 'slam' ? '쾅 소리는 따로 맞추지 않아도 돼요' : `${T.thr} dB`;
   $('tThr').disabled = T.kind === 'slam';
@@ -404,7 +468,7 @@ function busy() { return T.role === 'fin' ? pend.length > 0 : false; }
 
 function setRole(r) {
   if (r && r !== 'start' && r !== 'fin') r = '';
-  if (r !== 'start') micOff();
+  if (r !== 'start') { micOff(); sigStop(); }
   T.role = r; saveT();
   document.body.classList.toggle('r-start', r === 'start');
   document.body.classList.toggle('r-fin', r === 'fin');
@@ -433,11 +497,12 @@ function enter() {
 }
 function leave() {
   timers.forEach(clearInterval); timers = [];
-  micOff(); disconnect();
+  micOff(); sigStop(); disconnect();
   document.body.classList.remove('r-start', 'r-fin');
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !document.body.classList.contains('bmx')) return;
+  if (document.visibilityState !== 'visible') { if (sig) sigStop('다른 화면에 다녀와서 멈췄어요'); return; }
+  if (!document.body.classList.contains('bmx')) return;
   if (mic && mic.getAudioTracks().some(t => t.readyState === 'ended')) { micOff(); $('tMicErr').textContent = '다른 앱에 다녀오면 마이크가 꺼져요. 다시 켜 주세요.'; }
   if (!link) connect();
   hello();
