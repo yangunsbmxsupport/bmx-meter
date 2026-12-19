@@ -293,9 +293,22 @@ function recordData_() {
   return out;
 }
 
+// 기록 탭 전체를 10분 동안 기억해 둬요. 한 아이 기록(history)도 시트를 다시 안 읽고 여기서 골라요.
+// 날짜는 기억에 넣을 때 {d: 숫자}로 바꾸고, 꺼낼 때 다시 날짜로 돌려요.
+function records_() {
+  const raw = cached_('records', () => recordData_().map(t => ({
+    name: t.name, headers: t.headers,
+    rows: t.rows.map(r => r.map(v => v instanceof Date ? { d: v.getTime() } : v))
+  })));
+  return raw.map(t => ({
+    name: t.name, headers: t.headers,
+    rows: t.rows.map(r => r.map(v => v && typeof v === 'object' && typeof v.d === 'number' ? new Date(v.d) : v))
+  }));
+}
+
 // ---------- 보드로 보내기 ----------
 function list_() {
-  return recordData_().map(t => {
+  return records_().map(t => {
     const count = t.rows.length;
     const rows = t.rows.slice(Math.max(0, count - MAX_ROWS)).map(r => r.map(v => v instanceof Date ? v.toISOString() : v));
     return { name: t.name, headers: t.headers, rows: rows, total: count };
@@ -310,7 +323,7 @@ function history_(p) {
   const rider = alias_(cleanRider_(p.rider));
   const since = p.since ? new Date(p.since) : null;
   const only = p.apps ? String(p.apps).split(',') : null;
-  return recordData_().filter(t => !only || only.indexOf(t.name) >= 0).map(t => {
+  return records_().filter(t => !only || only.indexOf(t.name) >= 0).map(t => {
     const name = t.name, headers = t.headers, lastCol = headers.length;
     if (!t.rows.length) return { name: name, headers: [], rows: [] };
     let all = t.rows;
