@@ -236,6 +236,7 @@ header{padding-left:8px}
 </div>
 
 <script src="../daese.js?v=59"></script>
+<script src="../voice/voice.js?v=1"></script>
 <script src="../hilltime/gate-onset.js"></script>
 <script src="move-onset.js"></script>
 <script>
@@ -376,6 +377,11 @@ function speak(text, lang) {
     const to = setTimeout(fin, 1500 + text.length * 110);   // 말이 끝났다는 알림이 안 오는 폰도 있어요
     try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
   });
+}
+/** 영어 말소리는 남자 목소리 소리 파일로 (삐와 같은 소리 장치라 무음 모드에서도 나요). 못 틀면 폰이 읽어 줘요 */
+async function say(text, lang) {
+  if (S.voice === 'en' && window.DaeseVoice) { try { await DaeseVoice.play(ctx, master, s => playing.push(s)); return; } catch (e) {} }
+  await speak(text, lang);
 }
 const VOICE = { en: ['Riders ready. Watch the gate.', 'en-US'], ko: ['라이더 준비. 게이트를 보세요.', 'ko-KR'], go: ['준비', 'ko-KR'], off: ['', ''] };
 /** "출발"을 말하기 시작한 때(performance.now 시각)를 알려 줘요. 시작 알림이 안 오는 폰은 말하라고 한 때로 봐요 */
@@ -604,10 +610,10 @@ async function runSeq() {
   G = { gen, green: null, firm: false, taps: [] };
   const [text, lang] = VOICE[S.voice] || VOICE.en;
   setMode('seq', text || '준비…');
-  await speak(text, lang);
-  if (gen !== seqGen) return;
   // 소리 장치 시계가 안 가면 삐가 안 나고 반응 시간도 틀려요. 그럴 땐 재지 않고 멈춰요
   if (!(await DS.sound.ready(ctx))) { if (gen === seqGen) { cancel('아이폰이 소리 장치를 막아서 신호를 못 냈어요. 출발 신호를 한 번 더 눌러 주세요.'); try { ctx.close(); } catch (e) {} ctx = null; } return; }
+  if (gen !== seqGen) return;
+  await say(text, lang);
   if (gen !== seqGen) return;
   const lo = Math.min(S.rMin, S.rMax), hi = Math.max(S.rMin, S.rMax);
   const wait = lo + Math.random() * (hi - lo);
@@ -950,6 +956,7 @@ async function start() {
     // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
     DS.sound.on(needMic ? 'play-and-record' : 'playback');
     ensureCtx();
+    if (usePlay() && S.voice === 'en' && window.DaeseVoice) DaeseVoice.load().catch(() => {});
     if (usePlay() && 'speechSynthesis' in window) { try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
     if (needCam || needMic) {
       const stream = await navigator.mediaDevices.getUserMedia({ video: needCam ? camC() : false, audio: needMic ? micC : false });
