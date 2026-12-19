@@ -815,6 +815,8 @@ function drawAll_() {
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
   drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); drawShotBtn(); drawGrapes();
+  // 기록이 하나도 없는 갈래(아직 빈 BMX 트랙)는 빈 항목 칸과 '모든 기록' 접기를 숨겨요
+  $('metric').hidden = !A.nums.length; $('tblTog').parentElement.hidden = !A.recs.length;
 }
 
 // ---------- 대회별 결과 ----------
