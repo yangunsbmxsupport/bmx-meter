@@ -362,6 +362,13 @@ function speakT(text, lang) {
     try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { fin(); }
   });
 }
+/** 영어 말소리는 남자 목소리 소리 파일로 (../voice/voice.js). 삐와 같은 소리 장치라 무음 모드에서도 나요. 못 틀면 폰이 읽어 줘요 */
+let voiceJs = null;
+const voiceLoad = () => { if (!voiceJs) { voiceJs = loadJs('../voice/voice.js?v=1').then(() => window.DaeseVoice.load()); voiceJs.catch(() => { voiceJs = null; }); } return voiceJs; };
+async function sayT(c, text, lang) {
+  if (T.voice === 'en') { try { await voiceLoad(); await window.DaeseVoice.play(c, master, s => playing.push(s)); return; } catch (e) {} }
+  await speakT(text, lang);
+}
 function sigStop(msg) {
   const was = sig; sig = 0;
   sigTimers.forEach(clearTimeout); sigTimers = [];
@@ -383,11 +390,11 @@ async function sigRun() {
   const g = sig = Date.now(); drawSig(); lights(0);
   const [text, lang] = VOICE[T.voice] || VOICE.en;
   sigTxt(T.voice === 'ko' ? '라이더 준비…' : T.voice === 'off' ? '곧 삐가 나요…' : 'Riders ready…', true);
-  await speakT(text, lang);
-  if (sig !== g) return;
   const ok = window.Daese && Daese.sound ? await Daese.sound.ready(c) : c.state === 'running';
   if (sig !== g) return;
   if (!ok) { sigStop('소리가 안 나요. 한 번 더 눌러 주세요. 그래도 안 나면 음량을 올려 주세요.'); return; }
+  await sayT(c, text, lang);
+  if (sig !== g) return;
   sigTxt(T.voice === 'ko' ? '게이트를 보세요…' : T.voice === 'off' ? '삐…' : 'Watch the gate…', true);
   const wait = R_MIN + Math.random() * (R_MAX - R_MIN);
   const t0 = c.currentTime + 0.15 + wait, tg = t0 + 3 * GAPS;
@@ -554,7 +561,8 @@ function busy() { return T.role === 'fin' ? pend.length > 0 : false; }
 function setRole(r) {
   if (r && r !== 'start' && r !== 'fin') r = '';
   if (r !== 'start') { micOff(); sigStop(); }
-  if (r) keepAwake();   // 화면이 꺼지면 시계가 건너뛰어요
+  if (r) keepAwake();
+  if (r === 'start' && T.voice === 'en') voiceLoad().catch(() => {});   // 출발 신호 목소리를 미리 받아 둬요   // 화면이 꺼지면 시계가 건너뛰어요
   T.role = r; saveT();
   document.body.classList.toggle('r-start', r === 'start');
   document.body.classList.toggle('r-fin', r === 'fin');
