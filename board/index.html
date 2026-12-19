@@ -125,8 +125,8 @@ th{color:var(--dim);font-weight:700;position:sticky;top:0;background:var(--tile)
 th:first-child,td:first-child,th.txt,td.txt{text-align:left}
 td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
-small.adult{display:inline-block;margin-left:4px;padding:0 4px;border:1px solid #555;border-radius:4px;font:600 10px/1.5 "Noto Sans KR",sans-serif;color:var(--dim);letter-spacing:0;vertical-align:2px}
-.chips button.adult::after{content:'어른';margin-left:4px;font:600 10px "Noto Sans KR",sans-serif;color:var(--dim)}
+span.adult{color:var(--dim)}
+.chips button.adult:not([aria-pressed="true"]){color:var(--dim)}
 td.pb{color:var(--acc);font-weight:700}
 .eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#2b0a1a;color:#ffb3d6;border:1px solid #6a2448;border-radius:10px;padding:7px 12px}
 .bBook{margin:0}
@@ -923,12 +923,9 @@ function drawRanking(A, k, recs, low, dk) {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
     cx.fillStyle = o.rider === mine ? ME : o.v[k] === list[0].v[k] ? ACC : BAR; rrect(left, y, bw, rowH, 4); cx.fill();
     cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
-    if (adult(o.rider)) {   // 어른: 이니셜은 회색, 아래에 작게 '어른'
-      cx.fillStyle = DIM; cx.fillText(o.rider, left - 10, y + rowH / 2 - 6);
-      cx.font = '700 10px "Noto Sans KR",sans-serif'; cx.fillText('어른', left - 10, y + rowH / 2 + 10);
-      cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif';
-    } else cx.fillText(o.rider, left - 10, y + rowH / 2);
-    cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
+    cx.fillStyle = adult(o.rider) ? DIM : INK;   // 어른은 이니셜만 회색 (크기는 같아요)
+    cx.fillText(o.rider, left - 10, y + rowH / 2);
+    cx.fillStyle = INK; cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, lx: left, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · ${dk ? '그날 ' + rides(recs.filter(r => r.rider === o.rider).length) : '모두 ' + rides(A.recs.filter(r => r.rider === o.rider).length)}` });
@@ -1915,7 +1912,7 @@ function badgesEver(r) {
 // 이니셜 옆에는 배지를 붙이지 않아요 (생일 🎂만). 배지는 그 폰의 우리 아이 것만 보여요 (관리 모드는 모두)
 // 어른(같이 타는 부모님·코치님): 순위엔 그대로, 이니셜 옆에 작은 '어른' 표시. 배지·포도송이·공식훈련 인원에서는 빠져요
 const adult = r => !!(D.isAdult && D.isAdult(r));
-const whoH = r => esc(r) + (adult(r) ? '<small class="adult">어른</small>' : '');
+const whoH = r => adult(r) ? `<span class="adult" title="어른">${esc(r)}</span>` : esc(r);
 const badgeLabel = r => r + (!V.demo && D.isBday && D.isBday(r) ? '🎂' : '');
 const myKids = () => (D.kids ? D.kids() : []).concat(D.rider() || []);
 const badgeOk = r => !!r && (V.demo || isAdmin() || myKids().includes(r));
