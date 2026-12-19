@@ -300,12 +300,27 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const D = window.Daese;
 const ACC = '#ff3d9a', BAR = '#5c5c5c', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
 
+// 두 번째로 빠른 랩 − 가장 빠른 랩. 랩타임이 저장한 '두 번째 랩(초)'을 쓰고, 없으면 '랩 기록'에서 찾아요(뒤가 잘린 줄은 빼요)
+const GAP = '두 번째와 차이(초)';
+const lapSec = t => { const m = String(t).match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); return m ? (+(m[1] || 0)) * 60 + +m[2] : NaN; };
+function lapGap(v) {
+  const b = v['가장 빠른 랩(초)'];
+  if (typeof b !== 'number') return;
+  let s = v['두 번째 랩(초)'];
+  if (typeof s !== 'number' && typeof v['랩 기록'] === 'string' && !v['랩 기록'].includes('…')) {
+    const t = v['랩 기록'].trim().split(/\s+/).map(lapSec).filter(x => x > 0).sort((x, y) => x - y);
+    if (t.length > 1) s = t[1];
+  }
+  if (typeof s === 'number' && s >= b) v[GAP] = Math.round((s - b) * 100) / 100;
+}
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
   '미터': { label: '대세 페달', main: '최대 파워(W)', low: [] },
   '힐타임': { label: '대세 스타트힐', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
-  '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)', '평균 랩(초)', '총 시간(초)'] },
+  // 랩타임은 가장 빠른 랩과, 두 번째로 빠른 랩과의 차이(예전 엑셀의 Gap)만 봐요. 평균·총 시간은 많이 탈수록 바뀌어서 숨겨요
+  '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)', GAP],
+    cols: ['가장 빠른 랩(초)', GAP, '랩 수(바퀴)', '랩 기록', '측정'], derive: lapGap, from: { [GAP]: ['랩 기록', '두 번째 랩(초)'] } },
   // 자세(폼)는 360도 힘 지도만 남겼어요. cols에 없는 예전 칸(대세 점수·각도·흔들림)은 보드에서 숨기고, 이름만 바뀐 칸은 새 이름으로 이어 붙여요
   '폼': { label: '대세 자세', main: '360도 힘 고르기(%)', low: [],
     cols: ['360도 힘 고르기(%)', '힘 빠지는 곳', '판정', '케이던스(rpm)', '믿을 만한 정도(%)', '분석 바퀴', '크랭크/다리(%)', '크랭크 길이(mm)', '맞는 크랭크(mm)', '측정'],
@@ -320,12 +335,13 @@ const blank = x => x == null || x === '';
 function tidyRec(name, v) {
   const m = META[name];
   if (m && m.rename) for (const [o, n] of Object.entries(m.rename)) if (blank(v[n]) && !blank(v[o])) v[n] = v[o];
+  if (m && m.derive) m.derive(v);
   return v;
 }
 function tidyKeys(name, keys) {
   const m = META[name];
   if (!m || !m.cols) return keys;
-  const had = k => keys.includes(k) || Object.entries(m.rename || {}).some(([o, n]) => n === k && keys.includes(o));
+  const had = k => keys.includes(k) || Object.entries(m.rename || {}).some(([o, n]) => n === k && keys.includes(o)) || ((m.from || {})[k] || []).some(o => keys.includes(o));
   return m.cols.filter(had);
 }
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
@@ -358,18 +374,16 @@ async function loadRaces() {
 }
 // ---------- 예전 랩타임 (화이트보드·종이에 적어 둔 기록을 past-laps.json에 옮겨 둔 것. 기록장과 따로예요) ----------
 // 랩타임 탭에서만 '예전 기록'으로 보여요. 배지, 포도송이, 공식훈련, 리포트, 훈련 요약 이미지에는 세지 않아요.
-const LAP = '랩타임', LAP_KEYS = ['가장 빠른 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정'];
+const LAP = '랩타임', LAP_KEYS = META[LAP].cols, LAP_NUMS = LAP_KEYS.slice(0, 3);
 let past = null;
 async function loadPast() {
   if (past) return past;
   try {
     const j = await (await fetch('past-laps.json', { cache: 'no-cache' })).json(), gone = D.left ? D.left() : [];
-    const r2 = x => Math.round(x * 100) / 100;
     past = j.rows.filter(x => !gone.includes(x.r) && x.laps && x.laps.length).map(x => {
-      const n = x.laps.length, sum = x.laps.reduce((a, b) => a + b, 0);
-      return { at: new Date(x.d + 'T12:00:00+09:00'), rider: x.r, id: 'past-' + x.d + '-' + x.r + '-' + (x.k || 1), past: true,
-        v: { '가장 빠른 랩(초)': Math.min(...x.laps), '평균 랩(초)': r2(sum / n), '랩 수(바퀴)': n, '총 시간(초)': x.part ? null : r2(sum),
-          '랩 기록': x.laps.map(t => t.toFixed(2)).join(' '), '측정': '예전 기록 · ' + x.from } };
+      const v = { '가장 빠른 랩(초)': Math.min(...x.laps), '랩 수(바퀴)': x.laps.length, '랩 기록': x.laps.map(t => t.toFixed(2)).join(' '), '측정': '예전 기록 · ' + x.from };
+      lapGap(v);
+      return { at: new Date(x.d + 'T12:00:00+09:00'), rider: x.r, id: 'past-' + x.d + '-' + x.r + '-' + (x.k || 1), past: true, v };
     }).filter(o => !isNaN(o.at));
   } catch (e) { past = []; }
   return past;
@@ -474,7 +488,7 @@ function useApps(apps) {
     return { name: a.name, recs, keys, nums, capped, from: capped && recs.length ? recs[0].at : null };
   });
   if (!V.demo && past && past.length && !V.apps.some(a => a.name === LAP))
-    V.apps.push({ name: LAP, recs: [], keys: LAP_KEYS.slice(), nums: LAP_KEYS.slice(0, 4), capped: false, from: null });
+    V.apps.push({ name: LAP, recs: [], keys: LAP_KEYS.slice(), nums: LAP_NUMS.slice(), capped: false, from: null });
   appsVer++;
   if (!V.demo && D.isBday) setTimeout(() => {   // 오늘 생일인 아이가 있으면 하루 한 번 알려 줘요
     const rs = [...new Set(V.apps.flatMap(a => a.recs.map(o => o.rider)))].filter(r => D.isBday(r)).sort();
@@ -603,8 +617,8 @@ function app() {
   const key = ['past', A.name, V.rider, histVer, appsVer, A.recs.length].join('|');
   if (pastMemo.key === key) return pastMemo.A;
   const recs = past.concat(A.recs).sort((x, y) => x.at - y.at);
-  const keys = A.keys.concat(LAP_KEYS.filter(k => !A.keys.includes(k)));
-  const nums = keys.filter(k => A.nums.includes(k) || LAP_KEYS.slice(0, 4).includes(k));
+  const keys = LAP_KEYS.filter(k => A.keys.includes(k) || LAP_NUMS.includes(k)).concat(A.keys.filter(k => !LAP_KEYS.includes(k)));
+  const nums = keys.filter(k => A.nums.includes(k) || LAP_NUMS.includes(k));
   pastMemo = { key, A: Object.assign({}, A, { recs, keys, nums }) };
   return pastMemo.A;
 }
@@ -1929,7 +1943,7 @@ function recapPage() {
   const m = location.hash.match(/^#recap=([^&]+)&(\d{4})(?:-(\d{1,2}))?$/);
   if (!m) { if (window.DaeseRecap) window.DaeseRecap.close(); return; }
   const want = { r: decodeURIComponent(m[1]), y: +m[2], m: m[3] ? +m[3] - 1 : null };
-  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=6'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
+  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=7'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
   recapJs.then(() => {
     const R = window.DaeseRecap; if (!R) return;
     // 예시(?demo)로 결산을 열면 리포트 예시와 같은 기록으로 바꿔요. 리포트에서 누른 아이가 결산에도 있게요

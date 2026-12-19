@@ -432,11 +432,11 @@ function demoData() {   // 리포트 ?demo 와 같은 예시 기록
       out.미터.push([at.toISOString(), r, id(), Math.round(10 + rnd() * 15), Math.round(95 + rnd() * 20), Math.round(150 + 30 * f + rnd() * 20), p, Math.round(p * 2.4), Math.round((34 + 8 * f) * 10) / 10, Math.round((4 + rnd() * 5) * 100) / 100]);
       if (rnd() < .5) for (let k = 0; k < 3; k++) out.힐타임.push([at.toISOString(), r, id(), Math.round((2.9 - .35 * f + rnd() * .3 + ri * .1) * 100) / 100]);
       if (rnd() < .4) for (let k = 0; k < 4; k++) out.게이트.push([at.toISOString(), r, id(), Math.round((.42 - .09 * f + rnd() * .12) * 1000) / 1000]);
-      if (rnd() < .3) out.랩타임.push([at.toISOString(), r, id(), Math.round((41 - 3 * f + rnd() * 2 + ri) * 100) / 100, Math.round((43 - 3 * f + rnd() * 2 + ri) * 100) / 100, 4 + Math.floor(rnd() * 5)]);
+      if (rnd() < .3) { const b = Math.round((41 - 3 * f + rnd() * 2 + ri) * 100) / 100; out.랩타임.push([at.toISOString(), r, id(), b, Math.round((b + .15 + rnd() * 1.4) * 100) / 100, 4 + Math.floor(rnd() * 5)]); }
       if (rnd() < .15) out.웨이트.push([at.toISOString(), r, id(), Math.round(150 + 25 * f + rnd() * 10), Math.round(20 + 12 * f + rnd() * 5), Math.round(12 + 10 * f + rnd() * 4), Math.round(50 + 40 * f + rnd() * 10)]);
     }
   });
-  const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'], 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '평균 랩(초)', '랩 수(바퀴)'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)'] };
+  const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'], 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '두 번째 랩(초)', '랩 수(바퀴)'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)'] };
   return Object.keys(out).map(n => ({ name: n, headers: ['날짜시간', '이니셜', '기록ID', ...H[n]], rows: out[n], total: out[n].length }));
 }
 window.DaeseRecap = { open, close, demoData };
