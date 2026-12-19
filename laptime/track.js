@@ -258,7 +258,7 @@ const loadJs = src => new Promise((ok, no) => { const s = document.createElement
 async function openMic(onMsg) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const e = new Error('이 브라우저는 마이크를 못 써요. 크롬이나 사파리로 열어 주세요.'); e.name = 'NoMic'; throw e; }
   try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
-  const c = ensureCtx();
+  const c = ensureCtx(true);
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
   if (c.state !== 'running') await c.resume().catch(() => {});
   const src = c.createMediaStreamSource(stream);
@@ -384,7 +384,7 @@ async function sigRun() {
   if (mic) { micOff(); DS.toast('신호를 트는 동안은 마이크를 껐어요'); }
   // 소리 장치는 버튼을 누른 순간에 깨워야 아이폰에서 켜져요
   if (window.Daese && Daese.sound) Daese.sound.on('playback'); else { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
-  const c = ensureCtx();
+  const c = ensureCtx(true);
   if (!c) { sigTxt('이 브라우저는 소리를 못 내요. 크롬이나 사파리로 열어 주세요.'); return; }
   keepAwake();
   const g = sig = Date.now(); drawSig(); lights(0);
@@ -439,17 +439,24 @@ function drawStart() {
   $('tMicState').textContent = mic ? (T.kind === 'slam' ? '듣는 중 · 게이트가 쾅 떨어지는 소리를 기다려요' : '듣는 중 · 마지막 긴 삐를 기다려요') : '진짜 게이트 기계를 쓰면 마이크로 그 소리를 들어요';
   drawStarts();
 }
+// 5분이 지나도 결승 기록이 안 오면 그 출발은 끝난 걸로 봐요 (결승 폰도 5분 뒤 기다리기를 그만둬요)
+const START_GONE = 300e3;
+const startOpen = s => !s.x && s.res == null && Date.now() - s.w < START_GONE;
 function drawStarts() {
   const ul = $('tStarts'); if (!ul || T.role !== 'start') return;
   $('tStartsEmpty').hidden = starts.length > 0;
+  $('tStartsClear').hidden = !starts.length;
   ul.innerHTML = starts.slice(0, 30).map((s, i) => {
     const who = s.r === '-' ? '연습' : (s.r || '누구?');
-    const st = s.x ? '취소함' : s.res != null ? `<b class="res">${clockTxt(s.res * 1000)}초</b>` : s.got ? '결승 폰이 받았어요 · 달리는 중' : '보내는 중…';
+    const open = startOpen(s);
+    const st = s.x ? '취소함' : s.res != null ? `<b class="res">${clockTxt(s.res * 1000)}초</b>` : !open ? '기록 없음' : s.got ? '결승 폰이 받았어요 · 달리는 중' : '보내는 중…';
     return `<li data-i="${i}"><button class="who${s.r && s.r !== '-' ? '' : ' none'}" data-act="who">${esc(who)}</button>`
       + `<span class="info">${hm(s.w)} 출발 · ${esc(s.h)}<span class="sv">${st}</span></span>`
-      + (s.res == null && !s.x ? '<button class="x" data-act="x">취소</button>' : '') + '</li>';
+      + (open ? '<button class="x" data-act="x">취소</button>' : '') + '</li>';
   }).join('');
 }
+let startsOpenN = -1;   // 5분이 지나 '기록 없음'으로 바뀌는 순간에 다시 그려요
+function tickStarts() { if (T.role !== 'start') return; const n = starts.filter(startOpen).length; if (n !== startsOpenN) { startsOpenN = n; drawStarts(); } }
 function drawFin() {
   if (T.role !== 'fin' || !$('tVen')) return;
   $('tVen').innerHTML = VEN.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === T.venue}">${v}</button>`).join('');
@@ -508,6 +515,11 @@ function wire() {
     // 경기장을 안 고르고 들어온 기록은 이 경기장으로
     truns.filter(s => !s.venue).forEach(s => { s.venue = T.venue; saveRun(s); });
     saveRuns2(); drawFin();
+  });
+  $('tStartsClear').addEventListener('click', () => {
+    const run = starts.filter(startOpen).length;
+    if (!confirm(run ? `아직 달리는 중인 출발이 ${run}개 있어요. 그래도 이 폰의 오늘 출발 목록을 비울까요? 결승 폰 기록과 보드 기록은 그대로 있어요.` : '이 폰의 오늘 출발 목록을 비울까요? 결승 폰 기록과 보드 기록은 그대로 있어요.')) return;
+    starts = []; saveStarts(); drawStarts();
   });
   $('tStarts').addEventListener('click', async e => {
     const el = e.target.closest('[data-act]'); if (!el) return;
@@ -585,7 +597,7 @@ function enter() {
     setInterval(hello, 2000),
     setInterval(() => { ping(); drawConn(); drawAcc(); match(); }, 1000),
     setInterval(() => { if (performance.now() < fastUntil) ping(); }, 250),   // 처음 12초는 자주 물어서 빨리 맞춰요
-    setInterval(() => { for (const s of starts) if (!s.got && !s.x && Date.now() - s.w < 180e3) goSend(s); }, 1500),
+    setInterval(() => { for (const s of starts) if (!s.got && !s.x && Date.now() - s.w < 180e3) goSend(s); tickStarts(); }, 1500),
     setInterval(tickT, 100)
   ];
   setTimeout(ping, 300); setTimeout(ping, 700);
