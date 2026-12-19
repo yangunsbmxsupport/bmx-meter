@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 랩타임 · 한 바퀴 시간</title>
-<meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 소리는 짧은 삐만 내요(준비, 한 바퀴마다). 말소리나 출발 신호는 없고(아이폰이 소리를 낼 때 카메라 화면을 멈추는 일을 막아요), 라이더가 처음 띠를 지날 때 시계가 시작돼요. 폰이 0.4초 넘게 흔들리면 띠와 화면 테두리가 빨강이 되고 시작이 막히며, 재는 중에 폰이 넘어지거나 손에 잡힐 만큼 크게 흔들리면 그동안 지나간 걸 바퀴로 세지 않아요(바람에 살짝 흔들리는 건 그대로 세요). 멈춰 있으면 초록이 돼요. 크기 맞추기로 멀리 지나가는 사람은 무시하고, 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
+<meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 소리는 짧은 삐만 내요(준비, 한 바퀴마다). 말소리나 출발 신호는 없고(아이폰이 소리를 낼 때 카메라 화면을 멈추는 일을 막아요), 라이더가 처음 띠를 지날 때 시계가 시작돼요. 폰이 0.4초 넘게 흔들리면 띠와 화면 테두리가 빨강이 되고 멈출 때까지 시작하지 않으며(준비는 언제나 한 번에 눌려요), 재는 중에 폰이 넘어지거나 손에 잡힐 만큼 크게 흔들리면 그동안 지나간 걸 바퀴로 세지 않아요(바람에 살짝 흔들리는 건 그대로 세요). 멈춰 있으면 초록이 돼요. 크기 맞추기로 멀리 지나가는 사람은 무시하고, 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -395,17 +395,20 @@ function listenMotion() {
     }).catch(() => {});
   } else addEventListener('devicemotion', onMotion);
 }
-const SHAKE_MSG = '휴대폰이 흔들려서 시작할 수 없어요. 멈춰 두면 초록이 돼요';
+// 흔들려도 준비는 언제나 한 번에 눌려요. 대신 멈출 때까지는 띠를 지나도 시작하지 않아요 (한 줄로 짧게: 버튼이 위아래로 안 움직이게)
+const SHAKE_MSG = '흔들려요 · 폰을 멈춰 주세요';
+const WAIT_MSG = '띠를 처음 지나면 시계가 시작돼요', WAIT_SHAKE = '흔들려요 · 멈추면 시작돼요';
 function setShaky(v) {
   shaky = v; calmFrom = 0; showShake();
-  if (mode === 'idle') { $('mainBtn').disabled = v || !!cal; $('state').textContent = v ? SHAKE_MSG : '멈췄어요. 준비를 누르면 시작해요'; }
+  if (mode === 'idle') $('state').textContent = v ? SHAKE_MSG : '멈췄어요. 준비를 누르면 시작해요';
+  if (mode === 'wait') $('state').textContent = v ? WAIT_SHAKE : WAIT_MSG;
 }
 function showShake() {
   const box = $('camBox'), p = $('steady');
   if (!camStream || mode === 'off') { box.classList.remove('shaky', 'steady'); p.className = ''; p.textContent = ''; return; }
   box.classList.toggle('shaky', shaky); box.classList.toggle('steady', !shaky);
   p.className = shaky ? 'shaky' : 'steady';
-  p.textContent = shaky ? (mode === 'run' ? '흔들려요 · 바퀴를 잘못 셀 수 있어요' : '흔들려요 · 폰을 고정하면 시작할 수 있어요')
+  p.textContent = shaky ? (mode === 'run' ? '흔들려요 · 바퀴를 잘못 셀 수 있어요' : mode === 'wait' ? '흔들려요 · 멈추면 시작돼요' : '흔들려요 · 폰을 고정해 주세요')
     : mode === 'idle' ? '멈췄어요 · 시작할 수 있어요' : '멈췄어요';
 }
 function detect(t, r, ext, thr) {
@@ -565,10 +568,10 @@ function setMode(m, sub) {
   const st = $('state'), ck = $('clock'), mb = $('mainBtn'), sb = $('stopBtn');
   st.className = ck.className = '';
   if (m === 'idle') { st.textContent = sub || (shaky ? SHAKE_MSG : '준비를 누르면 시작해요'); if (!live) ck.textContent = '0.00'; }
-  if (m === 'wait') { st.className = 'wait'; st.textContent = sub || '띠를 처음 지나면 시계가 시작돼요'; ck.textContent = '0.00'; }
+  if (m === 'wait') { st.className = 'wait'; st.textContent = sub || (shaky ? WAIT_SHAKE : WAIT_MSG); ck.textContent = '0.00'; }
   if (m === 'run') { st.className = ck.className = 'run'; st.textContent = sub || '재는 중 · 띠를 지날 때마다 한 바퀴'; }
   if (m === 'off') st.textContent = sub || '';
-  mb.disabled = m === 'off' || !!cal || (m === 'idle' && shaky);
+  mb.disabled = m === 'off' || !!cal;
   mb.textContent = m === 'run' ? '손으로 한 바퀴' : m === 'wait' ? '손으로 시작' : '준비';
   mb.className = m === 'run' || m === 'wait' ? 'hand' : 'go';
   sb.hidden = !(m === 'wait' || m === 'run');
@@ -582,14 +585,16 @@ function mainPress(t) {
   if (mode === 'idle') arm();
 }
 // 손가락이 닿는 순간을 써요 (떼는 순간보다 0.1초쯤 빨라요). 키보드로 누르면 click으로 와요
-$('mainBtn').addEventListener('pointerdown', e => mainPress(e.timeStamp && e.timeStamp > 1e3 ? e.timeStamp : performance.now()));
-$('mainBtn').addEventListener('click', e => { if (e.detail === 0) mainPress(performance.now()); });
+// 아이폰은 화면을 스크롤하던 중에 누르면 pointerdown을 빼먹을 때가 있어요. 그럴 땐 click으로 한 번 더 받아요 (두 번 세지는 않아요)
+let downAt = -1e9;
+$('mainBtn').addEventListener('pointerdown', e => { downAt = performance.now(); mainPress(e.timeStamp && e.timeStamp > 1e3 ? e.timeStamp : downAt); });
+$('mainBtn').addEventListener('click', e => { if (e.detail === 0 || performance.now() - downAt > 800) mainPress(performance.now()); });
 $('stopBtn').addEventListener('click', () => {
   if (mode === 'run') { finishLive('끝냈어요. 준비를 누르면 다시 시작해요'); return; }
   stopSignal(); setMode('idle', '취소했어요');
 });
 function arm() {
-  if (!camStream || shaky) return;
+  if (!camStream) return;
   armed = false; quietN = 0;   // 띠에 이미 누가 서 있으면, 비워진 뒤부터 세요
   ensureCtx(); blip(900, 70);   // 짧은 삐 한 번: 준비됐어요
   setMode('wait');
@@ -605,7 +610,7 @@ function begin(t, manual) {
   saveRuns(); drawAll();
 }
 function onCross(t) {
-  if (mode === 'wait') { begin(t, false); return; }
+  if (mode === 'wait') { if (!shaky) begin(t, false); return; }   // 흔들리는 동안 지나간 건 시작으로 안 쳐요
   if (mode !== 'run') return;
   if (t - lastEv < S.minLap * 1000) return;
   addLap(t, false);
