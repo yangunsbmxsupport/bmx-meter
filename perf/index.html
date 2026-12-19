@@ -45,6 +45,10 @@ td.slow{color:var(--acc);font-weight:700}
  <div class="card">
   <p style="margin:0 0 10px">이 기기에서 대세가 얼마나 빨리 열리는지 재요. 1~2분 걸려요.</p>
   <p class="dim" style="margin:0 0 12px">기록장에 아무것도 저장하지 않아요. 다 재면 화면을 캡처해서 보내 주세요.</p>
+  <div id="codeBox" hidden style="margin:0 0 12px">
+   <p class="dim" style="margin:0 0 8px">이 브라우저에는 팀 코드가 없어요. 넣으면 팀 기록 전체를 받는 시간까지 재요. 이 폰에만 저장돼요.</p>
+   <input id="codeIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="팀 코드" style="font:16px system-ui,sans-serif;min-height:44px;width:100%;box-sizing:border-box;padding:0 12px;border-radius:12px;border:1px solid #444;background:#1a1a1a;color:var(--ink)">
+  </div>
   <button class="go" id="run">재기 시작</button>
   <button id="copy" hidden>결과 복사</button>
  </div>
@@ -135,6 +139,8 @@ td.slow{color:var(--acc);font-weight:700}
   async function run() {
     $('run').disabled = true; $('run').textContent = '재는 중…';
     $('out').innerHTML = ''; lines.length = 0; $('outBox').hidden = false; $('sumBox').hidden = true;
+    const typed = ($('codeIn').value || '').trim();
+    if (typed && !ls('daese_code')) { try { localStorage.setItem('daese_code', typed); } catch (e) {} $('codeBox').hidden = true; }
     const code = ls('daese_code'), rider = ls('daese_rider');
     lines.push('대세 속도 재기 ' + new Date().toLocaleString('ko-KR'));
     head('이 기기');
@@ -160,6 +166,11 @@ td.slow{color:var(--acc);font-weight:700}
         for (let i = 1; i <= 2; i++) {
           try {
             const r = await call(API, { action: 'list', code });
+            if (r.j && r.j.error === 'code') {
+              row('팀 코드', '맞지 않아요', '다시 넣고 재 주세요', true);
+              if (typed) { try { localStorage.removeItem('daese_code'); } catch (e) {} $('codeIn').value = ''; $('codeBox').hidden = false; }
+              break;
+            }
             row(`보드 기록 전체 받기 ${i}번째`, ms(r.t), kb(r.size), r.t > 2000);
             if (i === 1) row('받은 것 풀기 (폰 계산)', ms(r.parse));
             L = r;
@@ -206,6 +217,7 @@ td.slow{color:var(--acc);font-weight:700}
     lines.splice(1, 0, '보드 새 기록까지: ' + $('big').textContent);
     $('run').disabled = false; $('run').textContent = '다시 재기'; $('copy').hidden = false;
   }
+  if (!ls('daese_code')) $('codeBox').hidden = false;
   $('run').onclick = () => run().catch(e => { row('오류', String(e && e.message || e)); $('run').disabled = false; $('run').textContent = '다시 재기'; });
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(lines.join('\n')); $('copy').textContent = '복사했어요'; } catch (e) { $('copy').textContent = '복사가 안 돼요. 캡처해 주세요'; } };
 })();
