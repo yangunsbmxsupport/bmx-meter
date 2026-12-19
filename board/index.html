@@ -75,6 +75,8 @@ td.rank.pod{color:#f4f4f4}
 #dayTable tr.goDay{cursor:pointer}
 #dayTable tr.goDay td:first-child{text-decoration:underline;text-decoration-color:#555;text-underline-offset:3px}
 #dayPick{margin-bottom:10px}
+#dayTable.dayRank th{white-space:normal;word-break:keep-all;vertical-align:bottom}
+#dayTable.dayRank th,#dayTable.dayRank td{padding:8px 7px}
 #dayTitle small.hint{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
 tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
@@ -1124,9 +1126,10 @@ function drawDays() {
         `<td class="${same ? 'pb' : ''}">${esc(fmt(k, x.b.v[k]))}</td><td>${same ? '–' : (low ? '+' : '−') + esc(fmt(k, Math.round(d * 100) / 100))}</td>` +
         (lap ? `<td>${typeof x.b.v[GAP] === 'number' ? esc(fmt(GAP, x.b.v[GAP])) : '–'}</td><td>${sumLaps(x.mine) || '–'}</td>` : '') + '</tr>';
     }).join('');
-    $('dayTable').innerHTML = `<thead><tr><th>순위</th><th class="txt">이니셜</th><th>그날 최고${esc(u)}</th><th>1위와 차이</th>${lap ? '<th>두 번째와 차이</th><th>바퀴</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
-    $('dayCard').hidden = false; return;
+    $('dayTable').innerHTML = `<thead><tr><th>순위</th><th class="txt">이니셜</th><th>최고${esc(u)}</th><th>1위와 차이</th>${lap ? '<th>두 번째와 차이</th><th>바퀴</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
+    $('dayTable').className = 'dayRank'; $('dayCard').hidden = false; return;
   }
+  $('dayTable').className = '';
   if (V.rider) {
     const ss = sessions(all.filter(o => o.rider === V.rider), k);
     if (!ss.length) { $('dayCard').hidden = true; return; }
