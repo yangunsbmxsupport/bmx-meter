@@ -178,6 +178,9 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
 #tSigTxt.big{color:#fff;font-size:20px;font-weight:800}
 #tMicBox{margin-top:14px;padding-top:10px;border-top:1px solid #262626}
 #tHand{width:100%;min-height:52px;margin-top:8px}
+#tAcc{font-size:15px;font-weight:700;color:#fff;margin:6px 0 0}
+#tAcc:empty{display:none}
+#tAcc small{display:block;font-size:13px;font-weight:400;color:var(--dim);margin-top:2px}
 #tMicBtn{margin-top:6px}
 #tMicState{margin:0;font-size:15px}
 #tMicErr{color:var(--bad);font-size:14px;margin:4px 0 0}
@@ -230,6 +233,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
   <div class="tbar"><b id="tRoleName"></b><span id="tRoom" class="note" style="margin:0"></span><button class="clear" id="tRoleChange">역할 바꾸기</button></div>
   <p class="tconn" id="tConn"></p>
   <button class="small" id="tCode" hidden>팀 코드 넣기</button>
+  <p class="finOnly" id="tAcc"></p>
  </section>
  <section class="box bmxOnly startOnly" id="tStartBox">
   <button class="go" id="tSig">출발 신호 틀기</button>
@@ -1096,7 +1100,7 @@ async function setTab(t, first) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   if (t !== 'bmx') { drawRiders(); return; }
   if (!window.Track) {
-    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=2'); })();
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=3'); })();
     try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   }
   if (TAB === 'bmx') Track.enter();
