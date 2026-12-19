@@ -401,7 +401,18 @@ function loopRAF(gen) {
 async function openCamera() {
   const v = { facingMode: { ideal: S.front ? 'user' : 'environment' }, frameRate: { ideal: 60 }, width: { ideal: 1280 }, height: { ideal: 720 } };
   const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
-  return navigator.mediaDevices.getUserMedia({ video: v, audio: a });
+  // 다른 도구(랩타임·랜덤게이트)에서 '소리만' 방식으로 바꿔 둔 게 남아 있으면 아이폰이 마이크를 막아요. 마이크도 쓰는 방식으로 바꿔요
+  micSession();
+  try { return await navigator.mediaDevices.getUserMedia({ video: v, audio: a }); }
+  catch (e) {
+    if (!/AudioSession/i.test(String(e && e.message))) throw e;
+    micSession(true);
+    return navigator.mediaDevices.getUserMedia({ video: v, audio: a });
+  }
+}
+function micSession(reset) {
+  const as = navigator.audioSession; if (!as) return;
+  try { if (reset) as.type = 'auto'; as.type = 'play-and-record'; } catch (e) {}
 }
 function stopTracks(s) { if (s) s.getTracks().forEach(t => t.stop()); }
 
