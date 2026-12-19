@@ -176,6 +176,8 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
 @keyframes dsPulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){header button.busy{animation:none}}
 </style>
+<style>html.hold body{visibility:hidden}</style>
+<script>/* 보드·리포트 사이를 오갈 때 반쯤 그려진 화면(위 줄만 있고 빈 몸통)이 보이지 않게, 첫 그림을 다 그린 뒤에 보여요. 혹시 늦어도 1.2초 뒤엔 보여요 */document.documentElement.classList.add('hold');setTimeout(function(){document.documentElement.classList.remove('hold')},1200);</script>
 </head>
 <body>
 <header>
@@ -705,6 +707,7 @@ function demoData() {
     if (V.rider !== TEAM && !['HGD', 'KMS', 'LJH', 'PSY', 'CDW'].includes(V.rider)) V.rider = 'HGD';
     useApps(demoData()); loadRaces().then(draw); draw();
   } else { drawPicker(); load(); }
+  document.documentElement.classList.remove('hold');
 }
 }
 // 숨은 재미: 위쪽 리포트 그림을 3번 누르면 화면이 살짝 기울어요 (다시 3번 누르면 바로 서요)

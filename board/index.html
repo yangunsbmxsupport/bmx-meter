@@ -222,6 +222,8 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
 @keyframes dsPulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){header button.busy{animation:none}}
 </style>
+<style>html.hold body{visibility:hidden}</style>
+<script>/* 보드·리포트 사이를 오갈 때 반쯤 그려진 화면(위 줄만 있고 빈 몸통)이 보이지 않게, 첫 그림을 다 그린 뒤에 보여요. 혹시 늦어도 1.2초 뒤엔 보여요 */document.documentElement.classList.add('hold');setTimeout(function(){document.documentElement.classList.remove('hold')},1200);</script>
 </head>
 <body>
 <header>
@@ -362,20 +364,27 @@ const isRace = () => isRaceName(V.app) || V.app === RES;
 let raceRaw = null;
 const W = () => isRace() ? '대회' : '훈련';
 const rides = n => isRace() ? `대회 ${n}번` : `${n}번 탐`;
-let races = null;
+let races = null, racesFresh = false;
+// 대회 기록과 예전 랩타임은 이 기기에도 넣어 둬요. 다음에 열 때(리포트에서 '경기 실적'을 눌러 올 때도) 바로 그 탭을 그려서 화면이 끊기지 않아요
+const STATIC = 'daese_board_static';
+function readStatic() { try { return JSON.parse(localStorage.getItem(STATIC) || 'null') || {}; } catch (e) { return {}; } }
+function keepStatic(k, j) { try { const o = readStatic(); o[k] = j; localStorage.setItem(STATIC, JSON.stringify(o)); } catch (e) {} }
+function useRaces(j) {
+  const gone = D.left ? D.left() : [];
+  j = Object.assign({}, j, { rows: j.rows.filter(r => !gone.includes(r[1])) });   // 팀을 나간 아이는 대회 결과에서도 빼요
+  raceRaw = j;
+  const headers = ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)], vi = j.headers.indexOf('경기장');
+  races = VENUES.map(p => ({ name: '대회 ' + p, updated: j.updated, headers,
+    rows: j.rows.filter(r => r[vi] === p).map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) }))
+    .filter(a => a.rows.length);
+}
 async function loadRaces() {
   const pp = loadPast();
-  if (races) { await pp; return races; }
+  if (races && racesFresh) { await pp; return races; }
   try {
-    const res = await fetch('races.json', { cache: 'no-cache' });
-    const j = await res.json(), gone = D.left ? D.left() : [];
-    j.rows = j.rows.filter(r => !gone.includes(r[1]));   // 팀을 나간 아이는 대회 결과에서도 빼요
-    raceRaw = j;
-    const headers = ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)], vi = j.headers.indexOf('경기장');
-    races = VENUES.map(p => ({ name: '대회 ' + p, updated: j.updated, headers,
-      rows: j.rows.filter(r => r[vi] === p).map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) }))
-      .filter(a => a.rows.length);
-  } catch (e) { races = []; }
+    const j = await (await fetch('races.json', { cache: 'no-cache' })).json();
+    useRaces(j); keepStatic('races', j); racesFresh = true;
+  } catch (e) { if (!races) races = []; }
   await pp;
   return races;
 }
@@ -383,17 +392,25 @@ async function loadRaces() {
 // 랩타임 탭에서만 '예전 기록'으로 보여요. 배지, 포도송이, 공식훈련, 리포트에는 세지 않아요. 훈련 요약 이미지에서는 신기록 견줄 때만 써요.
 const BMX = 'BMX 트랙', isLap = n => n === LAP || n === BMX;
 const LAP = '랩타임', LAP_KEYS = META[LAP].cols, LAP_NUMS = LAP_KEYS.slice(0, 2);
-let past = null;
+let past = null, pastFresh = false;
+function usePast(j) {
+  const gone = D.left ? D.left() : [];
+  past = j.rows.filter(x => !gone.includes(x.r) && x.laps && x.laps.length).map(x => {
+    const v = { '가장 빠른 랩(초)': Math.min(...x.laps), '랩 수(바퀴)': x.laps.length, '랩 기록': x.laps.map(t => t.toFixed(2)).join(' '), '측정': '예전 기록 · ' + x.from };
+    return { at: new Date(x.d + 'T12:00:00+09:00'), rider: x.r, id: 'past-' + x.d + '-' + x.r + '-' + (x.k || 1), past: true, v };
+  }).filter(o => !isNaN(o.at));
+}
 async function loadPast() {
-  if (past) return past;
-  try {
-    const j = await (await fetch('past-laps.json', { cache: 'no-cache' })).json(), gone = D.left ? D.left() : [];
-    past = j.rows.filter(x => !gone.includes(x.r) && x.laps && x.laps.length).map(x => {
-      const v = { '가장 빠른 랩(초)': Math.min(...x.laps), '랩 수(바퀴)': x.laps.length, '랩 기록': x.laps.map(t => t.toFixed(2)).join(' '), '측정': '예전 기록 · ' + x.from };
-      return { at: new Date(x.d + 'T12:00:00+09:00'), rider: x.r, id: 'past-' + x.d + '-' + x.r + '-' + (x.k || 1), past: true, v };
-    }).filter(o => !isNaN(o.at));
-  } catch (e) { past = []; }
+  if (past && pastFresh) return past;
+  try { const j = await (await fetch('past-laps.json', { cache: 'no-cache' })).json(); usePast(j); keepStatic('past', j); pastFresh = true; }
+  catch (e) { if (!past) past = []; }
   return past;
+}
+// 넣어 둔 것을 먼저 꺼내 둬요 (새것은 위에서 받아 와서 바꿔 끼워요)
+function seedStatic() {
+  const o = readStatic();
+  try { if (o.races && Array.isArray(o.races.rows)) useRaces(o.races); } catch (e) { races = null; }
+  try { if (o.past && Array.isArray(o.past.rows)) usePast(o.past); } catch (e) { past = null; }
 }
 const withRaces = apps => (!V.demo && races && races.length) ? apps.filter(a => !isRaceName(a.name)).concat(races) : apps;
 
@@ -2226,9 +2243,10 @@ function demoData() {
   V.day = /^\d{4}-\d\d-\d\d$/.test(q.get('d') || '') ? q.get('d') : ''; // 날짜별 순위에서 고른 날
 }
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('toRep').href = '../report/?demo'; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
-else load().then(loadOrphans);
+else { seedStatic(); load().then(loadOrphans); }
 $('adminBtn').hidden = V.demo;
 recapPage();
+document.documentElement.classList.remove('hold');
 }
 </script>
 </body>
