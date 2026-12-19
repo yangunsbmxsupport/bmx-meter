@@ -291,6 +291,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
   <h2>오늘 출발</h2>
   <p class="empty" id="tStartsEmpty">출발 신호를 틀거나 지금 출발을 누르면 여기에 쌓여요.</p>
   <ul class="tlist" id="tStarts"></ul>
+  <div class="row" style="justify-content:flex-end"><button class="clear" id="tStartsClear" hidden>목록 비우기</button></div>
  </section>
  <section class="box bmxOnly finOnly">
   <h2>오늘 BMX 트랙 기록</h2>
@@ -382,9 +383,17 @@ document.body.classList.toggle('bmx', TAB === 'bmx');
 // ---------- 오디오 (짧은 삐) ----------
 let ctx = null, master = null;
 const clockWin = []; let clockK = null;
-function ensureCtx() {
+// 다른 앱에 다녀오면 아이폰은 소리 장치를 멈춰요. 돌아와서 그대로 다시 켜면 '켜짐'으로 보여도 소리가 안 날 때가 있어서,
+// 다녀온 뒤 처음 버튼을 누를 때(fresh) 소리 장치를 새로 만들어요
+let ctxStale = false;
+function ensureCtx(fresh) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
+  if (ctx && fresh && (ctxStale || ctx.state === 'interrupted' || ctx.state === 'closed')) {
+    hush(); try { ctx.close(); } catch (e) {}
+    ctx = null; master = null;
+  }
+  if (fresh) ctxStale = false;
   if (!ctx) { ctx = new AC({ latencyHint: 'interactive' }); master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination); clockWin.length = 0; clockK = null; }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
@@ -743,7 +752,7 @@ $('stopBtn').addEventListener('click', e => {
 function arm() {
   if (!camStream) return;
   armed = false; quietN = 0;   // 띠에 이미 누가 서 있으면, 비워진 뒤부터 세요
-  ensureCtx(); blip(900, 70);   // 짧은 삐 한 번: 준비됐어요
+  ensureCtx(true); blip(900, 70);   // 짧은 삐 한 번: 준비됐어요
   setMode('wait');
 }
 function stopSignal() { hush(); }
@@ -1021,7 +1030,7 @@ async function start() {
   listenMotion();
   // 소리 장치는 버튼을 누른 순간에 깨워야 아이폰에서 나와요. 말소리와 음악 재생은 쓰지 않아요(아이폰이 카메라 화면을 멈춰요)
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  ensureCtx();
+  ensureCtx(true);
   try {
     camStream = await openCamera();
     video.srcObject = camStream;
@@ -1046,7 +1055,7 @@ async function start() {
 }
 $('startBtn').addEventListener('click', start);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible') { ctxStale = true; return; }
   if (camStream && camStream.getVideoTracks().some(t => t.readyState === 'ended')) {
     // 다른 앱에 다녀오면 아이폰은 카메라를 꺼요. 재던 기록은 거기까지로 끝내요
     if (live) finishLive();
@@ -1100,7 +1109,7 @@ async function setTab(t, first) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   if (t !== 'bmx') { drawRiders(); return; }
   if (!window.Track) {
-    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=4'); })();
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=5'); })();
     try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   }
   if (TAB === 'bmx') Track.enter();
