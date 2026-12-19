@@ -380,7 +380,7 @@ async function loadRaces() {
   return races;
 }
 // ---------- 예전 랩타임 (화이트보드·종이에 적어 둔 기록을 past-laps.json에 옮겨 둔 것. 기록장과 따로예요) ----------
-// 랩타임 탭에서만 '예전 기록'으로 보여요. 배지, 포도송이, 공식훈련, 리포트, 훈련 요약 이미지에는 세지 않아요.
+// 랩타임 탭에서만 '예전 기록'으로 보여요. 배지, 포도송이, 공식훈련, 리포트에는 세지 않아요. 훈련 요약 이미지에서는 신기록 견줄 때만 써요.
 const BMX = 'BMX 트랙', isLap = n => n === LAP || n === BMX;
 const LAP = '랩타임', LAP_KEYS = META[LAP].cols, LAP_NUMS = LAP_KEYS.slice(0, 2);
 let past = null;
@@ -1480,8 +1480,11 @@ function shotData(d) {
     const k = todays.some(o => typeof o.v[m.main] === 'number') ? m.main : a.nums.find(n => todays.some(o => typeof o.v[n] === 'number'));
     if (!k) continue;
     const low = lowBetter(a.name, k), bt = (x, y) => low ? x < y : x > y;
-    const before = a.recs.filter(o => dayKey(o.at) < d.key && typeof o.v[k] === 'number');
-    let team = null; for (const o of before) if (team == null || bt(o.v[k], team)) team = o.v[k];
+    // 랩타임은 화이트보드·종이에 적어 둔 예전 기록과도 견줘요 (요약 이미지에 줄로 나오지는 않아요)
+    const old = a.name === LAP && !V.demo && past ? past : [];
+    const before = a.recs.concat(old).filter(o => dayKey(o.at) < d.key && typeof o.v[k] === 'number');
+    // 팀 신기록은 아이들끼리만 견줘요 (어른은 개인 최고만)
+    let team = null; for (const o of before) if (!adult(o.rider) && (team == null || bt(o.v[k], team))) team = o.v[k];
     const by = new Map();
     for (const o of todays) {
       const v = o.v[k], r = by.get(o.rider) || { rider: o.rider, n: 0, v: null };
@@ -1493,9 +1496,11 @@ function shotData(d) {
     let topTeam = true;
     for (const r of rows) {
       let mine = null; for (const o of before) if (o.rider === r.rider && (mine == null || bt(o.v[k], mine))) mine = o.v[k];
-      r.team = topTeam && team != null && bt(r.v, team);
+      const kid = !adult(r.rider);
+      r.team = kid && topTeam && team != null && bt(r.v, team);
+      if (kid) topTeam = false;
       r.me = !r.team && mine != null && bt(r.v, mine);
-      topTeam = false;
+      r.first = !r.team && mine == null;   // 이 항목 첫 기록
     }
     out.push({ name: a.name, label: (m.label || ('대세 ' + a.name)), k, rows, n: todays.length });
   }
@@ -1536,7 +1541,7 @@ async function makeShot() {
     g2.fillStyle = '#a6a6a6'; g2.font = `400 26px ${KR}`; g2.fillText(`${bare(g.k)}${lowBetter(g.name, g.k) ? ' · 낮을수록 좋아요' : ''}`, PAD + 46 + lw, y + 52);
     y += HEAD;
     g.rows.slice(0, MAXR).forEach((r, i) => {
-      const hi = r.team || r.me;
+      const hi = r.team || r.me, tag = r.team ? '팀 신기록' : r.me ? '개인 최고' : r.first ? '첫 기록' : '';
       g2.fillStyle = r.team ? '#2a2108' : i % 2 ? '#0d0d0d' : '#161616';
       rr(g2, PAD, y, Wd - PAD * 2, ROW - 10, 16); g2.fill();
       if (r.team) { g2.strokeStyle = '#ffd23f'; g2.lineWidth = 3; rr(g2, PAD, y, Wd - PAD * 2, ROW - 10, 16); g2.stroke(); }
@@ -1553,11 +1558,11 @@ async function makeShot() {
       }
       g2.fillStyle = '#7a7a7a'; g2.font = `400 24px ${KR}`; g2.fillText(`${r.n}번`, nx, cy);
       const bx = nx + g2.measureText(`${r.n}번`).width + 50;
-      if (hi) {
-        const t = r.team ? '팀 신기록' : '개인 최고';
-        g2.font = `700 24px ${KR}`; const tw = g2.measureText(t).width + 28;
-        g2.fillStyle = r.team ? '#ffd23f' : '#ff3d9a'; rr(g2, bx - 14, cy - 30, tw, 40, 20); g2.fill();
-        g2.fillStyle = '#000'; g2.fillText(t, bx, cy - 1);
+      if (tag) {   // 팀 신기록 노랑 · 개인 최고 핑크 · 첫 기록 하늘색 테두리
+        g2.font = `700 24px ${KR}`; const tw = g2.measureText(tag).width + 28;
+        if (r.first) { g2.strokeStyle = '#40d9ff'; g2.lineWidth = 2; rr(g2, bx - 14, cy - 30, tw, 40, 20); g2.stroke(); g2.fillStyle = '#40d9ff'; }
+        else { g2.fillStyle = r.team ? '#ffd23f' : '#ff3d9a'; rr(g2, bx - 14, cy - 30, tw, 40, 20); g2.fill(); g2.fillStyle = '#000'; }
+        g2.fillText(tag, bx, cy - 1);
       }
       g2.textAlign = 'right';
       const u = unit(g.k); g2.font = `400 26px ${KR}`; const uw = u ? g2.measureText(u).width + 8 : 0;
@@ -1571,7 +1576,8 @@ async function makeShot() {
   }
   g2.fillStyle = '#2a2a2a'; g2.fillRect(PAD, y, Wd - PAD * 2, 2);
   g2.fillStyle = '#a6a6a6'; g2.font = `400 24px ${KR}`;
-  g2.fillText('선수마다 그날 가장 좋은 기록이에요. 신기록은 그날 전까지의 기록과 비교했어요.', PAD, y + 50);
+  const anyHi = data.some(g => g.rows.slice(0, MAXR).some(r => r.team || r.me || r.first));   // 딱지가 하나도 없으면 설명은 빼요
+  g2.fillText('선수마다 그날 가장 좋은 기록이에요.' + (anyHi ? ' 딱지는 그날 전까지의 기록과 비교했어요.' : ''), PAD, y + 50);
   const emb = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = '../icons/logo-jump.webp'; });
   const ex = emb ? PAD + 150 : PAD;
   if (emb) g2.drawImage(emb, PAD, y + 66, 134, 76);
