@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
 html{word-break:keep-all;overflow-wrap:break-word}
-:root{color-scheme:dark;--bg:#000;--tile:#161616;--line:#2a2a2a;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--bad:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#000;--tile:#161616;--line:#2a2a2a;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--adult:#c4a7ff;--bad:#ff520d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 /* hidden 붙은 칸은 class에 display가 있어도 꼭 숨겨요 (빈 리포트 칸이 보이던 문제) */
 [hidden]{display:none!important}
@@ -131,10 +131,10 @@ th{color:var(--dim);font-weight:700;position:sticky;top:0;background:var(--tile)
 th:first-child,td:first-child,th.txt,td.txt{text-align:left}
 td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
-span.adult{color:var(--dim)}
+span.adult{color:var(--adult)}
 .dayNote{margin:6px 0 0;color:var(--dim);font-size:13px;line-height:1.5}.dayNote button{margin-left:6px;padding:4px 10px;border:1px solid #444;border-radius:8px;background:none;color:var(--ink,#f4f4f4);font:700 13px "Noto Sans KR",sans-serif}
 tr.noVal td{color:var(--dim)}
-.chips button.adult:not([aria-pressed="true"]){color:var(--dim)}
+.chips button.adult:not([aria-pressed="true"]){color:var(--adult)}
 td.pb{color:var(--acc);font-weight:700}
 .eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#2b0a1a;color:#ffb3d6;border:1px solid #6a2448;border-radius:10px;padding:7px 12px}
 .bBook{margin:0}
@@ -317,7 +317,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D = window.Daese;
-const ACC = '#ff3d9a', BAR = '#5c5c5c', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
+const ACC = '#ff3d9a', BAR = '#5c5c5c', ME = '#40d9ff', INK = '#f4f4f4', ADULT = '#c4a7ff', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
 
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
@@ -955,7 +955,7 @@ function drawRanking(A, k, recs, low, dk) {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
     cx.fillStyle = o.rider === mine ? ME : o.v[k] === list[0].v[k] ? ACC : BAR; rrect(left, y, bw, rowH, 4); cx.fill();
     cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
-    cx.fillStyle = adult(o.rider) ? DIM : INK;   // 어른은 이니셜만 회색 (크기는 같아요)
+    cx.fillStyle = adult(o.rider) ? ADULT : INK;   // 어른은 이니셜만 연보라 (크기는 같아요)
     cx.fillText(o.rider, left - 10, y + rowH / 2);
     cx.fillStyle = INK; cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
