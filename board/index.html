@@ -1511,7 +1511,7 @@ async function makeShot() {
   const data = shotData(d);
   if (!data.length) { D.toast('그날 숫자로 남은 기록이 없어요.'); return; }
   try { await Promise.all(['400 40px "Black Han Sans"', '800 40px "Barlow Condensed"', '700 30px "Noto Sans KR"', '400 30px "Noto Sans KR"'].map(f => document.fonts.load(f))); } catch (e) {}
-  const Wd = 1080, PAD = 64, MAXR = 10, ROW = 78, HEAD = 96;
+  const Wd = 1080, PAD = 64, MAXR = 30, ROW = 78, HEAD = 96;
   let H = 330;
   for (const g of data) H += HEAD + Math.min(g.rows.length, MAXR) * ROW + (g.rows.length > MAXR ? 54 : 0) + 34;
   H += 150;
