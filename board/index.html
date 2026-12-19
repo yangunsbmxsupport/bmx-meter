@@ -311,27 +311,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const D = window.Daese;
 const ACC = '#ff3d9a', BAR = '#5c5c5c', ME = '#40d9ff', INK = '#f4f4f4', DIM = '#a6a6a6', GRID = '#2a2a2a', SURF = '#161616';
 
-// 두 번째로 빠른 랩 − 가장 빠른 랩. 랩타임이 저장한 '두 번째 랩(초)'을 쓰고, 없으면 '랩 기록'에서 찾아요(뒤가 잘린 줄은 빼요)
-const GAP = '두 번째와 차이(초)';
-const lapSec = t => { const m = String(t).match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); return m ? (+(m[1] || 0)) * 60 + +m[2] : NaN; };
-function lapGap(v) {
-  const b = v['가장 빠른 랩(초)'];
-  if (typeof b !== 'number') return;
-  let s = v['두 번째 랩(초)'];
-  if (typeof s !== 'number' && typeof v['랩 기록'] === 'string' && !v['랩 기록'].includes('…')) {
-    const t = v['랩 기록'].trim().split(/\s+/).map(lapSec).filter(x => x > 0).sort((x, y) => x - y);
-    if (t.length > 1) s = t[1];
-  }
-  if (typeof s === 'number' && s >= b) v[GAP] = Math.round((s - b) * 100) / 100;
-}
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
   '미터': { label: '대세 페달', main: '최대 파워(W)', low: [] },
   '힐타임': { label: '대세 스타트힐', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
-  // 랩타임은 가장 빠른 랩과, 두 번째로 빠른 랩과의 차이(예전 엑셀의 Gap)만 봐요. 평균·총 시간은 많이 탈수록 바뀌어서 숨겨요
-  '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)', GAP],
-    cols: ['가장 빠른 랩(초)', GAP, '랩 수(바퀴)', '랩 기록', '측정'], derive: lapGap, from: { [GAP]: ['랩 기록', '두 번째 랩(초)'] } },
+  // 랩타임은 가장 빠른 랩만 봐요. BMX는 한 바퀴씩 따로 타서 두 번째 랩과의 차이는 뜻이 없어요. 평균·총 시간은 많이 탈수록 바뀌어서 숨겨요
+  '랩타임': { label: '대세 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)'],
+    cols: ['가장 빠른 랩(초)', '랩 수(바퀴)', '랩 기록', '측정'] },
   // 자세(폼)는 360도 힘 지도만 남겼어요. cols에 없는 예전 칸(대세 점수·각도·흔들림)은 보드에서 숨기고, 이름만 바뀐 칸은 새 이름으로 이어 붙여요
   '폼': { label: '대세 자세', main: '360도 힘 고르기(%)', low: [],
     cols: ['360도 힘 고르기(%)', '힘 빠지는 곳', '판정', '케이던스(rpm)', '믿을 만한 정도(%)', '분석 바퀴', '크랭크/다리(%)', '크랭크 길이(mm)', '맞는 크랭크(mm)', '측정'],
@@ -385,7 +372,7 @@ async function loadRaces() {
 }
 // ---------- 예전 랩타임 (화이트보드·종이에 적어 둔 기록을 past-laps.json에 옮겨 둔 것. 기록장과 따로예요) ----------
 // 랩타임 탭에서만 '예전 기록'으로 보여요. 배지, 포도송이, 공식훈련, 리포트, 훈련 요약 이미지에는 세지 않아요.
-const LAP = '랩타임', LAP_KEYS = META[LAP].cols, LAP_NUMS = LAP_KEYS.slice(0, 3);
+const LAP = '랩타임', LAP_KEYS = META[LAP].cols, LAP_NUMS = LAP_KEYS.slice(0, 2);
 let past = null;
 async function loadPast() {
   if (past) return past;
@@ -393,7 +380,6 @@ async function loadPast() {
     const j = await (await fetch('past-laps.json', { cache: 'no-cache' })).json(), gone = D.left ? D.left() : [];
     past = j.rows.filter(x => !gone.includes(x.r) && x.laps && x.laps.length).map(x => {
       const v = { '가장 빠른 랩(초)': Math.min(...x.laps), '랩 수(바퀴)': x.laps.length, '랩 기록': x.laps.map(t => t.toFixed(2)).join(' '), '측정': '예전 기록 · ' + x.from };
-      lapGap(v);
       return { at: new Date(x.d + 'T12:00:00+09:00'), rider: x.r, id: 'past-' + x.d + '-' + x.r + '-' + (x.k || 1), past: true, v };
     }).filter(o => !isNaN(o.at));
   } catch (e) { past = []; }
@@ -891,8 +877,7 @@ function drawChart() {
     if (dr.length) drawRanking(A, k, dr, low, dk); else { ctTitle(`${dLab(dk)} 순위`, ''); $('chartWrap').hidden = true; }
     if (has < rode) {   // 이 항목 기록이 없는 아이가 있으면 알려 줘요
       const main = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : A.nums[0];
-      const why = k === GAP ? '두 번째와 차이는 한 번에 두 바퀴 넘게 탄 기록에만 있어요.' : `${esc(bare(k))} 기록이 있는 아이만 나와요.`;
-      $('legend').innerHTML = `<p class="dayNote">${why} 그날 탄 ${rode}명 중 ${has}명이에요.${main && main !== k ? ` <button type="button" data-main="${esc(main)}">${esc(bare(main))}으로 모두 보기</button>` : ''}</p>`;
+      $('legend').innerHTML = `<p class="dayNote">${esc(bare(k))} 기록이 있는 아이만 나와요. 그날 탄 ${rode}명 중 ${has}명이에요.${main && main !== k ? ` <button type="button" data-main="${esc(main)}">${esc(bare(main))}으로 모두 보기</button>` : ''}</p>`;
     }
   }
   else (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low);
@@ -1126,12 +1111,12 @@ function drawDays() {
   const all = A.recs.filter(o => typeof o.v[k] === 'number');
   if (!k || !all.length) { $('dayCard').hidden = true; return; }
   const u = unit(k) ? ` (${unit(k)})` : '', dk = curDay();
-  if (dk) { // 고른 날의 순위 표: 그날 가장 좋은 기록, 1위와 차이, (랩타임이면) 두 번째와 차이와 그날 탄 바퀴
+  if (dk) { // 고른 날의 순위 표: 그날 가장 좋은 기록, 1위와 차이, (랩타임이면) 그날 탄 바퀴
     const recs = all.filter(o => dayKey(o.at) === dk), low = lowBetter(A.name, k), mine = D.rider();
     const rodeR = [...new Set(A.recs.filter(o => dayKey(o.at) === dk).map(o => o.rider))];
     const list = [...new Set(recs.map(o => o.rider))].map(r => ({ r, b: bestOf(recs.filter(o => o.rider === r), k), mine: A.recs.filter(o => o.rider === r && dayKey(o.at) === dk) }))
       .sort((a, b) => low ? a.b.v[k] - b.b.v[k] : b.b.v[k] - a.b.v[k]);
-    const lap = A.name === LAP, top = list.length ? list[0].b.v[k] : 0, LK = '랩 수(바퀴)', gapCol = lap && k !== GAP;
+    const lap = A.name === LAP, top = list.length ? list[0].b.v[k] : 0, LK = '랩 수(바퀴)';
     const main = (META[A.name] || {}).main, head = !main || k === main ? '최고' : bare(k);
     const sumLaps = xs => xs.reduce((a, o) => a + (typeof o.v[LK] === 'number' ? o.v[LK] : 0), 0);
     $('dayTitle').textContent = `${dLab(dk)} 순위 · ${bare(k)}`;
@@ -1139,10 +1124,10 @@ function drawDays() {
       const same = x.b.v[k] === top, d = Math.abs(x.b.v[k] - top);
       return `<tr class="${x.r === mine ? 'meRow' : ''}"><td class="rank${i < 3 ? ' pod' : ''}">${list.findIndex(y => y.b.v[k] === x.b.v[k]) + 1}위</td><td class="txt rider">${whoH(x.r)}</td>` +
         `<td class="${same ? 'pb' : ''}">${esc(fmt(k, x.b.v[k]))}</td><td>${same ? '–' : (low ? '+' : '−') + esc(fmt(k, Math.round(d * 100) / 100))}</td>` +
-        (gapCol ? `<td>${typeof x.b.v[GAP] === 'number' ? esc(fmt(GAP, x.b.v[GAP])) : '–'}</td>` : '') + (lap ? `<td>${sumLaps(x.mine) || '–'}</td>` : '') + '</tr>';
+        (lap ? `<td>${sumLaps(x.mine) || '–'}</td>` : '') + '</tr>';
     }).join('') + rodeR.filter(r => !list.some(x => x.r === r)).map(r =>   // 이 항목 기록이 없는 아이는 아래에
-      `<tr class="${r === mine ? 'meRow ' : ''}noVal"><td class="rank">–</td><td class="txt rider">${whoH(r)}</td><td>–</td><td>–</td>${gapCol ? '<td>–</td>' : ''}${lap ? `<td>${sumLaps(A.recs.filter(o => o.rider === r && dayKey(o.at) === dk)) || '–'}</td>` : ''}</tr>`).join('');
-    $('dayTable').innerHTML = `<thead><tr><th>순위</th><th class="txt">이니셜</th><th>${esc(head)}${esc(u)}</th><th>1위와 차이</th>${gapCol ? '<th>두 번째와 차이</th>' : ''}${lap ? '<th>바퀴</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
+      `<tr class="${r === mine ? 'meRow ' : ''}noVal"><td class="rank">–</td><td class="txt rider">${whoH(r)}</td><td>–</td><td>–</td>${lap ? `<td>${sumLaps(A.recs.filter(o => o.rider === r && dayKey(o.at) === dk)) || '–'}</td>` : ''}</tr>`).join('');
+    $('dayTable').innerHTML = `<thead><tr><th>순위</th><th class="txt">이니셜</th><th>${esc(head)}${esc(u)}</th><th>1위와 차이</th>${lap ? '<th>바퀴</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
     $('dayTable').className = 'dayRank'; $('dayCard').hidden = false; return;
   }
   $('dayTable').className = '';

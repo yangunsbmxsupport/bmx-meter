@@ -211,26 +211,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D = window.Daese;
 
-// 랩타임: 두 번째로 빠른 랩 − 가장 빠른 랩 (보드와 같아요). 저장된 '두 번째 랩(초)'을 쓰고, 없으면 '랩 기록'에서 찾아요
-const GAP = '두 번째와 차이(초)';
-const lapSec = t => { const m = String(t).match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); return m ? (+(m[1] || 0)) * 60 + +m[2] : NaN; };
-function lapGap(v) {
-  const b = v['가장 빠른 랩(초)'];
-  if (typeof b !== 'number') return;
-  let s = v['두 번째 랩(초)'];
-  if (typeof s !== 'number' && typeof v['랩 기록'] === 'string' && !v['랩 기록'].includes('…')) {
-    const t = v['랩 기록'].trim().split(/\s+/).map(lapSec).filter(x => x > 0).sort((x, y) => x - y);
-    if (t.length > 1) s = t[1];
-  }
-  if (typeof s === 'number' && s >= b) v[GAP] = Math.round((s - b) * 100) / 100;
-}
 // 도구마다 리포트에 보여 줄 항목. lo: 작을수록 좋은 항목. sum: 한 기간 동안 더해서 보여 줄 항목.
 // 새 도구가 생기면 여기에 한 줄 더해요. 여기 없는 탭도 숫자 항목으로 저절로 보여 줘요.
 const TOOLS = [
   { app: '미터', label: '대세 페달', short: '페달', icon: 'meter', keys: ['평균 파워(W)', '최대 파워(W)', '최대 케이던스(rpm)', '최고 속도(km/h)'], sum: ['탄 시간(분)', '거리(km)'] },
   { app: '힐타임', label: '대세 스타트힐', short: '스타트힐', icon: 'hilltime', keys: ['힐 타임(초)'], lo: ['힐 타임(초)'] },
   { app: '게이트', label: '대세 게이트', short: '게이트', icon: 'gate', keys: ['반응 시간(초)', '손가락 반응(초)'], lo: ['반응 시간(초)', '손가락 반응(초)'] },
-  { app: '랩타임', label: '대세 랩타임', short: '랩타임', icon: 'laptime', keys: ['가장 빠른 랩(초)', GAP], lo: ['가장 빠른 랩(초)', GAP], sum: ['랩 수(바퀴)'], derive: lapGap },
+  { app: '랩타임', label: '대세 랩타임', short: '랩타임', icon: 'laptime', keys: ['가장 빠른 랩(초)'], lo: ['가장 빠른 랩(초)'], sum: ['랩 수(바퀴)'] },
   { app: '폼', label: '대세 자세', short: '자세', icon: 'form', keys: ['360도 힘 고르기(%)', '케이던스(rpm)'], rename: { '페달 고르기(%)': '360도 힘 고르기(%)' } },
   { app: '웨이트', label: '대세 웨이트', short: '웨이트', icon: 'weight', keys: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)', '윗몸일으키기(회)', '벽 앉기(초)', '1분 버피(회)'], hi: ['플랭크(초)', '벽 앉기(초)'] },
 ];
@@ -381,7 +368,7 @@ function change(t, k, a, b) {
   if (a == null || b == null) return null;
   const d = a - b, low = isLow(t, k);
   if (Math.abs(d) < Math.pow(10, -digits(k)) / 2) return { d: 0, same: true };
-  return { d, good: low ? d < 0 : d > 0, word: unit(k) === '초' && low && k !== GAP ? (d < 0 ? '빨라짐' : '느려짐') : (d > 0 ? '늘어남' : '줄어듦') };
+  return { d, good: low ? d < 0 : d > 0, word: unit(k) === '초' && low ? (d < 0 ? '빨라짐' : '느려짐') : (d > 0 ? '늘어남' : '줄어듦') };
 }
 // 변화량 칸: 큰 숫자(+12 W), 그 아래 작은 글씨(늘어남 · 지난달 최고 250)
 const chCell = (k, c, sub) => !c ? `<small>${esc(sub)}</small>`
