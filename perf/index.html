@@ -186,11 +186,17 @@ td.slow{color:var(--acc);font-weight:700}
           const t0 = now(); try { localStorage.setItem('daese_perf_tmp', JSON.stringify({ apps: L.j.apps })); localStorage.removeItem('daese_perf_tmp'); } catch (e) {}
           row('폰에 넣어 두기 (폰 계산)', ms(now() - t0));
         }
+        let who = rider;   // 이 브라우저에 고른 아이가 없으면 명단 첫 이니셜로 재요
         for (const [nm, p] of [['명단', { action: 'riders' }], ['아이 정보', { action: 'profiles' }]]) {
-          try { const r = await call(API, Object.assign({ code }, p)); row(nm, ms(r.t), kb(r.size), r.t > 2000); } catch (e) { row(nm, '실패'); }
+          try {
+            const r = await call(API, Object.assign({ code }, p)); row(nm, ms(r.t), kb(r.size), r.t > 2000);
+            if (!who && p.action === 'riders' && r.j && r.j.riders && r.j.riders.length) who = String(r.j.riders[0].rider || r.j.riders[0]);
+          } catch (e) { row(nm, '실패'); }
         }
-        if (rider) {
-          try { const r = await call(API, { action: 'history', code, rider, since: '', apps: '숨은비밀' }); row(`한 아이 기록 (${rider} 숨은 비밀)`, ms(r.t), kb(r.size), r.t > 2000); } catch (e) {}
+        if (who) {
+          for (const n of [1, 2]) {   // 두 번째는 기록장이 기억해 둔 답이라 더 빨라야 해요
+            try { const r = await call(API, { action: 'history', code, rider: who, since: '', apps: '숨은비밀' }); row(`한 아이 기록 ${n}번째 (${who} 숨은 비밀)`, ms(r.t), kb(r.size), r.t > 2000); } catch (e) { row(`한 아이 기록 ${n}번째`, '실패'); }
+          }
         }
       }
     }
