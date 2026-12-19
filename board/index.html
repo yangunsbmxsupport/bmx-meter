@@ -327,6 +327,9 @@ const META = {
     cols: ['360도 힘 고르기(%)', '힘 빠지는 곳', '판정', '케이던스(rpm)', '믿을 만한 정도(%)', '분석 바퀴', '크랭크/다리(%)', '크랭크 길이(mm)', '맞는 크랭크(mm)', '측정'],
     rename: { '페달 고르기(%)': '360도 힘 고르기(%)' }, ring: '힘 지도' },
   '웨이트': { label: '대세 웨이트', main: '제자리 멀리뛰기(cm)', low: [] },
+  // 랩타임 BMX 트랙 탭(출발 폰 + 결승 폰). 경기장마다 코스가 달라서 경기장별 칸으로 따로 비교해요
+  'BMX 트랙': { label: '대세 BMX 트랙', main: '대전 기록(초)', low: ['대전 기록(초)', '세종 기록(초)', '강화 기록(초)', '양양 기록(초)', '기타 기록(초)'],
+    cols: ['대전 기록(초)', '세종 기록(초)', '강화 기록(초)', '양양 기록(초)', '기타 기록(초)', '출발', '측정'] },
 };
 // 대회 기록은 경기장마다 코스 길이가 달라서 경기장별 탭으로 나눠요.
 const VENUES = ['양양', '세종', '강화'];
@@ -1453,7 +1456,7 @@ function drawShotBtn() {
 }
 function shotData(d) {
   const out = [];
-  const ORDER = ['미터', '힐타임', '게이트', '랩타임', '웨이트', '폼'];
+  const ORDER = ['미터', '힐타임', '게이트', '랩타임', 'BMX 트랙', '웨이트', '폼'];
   const tr = V.apps.filter(a => !isRaceName(a.name)).sort((x, y) => (ORDER.indexOf(x.name) + 99) % 99 - (ORDER.indexOf(y.name) + 99) % 99);
   for (const a of tr) {
     const todays = a.recs.filter(o => dayKey(o.at) === d.key);
