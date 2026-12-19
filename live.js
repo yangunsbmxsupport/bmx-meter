@@ -167,5 +167,56 @@
     return { count: () => links.filter(x => x.ok).length, stop: () => links.forEach(l => l.close()) };
   }
 
-  window.DaeseLive = { sender, listen, room, BROKERS };
+  // ---------- 두 폰 짝 (랩타임 BMX 트랙: 출발 폰 ↔ 결승 폰) ----------
+  // 두 폰이 세 중계 서버를 다 듣고, 보낼 때도 붙어 있는 서버 모두로 보내요. 같은 소식은 먼저 온 것만 써요.
+  // 받은 쪽에 어느 서버로 왔는지(b)와 받은 순간(at)을 같이 알려 줘요. 시계 맞추기 답은 같은 서버로 돌려보내야
+  // 가는 길·오는 길이 같아서 정확해요. 같은 팀 코드 + 같은 방 번호(보통 1)끼리만 만나요.
+  const pairCache = new Map();
+  async function pairRoom(code, no) {
+    if (!code) throw new Error('nocode');
+    const k = code + '|' + no;
+    if (pairCache.has(k)) return pairCache.get(k);
+    if (!(window.crypto && crypto.subtle)) throw new Error('nocrypto');
+    const p = (async () => {
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('daese-track-room|' + code + '|' + no)));
+      let hex = ''; for (let i = 0; i < 12; i++) hex += h[i].toString(16).padStart(2, '0');
+      const raw = await crypto.subtle.digest('SHA-256', te.encode('daese-track-key|' + code));
+      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+      return { topic: 'daese/track/' + hex, key };
+    })();
+    pairCache.set(k, p);
+    p.catch(() => pairCache.delete(k));
+    return p;
+  }
+  /** onData(값, 서버 번호, 받은 순간 performance.now()) · send(값, 서버 번호?) → 보낸 서버 수 */
+  async function pair(code, no, onData, onState) {
+    const r = await pairRoom(code, no);
+    const links = BROKERS.map((url, b) => {
+      const l = new Link(url, async (topic, bytes) => {
+        const at = performance.now();   // 풀기 전에 시각부터 적어요
+        if (topic !== r.topic) return;
+        const d = await open(r.key, bytes);
+        if (d && typeof d === 'object') onData(d, b, at);
+      }, () => onState && onState(links.filter(x => x.ok).length));
+      l.subscribe(r.topic);
+      return l;
+    });
+    return {
+      count: () => links.filter(x => x.ok).length,
+      ok: b => !!(links[b] && links[b].ok),
+      /** obj를 만들어 주는 함수를 넘기면 서버마다 따로 만들어요 (보내는 순간 시각을 넣으려고요) */
+      async send(obj, b) {
+        let n = 0;
+        for (let i = 0; i < links.length; i++) {
+          if ((b != null && b !== i) || !links[i].ok) continue;
+          const o = typeof obj === 'function' ? obj(i) : obj;
+          try { if (links[i].publish(r.topic, await seal(r.key, o))) n++; } catch (e) {}
+        }
+        return n;
+      },
+      stop: () => links.forEach(l => l.close())
+    };
+  }
+
+  window.DaeseLive = { sender, listen, room, pair, BROKERS };
 })();

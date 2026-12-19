@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>대세 랩타임 · 한 바퀴 시간</title>
-<meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 소리는 짧은 삐만 내요(준비, 한 바퀴마다). 말소리나 출발 신호는 없고(아이폰이 소리를 낼 때 카메라 화면을 멈추는 일을 막아요), 라이더가 처음 띠를 지날 때 시계가 시작돼요. 폰이 0.4초 넘게 흔들리면 띠와 화면 테두리가 빨강이 되고 멈출 때까지 시작하지 않으며(준비는 언제나 한 번에 눌려요), 재는 중에 폰이 넘어지거나 손에 잡힐 만큼 크게 흔들리면 그동안 지나간 걸 바퀴로 세지 않아요(바람에 살짝 흔들리는 건 그대로 세요). 멈춰 있으면 초록이 돼요. 크기 맞추기로 멀리 지나가는 사람은 무시하고, 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
+<meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 소리는 짧은 삐만 내요(준비, 한 바퀴마다). 말소리나 출발 신호는 없고(아이폰이 소리를 낼 때 카메라 화면을 멈추는 일을 막아요), 라이더가 처음 띠를 지날 때 시계가 시작돼요. 폰이 0.4초 넘게 흔들리면 띠와 화면 테두리가 빨강이 되고 멈출 때까지 시작하지 않으며(준비는 언제나 한 번에 눌려요), 재는 중에 폰이 넘어지거나 손에 잡힐 만큼 크게 흔들리면 그동안 지나간 걸 바퀴로 세지 않아요(바람에 살짝 흔들리는 건 그대로 세요). 멈춰 있으면 초록이 돼요. 크기 맞추기로 멀리 지나가는 사람은 무시하고, 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 맨 위 메뉴 탭은 일반 트랙과 BMX 트랙 두 개예요. BMX 트랙 탭은 출발과 결승이 다른 BMX 트랙용으로 폰 두 대를 써요: 게이트 옆 출발 폰은 마이크로 마지막 긴 삐(또는 게이트가 쾅 떨어지는 소리)를 듣거나 지금 출발 버튼으로 출발을 알리고, 결승선 옆 결승 폰은 카메라 띠로 결승을 잡아요. 두 폰은 같은 팀 코드와 방 번호로 인터넷 중계 서버에서 만나 시계를 맞추고(통신사는 달라도 돼요), 기록은 경기장(대전·세종·강화·양양·기타)별로 보드 BMX 트랙 탭에 저장돼요. 한 번에 한 명씩 출발해야 정확해요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -135,6 +135,61 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  main>*:not(#camBox){grid-column:2}
  #camBox{position:fixed;top:calc(var(--hh,52px) + 8px);left:calc((100vw - var(--mw)) / 2 + 8px);width:calc((var(--mw) - 24px) * 1.25 / 2.25);height:calc(100vh - var(--hh,52px) - 16px);height:calc(100dvh - var(--hh,52px) - 16px)}
 }
+/* 일반 트랙 · BMX 트랙 메뉴 탭 (보드·리포트의 작은 탭과 같은 밑줄 모양) */
+header{flex-wrap:wrap;row-gap:4px}
+#tabs{flex:1 1 100%;margin:0 -8px -6px;padding:0 4px;background:#000;border-bottom:1px solid #333}
+.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.uline::-webkit-scrollbar{display:none}
+.uline button{position:relative;flex:none;min-height:42px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--dim)}
+.uline button[aria-selected=true]{background:none;color:#fff}
+.uline button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#fff}
+body:not(.bmx) .bmxOnly{display:none!important}
+body.bmx .roadOnly{display:none!important}
+body.bmx:not(.r-start) .startOnly,body.bmx:not(.r-fin) .finOnly{display:none!important}
+body.bmx:not(.r-fin) #camBox,body.bmx:not(.r-fin) .camSet{display:none!important}
+body.bmx:not(.r-start) #riderBox{display:none!important}
+body.bmx.r-start #tRoleBox,body.bmx.r-fin #tRoleBox{display:none!important}
+body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
+@media (orientation:landscape) and (min-width:700px){
+ body.bmx:not(.r-fin) main{grid-template-columns:minmax(0,640px);justify-content:center}
+ body.bmx:not(.r-fin) main>*{grid-column:auto!important}
+}
+#tRoleBox p{margin:0 0 8px;color:var(--dim);font-size:14px}
+#tRolePick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tRolePick button{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:18px}
+#tRolePick small{font:400 13px "Noto Sans KR",sans-serif;color:var(--dim)}
+.tbar{display:flex;align-items:center;gap:8px}
+.tbar b{font-size:15px}
+.tbar .clear{margin-left:auto}
+.tconn{font-size:14px;color:var(--dim);margin:4px 0 0}
+.tconn.ok{color:var(--ok)}.tconn.bad{color:var(--bad)}
+#tCode{margin-top:6px}
+#tBigBox{text-align:center}
+#tBig{font:800 clamp(52px,16vw,96px)/1 var(--num);font-variant-numeric:tabular-nums}
+#tBig.run{color:var(--me)}#tBig.res{color:var(--acc)}
+#tBigSub{color:var(--dim);font-size:14px;min-height:1.4em}
+#tGo{width:100%;min-height:96px;font-size:26px}
+#tHand{width:100%;min-height:52px;margin-top:8px}
+#tMicBtn{margin-top:6px}
+#tMicState{margin:0;font-size:15px}
+#tMicErr{color:var(--bad);font-size:14px;margin:4px 0 0}
+#tMicErr:empty{display:none}
+#tLvl{position:relative;height:12px;background:#262626;border-radius:6px;margin-top:8px;overflow:hidden}
+#tLvlBar{height:100%;width:0;background:#555}
+#tLvlBar.hot{background:#fff}
+#tLvlThr{position:absolute;top:0;bottom:0;width:3px;background:var(--acc)}
+#tVen{margin-top:4px}
+.tlist{list-style:none;margin:0;padding:0}
+.tlist li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-top:1px solid #262626}
+.tlist li:first-child{border-top:0}
+.tlist .t{font:800 28px/1 var(--num);font-variant-numeric:tabular-nums;min-width:3.4em}
+.tlist .info{font-size:13px;color:var(--dim);flex:1}
+.tlist .res{color:var(--acc);font:800 20px var(--num)}
+.tlist .who{min-height:36px;padding:0 10px;font:800 17px var(--num);letter-spacing:.5px;color:#f4f4f4;border-color:#444;flex:none}
+.tlist .who.none{font:700 13px "Noto Sans KR",sans-serif;color:var(--dim)}
+.tlist .sv{display:block;font-size:12px}
+.tlist .sv.ok{color:var(--ok)}.tlist .sv.err{color:var(--bad);text-decoration:underline}
+.tlist .x{min-height:36px;padding:0 10px;font-size:13px;font-weight:400;background:none;color:var(--dim);flex:none}
 </style>
 </head>
 <body>
@@ -143,6 +198,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  <img class="tic" src="../icons/laptime.svg" alt="" width="30" height="30"><h1>랩타임</h1><p class="desc" aria-hidden="true"></p>
  <div id="prec" hidden></div>
  <button id="setBtn" aria-haspopup="dialog">설정</button>
+ <nav class="uline" id="tabs" role="tablist" aria-label="재는 곳"><button role="tab" data-t="road" aria-selected="true">일반 트랙</button><button role="tab" data-t="bmx" aria-selected="false">BMX 트랙</button></nav>
 </header>
 <main>
  <div id="camBox">
@@ -157,35 +213,72 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
   </div>
  </div>
 
- <div id="clockBox">
+ <section class="box bmxOnly" id="tRoleBox">
+  <h2>이 폰은 어디에 둬요?</h2>
+  <p>폰 두 대가 필요해요. 두 폰 모두 같은 팀 코드로 열어요.</p>
+  <div id="tRolePick"><button data-role="start">출발 폰<small>게이트 옆 · 마이크</small></button><button data-role="fin">결승 폰<small>결승선 옆 · 카메라</small></button></div>
+ </section>
+ <section class="box bmxOnly roleOnly" id="tConnBox">
+  <div class="tbar"><b id="tRoleName"></b><span id="tRoom" class="note" style="margin:0"></span><button class="clear" id="tRoleChange">역할 바꾸기</button></div>
+  <p class="tconn" id="tConn"></p>
+  <button class="small" id="tCode" hidden>팀 코드 넣기</button>
+ </section>
+ <section class="box bmxOnly startOnly" id="tStartBox">
+  <p id="tMicState"></p>
+  <div id="tLvl" hidden><div id="tLvlBar"></div><div id="tLvlThr"></div></div>
+  <p id="tMicErr"></p>
+  <div class="row"><button class="go" id="tMicBtn">마이크 켜기</button><button class="clear" id="tMicStop" hidden>듣기 멈추기</button></div>
+  <button class="hand" id="tGo" style="margin-top:10px">지금 출발</button>
+ </section>
+ <section class="box bmxOnly finOnly" id="tBigBox">
+  <div id="tBig">0.00</div>
+  <div id="tBigSub"></div>
+  <button class="hand" id="tHand" disabled>손으로 결승</button>
+ </section>
+ <section class="box bmxOnly finOnly">
+  <h2>경기장<span id="tVenNote"></span></h2>
+  <div class="chips" id="tVen"></div>
+ </section>
+
+ <div id="clockBox" class="roadOnly">
   <div id="who"></div>
   <div id="state"></div>
   <div id="clock">0.00</div>
   <div id="clockSub"></div>
  </div>
 
- <div id="ctl">
+ <div id="ctl" class="roadOnly">
   <button class="go" id="mainBtn" disabled>준비</button>
   <button id="stopBtn" hidden>취소</button>
  </div>
 
- <section class="box">
+ <section class="box" id="riderBox">
   <h2>다음 라이더<span id="riderNote"></span></h2>
   <div class="chips" id="riders"><p>명단 불러오는 중…</p></div>
  </section>
 
- <section class="box" id="lapsBox" hidden>
+ <section class="box roadOnly" id="lapsBox" hidden>
   <h2>바퀴 기록<span id="lapsNote"></span></h2>
   <div class="sum" id="sum" hidden></div>
   <p class="empty" id="lapsEmpty">준비를 누르고 라이더가 띠를 지나면 여기에 쌓여요.</p>
   <ul id="laps"></ul>
  </section>
 
- <section class="box">
+ <section class="box roadOnly">
   <h2>오늘 탄 기록</h2>
   <p class="empty" id="runsEmpty">아직 기록이 없어요.</p>
   <ul id="runs"></ul>
   <div class="row" style="justify-content:flex-end"><button class="clear" id="clearList" hidden>이 기기 목록 비우기</button></div>
+ </section>
+ <section class="box bmxOnly startOnly">
+  <h2>오늘 출발</h2>
+  <p class="empty" id="tStartsEmpty">긴 삐가 들리거나 지금 출발을 누르면 여기에 쌓여요.</p>
+  <ul class="tlist" id="tStarts"></ul>
+ </section>
+ <section class="box bmxOnly finOnly">
+  <h2>오늘 BMX 트랙 기록</h2>
+  <p class="empty" id="tRunsEmpty">출발 폰에서 출발하고 결승선 띠를 지나면 여기에 쌓여요.</p>
+  <ul class="tlist" id="tRuns"></ul>
  </section>
 </main>
 
@@ -193,7 +286,24 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
  <div id="sheetBody" role="dialog" aria-modal="true" aria-labelledby="sheetT">
   <div class="sheetTop"><h2 id="sheetT">설정</h2><button id="closeSet">닫기</button></div>
 
-  <div class="box">
+  <div class="box bmxOnly roleOnly">
+   <h2>BMX 트랙</h2>
+   <label>방 번호 <small>두 폰이 같아야 만나요. 트랙 두 곳을 같이 재면 한 곳은 2로</small><input type="number" id="tRoomIn" min="1" max="99" inputmode="numeric" style="width:6em;min-height:42px;margin-top:6px;font:700 16px 'Noto Sans KR',sans-serif;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 10px"></label>
+   <div class="startOnly">
+    <label>출발 소리</label>
+    <div class="tog"><input type="radio" name="tKind" value="beep" id="tKb"><label for="tKb" style="margin:0">마지막 긴 삐</label></div>
+    <div class="tog"><input type="radio" name="tKind" value="slam" id="tKs"><label for="tKs" style="margin:0">게이트가 쾅 떨어지는 소리</label></div>
+    <label>삐 소리 기준 <small id="tThrLbl"></small><input type="range" id="tThr" min="-70" max="-20" step="1"></label>
+    <p class="note">막대가 분홍 눈금을 넘으면 들려요. 주변이 시끄러워 저절로 출발이 잡히면 오른쪽으로 올려요.</p>
+    <label>게이트 스피커까지 거리 <small id="tDistLbl"></small><input type="range" id="tDist" min="0" max="30" step="1"></label>
+   </div>
+   <div class="finOnly">
+    <label>결승까지 최소 시간 <small id="tMinLbl"></small><input type="range" id="tMin" min="3" max="40" step="1"></label>
+    <p class="note">출발하고 이 시간 안에 띠를 지난 움직임은 결승으로 안 쳐요.</p>
+   </div>
+  </div>
+
+  <div class="box camSet">
    <h2>결승선 띠</h2>
    <label>띠 넓이 <small id="bandLbl"></small><input type="range" id="band" min="2" max="30" step="1"></label>
    <label>민감도 <small id="sensLbl"></small><input type="range" id="sens" min="1" max="20" step="1"></label>
@@ -203,7 +313,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
    <div class="row" style="margin-top:10px"><button id="dirBtn">띠 방향 바꾸기</button><button id="flipBtn">앞·뒤 카메라 바꾸기</button></div>
   </div>
 
-  <div class="box">
+  <div class="box camSet">
    <h2>크기 맞추기</h2>
    <p class="note">멀리 지나가는 사람까지 잡히면, 화면에 크게 보이는 움직임만 바퀴로 세게 해요. <b>맞추기</b>를 누르고, 결승선에서 가장 먼 자리(예: 3m)로 한 명이 지나가게 해요. 그보다 작게 보이는 움직임은 무시해요.</p>
    <label>최소 크기 <small id="sizeLbl"></small><input type="range" id="size" min="0" max="90" step="1"></label>
@@ -211,7 +321,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
    <div class="row" style="margin-top:8px"><button id="calBtn">맞추기</button><button id="sizeOff">크기 기준 끄기</button></div>
   </div>
 
-  <div class="box">
+  <div class="box camSet">
    <h2>이 기기 정밀도</h2>
    <p class="note" id="precNote">카메라를 켜면 보여요.</p>
   </div>
@@ -238,6 +348,13 @@ const S = load(K_SET, DEF);
 const saveS = () => store(K_SET, S);
 /** 민감도 1 → 띠의 30%가 바뀌어야, 20 → 2%만 바뀌어도 지나간 걸로 봐요 */
 const thrOf = s => 0.30 * Math.pow(0.02 / 0.30, (s - 1) / 19);
+// 일반 트랙(한 폰, 같은 자리로 돌아오는 바퀴) · BMX 트랙(출발 폰 + 결승 폰). 새로고침해도 보던 탭 그대로
+let TAB = (() => {
+  const q = new URLSearchParams(location.search).get('t');
+  if (q === 'bmx' || q === 'road') return q;
+  try { return localStorage.getItem('daese_lap_tab') === 'bmx' ? 'bmx' : 'road'; } catch (e) { return 'road'; }
+})();
+document.body.classList.toggle('bmx', TAB === 'bmx');
 
 // 카메라 화면은 아래로 내려도 머리말 바로 밑에 붙어 있어요
 { const hd = document.querySelector('header'), setH = () => document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
@@ -555,7 +672,7 @@ ov.addEventListener('pointerdown', e => {
 // ---------- 측정 흐름 ----------
 // off → idle → wait(첫 통과 기다림) → run(바퀴마다 기록) → idle
 let mode = 'off', seqGen = 0, cur = DS.rider() || '';   // cur: 다음 라이더 ('-' = 연습, 저장 안 함)
-window.dsBusy = () => mode === 'run' || mode === 'wait';
+window.dsBusy = () => mode === 'run' || mode === 'wait' || !!(window.Track && TAB === 'bmx' && Track.busy());
 let live = null, t0 = 0, lastEv = 0;
 const today = new Date().toDateString();
 let runs = (() => { const r = load(K_RUNS, { day: '', list: [] }); return r.day === today ? r.list : []; })();
@@ -621,6 +738,7 @@ function begin(t, manual) {
   saveRuns(); drawAll();
 }
 function onCross(t) {
+  if (TAB === 'bmx') { if (window.Track) Track.cross(t); return; }   // BMX 트랙: 결승 폰이 띠를 지난 순간
   if (mode === 'wait') { if (!shaky) begin(t, false); return; }   // 흔들리는 동안 지나간 건 시작으로 안 쳐요
   if (mode !== 'run') return;
   if (t - lastEv < S.minLap * 1000) return;
@@ -946,11 +1064,36 @@ $('closeSet').addEventListener('click', () => { $('sheet').hidden = true; });
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').hidden = true; });
 
+// ---------- 일반 트랙 · BMX 트랙 탭 ----------
+// BMX 트랙 부분(track.js, 두 폰 연결 live.js)은 그 탭을 처음 열 때만 불러요. 일반 트랙은 가볍게 그대로
+const loadJs = src => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => { el.remove(); no(new Error('load')); }; document.head.appendChild(el); });
+let trackLoading = null;
+async function setTab(t, first) {
+  if (!first && t === TAB) return;
+  if (!first && window.dsBusy()) { DS.toast('재는 중이에요. 끝낸 뒤 바꿔 주세요'); return; }
+  if (!first && TAB === 'bmx' && window.Track) Track.leave();
+  TAB = t;
+  try { localStorage.setItem('daese_lap_tab', t); } catch (e) {}
+  const u = new URL(location.href);
+  if (t === 'bmx') u.searchParams.set('t', 'bmx'); else { u.searchParams.delete('t'); u.searchParams.delete('r'); }
+  history.replaceState(history.state, '', u);
+  document.body.classList.toggle('bmx', t === 'bmx');
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  if (t !== 'bmx') { drawRiders(); return; }
+  if (!window.Track) {
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=1'); })();
+    try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
+  }
+  if (TAB === 'bmx') Track.enter();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) setTab(b.dataset.t); });
+
 fillSet();
 drawRiders(); loadRiders();
 drawAll();
 if (runs[0]) { const st = stats(runs[0]); if (st.n) $('clock').textContent = fmt(st.total); }
 requestAnimationFrame(tick);
+setTab(TAB, true);
 </script>
 </body>
 </html>

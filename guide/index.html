@@ -132,6 +132,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .pop h3,.scr .sheet h3{margin:0;font:400 14px "Black Han Sans","Noto Sans KR",sans-serif;color:#f4f4f4}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 .scr .row{display:flex;gap:6px;align-items:center}
+.scr .ul{display:flex;border-bottom:1px solid #333;background:#000}.scr .ul span{position:relative;padding:6px 9px;font-size:11px;color:#a6a6a6}.scr .ul span.on{color:#fff}.scr .ul span.on::after{content:"";position:absolute;left:5px;right:5px;bottom:0;height:2px;background:#fff;border-radius:2px}
 .scr .row .bt{flex:1}
 .scr .lights{display:flex;justify-content:center;gap:8px;padding:6px 0}
 .scr .lights i{width:26px;height:26px;border-radius:50%;border:2px solid #444;background:#1a1a1a;transition:.12s}
@@ -292,11 +293,19 @@ const gateScr = o => `${hd('게이트', 'gate', '설정')}<div class="bd">
 </div>`;
 
 // 대세 랩타임
-const ltScr = o => `${hd('랩타임', 'laptime', '설정')}<div class="bd">
+const ltTabs = b => `<div class="ul"><span id="tRoad"${b ? '' : ' class="on"'}>일반 트랙</span><span id="tBmx"${b ? ' class="on"' : ''}>BMX 트랙</span></div>`;
+const ltScr = o => `${hd('랩타임', 'laptime', '설정')}${ltTabs(0)}<div class="bd">
  <div class="cam${o.on ? (o.shaky ? ' shaky' : ' steady') : ''}" id="cam"><span class="tag">${o.camTag || '카메라 · 초당 60장'}</span>${o.on ? `<span class="stp" id="stp">${o.shaky ? '흔들려요 · 폰을 고정해 주세요' : '멈췄어요 · 시작할 수 있어요'}</span>` : ''}${o.band !== undefined ? `<div class="band" id="band" style="left:${o.band}%"></div>` : ''}<div class="rider" id="rider" style="left:110%;top:58px">🚴</div>${bubble}</div>
  ${o.clock !== undefined ? `<div class="giant" id="clock">${o.clock}</div>` : ''}
  ${o.on ? `<div class="row">${bt(o.main || '준비', 'main', 'go wide')}${bt(o.stop || '취소', 'stop', 'wide')}</div>` : bt('카메라 켜기', 'start', 'go wide')}
  ${o.laps !== undefined ? `<div class="bx"><h4>바퀴 기록 <i id="best">${o.best || ''}</i></h4><div class="list" id="laps">${o.laps || '<span class="dim">아직 바퀴가 없어요.</span>'}</div></div>` : `<div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>`}
+</div>`;
+// BMX 트랙: 출발 폰(게이트 옆) + 결승 폰(결승선 옆)
+const trkScr = o => `${hd('랩타임', 'laptime', '설정')}${ltTabs(1)}<div class="bd">
+ ${o.pick ? `<div class="bx"><h4>이 폰은 어디에 둬요?</h4><div class="row">${bt('출발 폰', 'pS', 'wide')}${bt('결승 폰', 'pF', 'wide')}</div></div>` : ''}
+ ${o.role ? `<div class="bx"><b style="font-size:12px">${o.role}</b><div style="font-size:10px;color:${o.linked ? '#5be37d' : '#a6a6a6'}" id="conn">${o.linked || '상대 폰을 기다려요'}</div></div>` : ''}
+ ${o.start ? `<div class="bx"><div style="font-size:11px" id="mst">${o.mic ? '듣는 중 · 마지막 긴 삐를 기다려요' : '마이크를 켜면 출발 소리를 저절로 들어요'}</div><div style="margin-top:6px">${o.mic ? '' : bt('마이크 켜기', 'mic', 'go')}</div><div style="margin-top:6px">${bt('지금 출발', 'goNow', 'wide')}</div></div><div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>` : ''}
+ ${o.fin ? `<div class="cam" id="cam" style="height:110px"><div class="band" id="band" style="left:50%"></div><div class="rider" id="rider" style="left:-20%;top:40px">🚴</div>${bubble}</div><div class="giant" id="clock" style="text-align:center;${o.res ? 'color:var(--acc)' : 'color:#40d9ff'}">${o.clock || '0.00'}</div><div class="bx"><h4>경기장</h4><div class="ch"><span>대전</span><span class="on">세종</span><span>강화</span><span>양양</span></div></div>` : ''}
 </div>`;
 const lapRow = (n, t) => `<div><span>${n}바퀴</span><b>${t}</b></div>`;
 
@@ -431,9 +440,9 @@ const G = {
  },
  laptime: {
   tab: '랩타임', ic: 'laptime', title: '대세 랩타임', href: '../laptime/',
-  what: '라이더가 결승선을 지날 때마다 한 바퀴 시간을 재요. 첫 통과에 시계가 시작되고, 바퀴마다 보드에 저절로 저장돼요.',
-  need: ['폰이나 패드 1대와 세워 둘 받침', '결승선 (트랙 한 바퀴를 도는 곳)'],
-  tips: ['폰은 결승선 옆에 <b>세워서 고정</b>해요. 라이더가 화면을 가로질러 지나가게 두어요.', '폰이 흔들리면 띠와 화면 테두리가 <b>빨강</b>이 돼요. <b>준비</b>는 언제나 한 번에 눌리지만, 받침에 고정해서 <b>초록</b>이 될 때까지는 띠를 지나도 시작하지 않아요. 톡 건드리는 정도는 괜찮아요.', '재는 중에 폰이 넘어지거나 손에 잡힐 만큼 <b>크게</b> 흔들리면 그동안 지나간 건 바퀴로 안 세요. 바람에 살짝 흔들리는 건 그대로 세요.', '아이폰이 카메라를 켤 때 <b>동작 및 방향</b>을 물으면 <b>허용</b>하면 흔들림을 더 잘 봐요. 취소해도 화면으로 흔들림을 봐요.', '<b>띠</b>에 다른 사람이나 그림자가 지나가면 바퀴로 셀 수 있어요. 필요 없는 바퀴는 <b>빼기</b>를 눌러요.', '멀리서 지나가는 사람까지 잡히면 <b>설정 › 크기 맞추기</b>를 눌러요. 라이더가 결승선을 한 번 지나가면 그 크기보다 작은 건 안 세요.', '<b>설정 › 한 바퀴 최소 시간</b>보다 빨리 다시 지나가면 바퀴로 세지 않아요. 트랙에 맞게 바꿔요.', '소리는 짧은 <b>삐</b>만 나요(준비, 한 바퀴마다). 출발 신호가 필요하면 다른 폰으로 <b>랜덤게이트</b>를 틀어요. 카메라가 안 맞으면 <b>손으로 시작</b>·<b>손으로 한 바퀴</b>를 눌러요.', '아래로 내려 다른 아이 기록을 봐도 <b>카메라 화면은 위에 그대로</b> 있고 계속 재요. 가로로 돌리면 카메라는 왼쪽, 기록은 오른쪽이에요.', '다 돌았으면 <b>끝내기</b>를 눌러요. 15분 동안 아무도 안 지나가면 저절로 끝나요.'],
+  what: '탭이 두 개예요. <b>일반 트랙</b>: 폰 한 대로, 라이더가 결승선을 지날 때마다 한 바퀴 시간을 재요. <b>BMX 트랙</b>: 출발과 결승이 다른 곳이라 폰 두 대(출발 폰·결승 폰)로 게이트 출발부터 결승까지 재요. 기록은 보드에 저절로 저장돼요.',
+  need: ['일반 트랙: 폰이나 패드 1대와 세워 둘 받침', 'BMX 트랙: 폰 2대 (같은 팀 코드), 결승 폰 받침, 두 폰 모두 인터넷'],
+  tips: ['폰은 결승선 옆에 <b>세워서 고정</b>해요. 라이더가 화면을 가로질러 지나가게 두어요.', '폰이 흔들리면 띠와 화면 테두리가 <b>빨강</b>이 돼요. <b>준비</b>는 언제나 한 번에 눌리지만, 받침에 고정해서 <b>초록</b>이 될 때까지는 띠를 지나도 시작하지 않아요. 톡 건드리는 정도는 괜찮아요.', '재는 중에 폰이 넘어지거나 손에 잡힐 만큼 <b>크게</b> 흔들리면 그동안 지나간 건 바퀴로 안 세요. 바람에 살짝 흔들리는 건 그대로 세요.', '아이폰이 카메라를 켤 때 <b>동작 및 방향</b>을 물으면 <b>허용</b>하면 흔들림을 더 잘 봐요. 취소해도 화면으로 흔들림을 봐요.', '<b>띠</b>에 다른 사람이나 그림자가 지나가면 바퀴로 셀 수 있어요. 필요 없는 바퀴는 <b>빼기</b>를 눌러요.', '멀리서 지나가는 사람까지 잡히면 <b>설정 › 크기 맞추기</b>를 눌러요. 라이더가 결승선을 한 번 지나가면 그 크기보다 작은 건 안 세요.', '<b>설정 › 한 바퀴 최소 시간</b>보다 빨리 다시 지나가면 바퀴로 세지 않아요. 트랙에 맞게 바꿔요.', '소리는 짧은 <b>삐</b>만 나요(준비, 한 바퀴마다). 출발 신호가 필요하면 다른 폰으로 <b>랜덤게이트</b>를 틀어요. 카메라가 안 맞으면 <b>손으로 시작</b>·<b>손으로 한 바퀴</b>를 눌러요.', '아래로 내려 다른 아이 기록을 봐도 <b>카메라 화면은 위에 그대로</b> 있고 계속 재요. 가로로 돌리면 카메라는 왼쪽, 기록은 오른쪽이에요.', '다 돌았으면 <b>끝내기</b>를 눌러요. 15분 동안 아무도 안 지나가면 저절로 끝나요.', '<b>BMX 트랙</b> 탭: 한 폰은 <b>출발 폰</b>(게이트 옆, 마이크), 다른 폰은 <b>결승 폰</b>(결승선 옆, 카메라)으로 골라요. 같은 팀 코드면 저절로 만나서 두 폰 시계를 맞춰요. 통신사는 달라도 돼요.', '출발 폰은 <b>마이크 켜기</b>를 누르면 마지막 <b>긴 삐</b>(또는 설정에서 게이트 <b>쾅</b> 소리)를 듣고 저절로 출발해요. 소리가 안 잡히면 <b>지금 출발</b>을 눌러요. 게이트에 설 라이더 이니셜은 출발 폰에서 골라요.', '결승 폰은 <b>경기장</b>을 골라 두어요. 경기장마다 코스가 달라서 보드 <b>BMX 트랙</b> 탭에서 경기장별로 따로 비교해요. 카메라가 안 잡으면 <b>손으로 결승</b>을 눌러요.', 'BMX 트랙은 <b>한 번에 한 명씩</b> 출발해야 정확해요. 여러 명이 같이 들어오면 누가 누군지 못 나눠요. 화면의 <b>±초</b>가 그 기록에 생길 수 있는 오차예요.'],
   steps: [
    { say: '결승선 옆에 폰을 세우고 <b>카메라 켜기</b>를 눌러요.', s: ltScr({}), tap: '#start' },
    { say: '폰이 흔들리면 테두리가 <b>빨강</b>, 받침에 고정해서 멈추면 <b>초록</b>이 돼요. 초록이 되어야 시계가 시작돼요.', s: ltScr({ on: 1, band: 75, shaky: 1 }), fx: c => c.later(() => { const m = c.$('#cam'); m.classList.remove('shaky'); m.classList.add('steady'); c.$('#stp').textContent = '멈췄어요 · 시작할 수 있어요'; }, 1600), ms: 3600 },
@@ -441,7 +450,11 @@ const G = {
    { say: '<b>다음 라이더</b> 이니셜을 골라요.', s: ltScr({ on: 1, band: 45 }), tap: '#rABC', fx: c => c.on('#rABC') },
    { say: '<b>준비</b>를 누르면 <b>삐</b> 한 번. 이제 출발해요!', s: ltScr({ on: 1, band: 45, who: 'ABC', clock: '0.00' }), tap: '#main', fx: c => c.later(() => c.bub('삐', 700), 300), ms: 2400 },
    { say: '라이더가 <b>띠를 처음 지나면</b> 시계가 시작되고, 다시 지날 때마다 한 바퀴가 쌓여요.', s: ltScr({ on: 1, band: 45, who: 'ABC', clock: '0.00', laps: '', main: '손으로 한 바퀴', stop: '끝내기', camTag: '결승선 기다리는 중…' }), fx: c => c.lapRun(), ms: 7200 },
-   { say: '<b>끝내기</b>를 눌러요. 바퀴마다 보드에 저장돼서 대세 보드 <b>랩타임</b> 탭에서 봐요.', s: ltScr({ on: 1, band: 45, who: 'ABC', clock: '1:37.10', laps: lapRow(3, '32.80초') + lapRow(2, '31.89초') + lapRow(1, '32.41초'), best: '가장 빠른 랩 31.89', main: '손으로 한 바퀴', stop: '끝내기' }) + toast('ABC 가장 빠른 랩 31.89초 · 보드에 저장했어요 ✓'), tap: '#stop', fx: c => c.later(() => c.show('#toast'), 400), ms: 3600 }
+   { say: '<b>끝내기</b>를 눌러요. 바퀴마다 보드에 저장돼서 대세 보드 <b>랩타임</b> 탭에서 봐요.', s: ltScr({ on: 1, band: 45, who: 'ABC', clock: '1:37.10', laps: lapRow(3, '32.80초') + lapRow(2, '31.89초') + lapRow(1, '32.41초'), best: '가장 빠른 랩 31.89', main: '손으로 한 바퀴', stop: '끝내기' }) + toast('ABC 가장 빠른 랩 31.89초 · 보드에 저장했어요 ✓'), tap: '#stop', fx: c => c.later(() => c.show('#toast'), 400), ms: 3600 },
+   { say: 'BMX 트랙(출발과 결승이 다른 곳)은 위 <b>BMX 트랙</b> 탭을 눌러요. 폰 두 대가 필요해요.', s: ltScr({}), tap: '#tBmx' },
+   { say: '게이트 옆 폰은 <b>출발 폰</b>, 결승선 옆 폰은 <b>결승 폰</b>을 골라요. 같은 팀 코드면 저절로 만나요.', s: trkScr({ pick: 1 }), tap: '#pS', ms: 2600 },
+   { say: '출발 폰: <b>마이크 켜기</b>를 누르고 라이더 이니셜을 골라요. 마지막 <b>긴 삐</b>에 저절로 출발해요.', s: trkScr({ role: '출발 폰', linked: '결승 폰과 연결됨 · 시계 맞춤 ±0.03초', start: 1, who: 'ABC' }), tap: '#mic', fx: c => c.later(() => { c.$('#mic').remove(); c.$('#mst').textContent = '듣는 중 · 마지막 긴 삐를 기다려요'; c.later(() => c.bub('삐 삐 삐 삐———', 1400), 700); }, 400), ms: 3800 },
+   { say: '결승 폰: 결승선에 띠를 맞춰 두면, 출발 순간부터 시계가 가고 <b>띠를 지나면</b> 멈춰요. 보드에 저절로 저장돼요.', s: trkScr({ role: '결승 폰', linked: '출발 폰과 연결됨 · 시계 맞춤 ±0.03초', fin: 1, clock: '35.21', res: 1 }) + toast('ABC 세종 트랙 35.21초 · 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 400), ms: 3600 }
   ]
  },
  clip: {
