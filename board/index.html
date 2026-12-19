@@ -126,6 +126,8 @@ th:first-child,td:first-child,th.txt,td.txt{text-align:left}
 td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
 span.adult{color:var(--dim)}
+.dayNote{margin:6px 0 0;color:var(--dim);font-size:13px;line-height:1.5}.dayNote button{margin-left:6px;padding:4px 10px;border:1px solid #444;border-radius:8px;background:none;color:var(--ink,#f4f4f4);font:700 13px "Noto Sans KR",sans-serif}
+tr.noVal td{color:var(--dim)}
 .chips button.adult:not([aria-pressed="true"]){color:var(--dim)}
 td.pb{color:var(--acc);font-weight:700}
 .eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#2b0a1a;color:#ffb3d6;border:1px solid #6a2448;border-radius:10px;padding:7px 12px}
@@ -689,8 +691,8 @@ const WK = '일월화수목금토';
 const dLab = key => { const [y, m, d] = key.split('-').map(Number); return y !== new Date().getFullYear() ? `${String(y).slice(2)}.${m}.${d}` : `${m}/${d}`; };
 function dayList(A, k) { // 기록이 있는 날, 최근 날 먼저 (예전 기록 날짜도 들어가요)
   const m = new Map();
-  for (const o of A.recs) {
-    if (typeof o.v[k] !== 'number') continue;
+  for (const o of A.recs) {   // 그날 탄 아이는 항목과 상관없이 모두 세요
+    if (!A.nums.some(n => typeof o.v[n] === 'number')) continue;
     const key = dayKey(o.at); let d = m.get(key);
     if (!d) m.set(key, d = { key, at: o.at, riders: new Set(), past: true });
     d.riders.add(o.rider); if (!o.past) d.past = false;
@@ -700,7 +702,7 @@ function dayList(A, k) { // 기록이 있는 날, 최근 날 먼저 (예전 기�
 function curDay() { // 지금 보고 있는 날 (없으면 '')
   if (!byDay() || V.rider || V.mode === 'grow' || !V.day || !V.metric) return '';
   const A = app();
-  return A && A.recs.some(o => typeof o.v[V.metric] === 'number' && dayKey(o.at) === V.day) ? V.day : '';
+  return A && A.recs.some(o => dayKey(o.at) === V.day) ? V.day : '';
 }
 function dayOpt(d) {
   const [y, m, n] = d.key.split('-').map(Number);
@@ -884,7 +886,15 @@ function drawChart() {
   $('modeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === V.mode));
   const dk = drawDayPick(A, k);
   if (V.rider) drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
-  else if (dk) drawRanking(A, k, recs.filter(o => dayKey(o.at) === dk), low, dk);
+  else if (dk) {
+    const dr = recs.filter(o => dayKey(o.at) === dk), rode = new Set(A.recs.filter(o => dayKey(o.at) === dk).map(o => o.rider)).size, has = new Set(dr.map(o => o.rider)).size;
+    if (dr.length) drawRanking(A, k, dr, low, dk); else { ctTitle(`${dLab(dk)} 순위`, ''); $('chartWrap').hidden = true; }
+    if (has < rode) {   // 이 항목 기록이 없는 아이가 있으면 알려 줘요
+      const main = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : A.nums[0];
+      const why = k === GAP ? '두 번째와 차이는 한 번에 두 바퀴 넘게 탄 기록에만 있어요.' : `${esc(bare(k))} 기록이 있는 아이만 나와요.`;
+      $('legend').innerHTML = `<p class="dayNote">${why} 그날 탄 ${rode}명 중 ${has}명이에요.${main && main !== k ? ` <button type="button" data-main="${esc(main)}">${esc(bare(main))}으로 모두 보기</button>` : ''}</p>`;
+    }
+  }
   else (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low);
 }
 // 날짜 고르기 줄: 최근 날 먼저. ◀는 하루 전(모든 날에서는 가장 최근 날로), ▶는 하루 뒤(가장 최근 날에서는 모든 날로)
@@ -1118,18 +1128,21 @@ function drawDays() {
   const u = unit(k) ? ` (${unit(k)})` : '', dk = curDay();
   if (dk) { // 고른 날의 순위 표: 그날 가장 좋은 기록, 1위와 차이, (랩타임이면) 두 번째와 차이와 그날 탄 바퀴
     const recs = all.filter(o => dayKey(o.at) === dk), low = lowBetter(A.name, k), mine = D.rider();
+    const rodeR = [...new Set(A.recs.filter(o => dayKey(o.at) === dk).map(o => o.rider))];
     const list = [...new Set(recs.map(o => o.rider))].map(r => ({ r, b: bestOf(recs.filter(o => o.rider === r), k), mine: A.recs.filter(o => o.rider === r && dayKey(o.at) === dk) }))
       .sort((a, b) => low ? a.b.v[k] - b.b.v[k] : b.b.v[k] - a.b.v[k]);
-    const lap = A.name === LAP, top = list[0].b.v[k], LK = '랩 수(바퀴)';
+    const lap = A.name === LAP, top = list.length ? list[0].b.v[k] : 0, LK = '랩 수(바퀴)', gapCol = lap && k !== GAP;
+    const main = (META[A.name] || {}).main, head = !main || k === main ? '최고' : bare(k);
     const sumLaps = xs => xs.reduce((a, o) => a + (typeof o.v[LK] === 'number' ? o.v[LK] : 0), 0);
     $('dayTitle').textContent = `${dLab(dk)} 순위 · ${bare(k)}`;
     const rows = list.map((x, i) => {
       const same = x.b.v[k] === top, d = Math.abs(x.b.v[k] - top);
       return `<tr class="${x.r === mine ? 'meRow' : ''}"><td class="rank${i < 3 ? ' pod' : ''}">${list.findIndex(y => y.b.v[k] === x.b.v[k]) + 1}위</td><td class="txt rider">${whoH(x.r)}</td>` +
         `<td class="${same ? 'pb' : ''}">${esc(fmt(k, x.b.v[k]))}</td><td>${same ? '–' : (low ? '+' : '−') + esc(fmt(k, Math.round(d * 100) / 100))}</td>` +
-        (lap ? `<td>${typeof x.b.v[GAP] === 'number' ? esc(fmt(GAP, x.b.v[GAP])) : '–'}</td><td>${sumLaps(x.mine) || '–'}</td>` : '') + '</tr>';
-    }).join('');
-    $('dayTable').innerHTML = `<thead><tr><th>순위</th><th class="txt">이니셜</th><th>최고${esc(u)}</th><th>1위와 차이</th>${lap ? '<th>두 번째와 차이</th><th>바퀴</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
+        (gapCol ? `<td>${typeof x.b.v[GAP] === 'number' ? esc(fmt(GAP, x.b.v[GAP])) : '–'}</td>` : '') + (lap ? `<td>${sumLaps(x.mine) || '–'}</td>` : '') + '</tr>';
+    }).join('') + rodeR.filter(r => !list.some(x => x.r === r)).map(r =>   // 이 항목 기록이 없는 아이는 아래에
+      `<tr class="${r === mine ? 'meRow ' : ''}noVal"><td class="rank">–</td><td class="txt rider">${whoH(r)}</td><td>–</td><td>–</td>${gapCol ? '<td>–</td>' : ''}${lap ? `<td>${sumLaps(A.recs.filter(o => o.rider === r && dayKey(o.at) === dk)) || '–'}</td>` : ''}</tr>`).join('');
+    $('dayTable').innerHTML = `<thead><tr><th>순위</th><th class="txt">이니셜</th><th>${esc(head)}${esc(u)}</th><th>1위와 차이</th>${gapCol ? '<th>두 번째와 차이</th>' : ''}${lap ? '<th>바퀴</th>' : ''}</tr></thead><tbody>${rows}</tbody>`;
     $('dayTable').className = 'dayRank'; $('dayCard').hidden = false; return;
   }
   $('dayTable').className = '';
@@ -1422,6 +1435,7 @@ function rankDance() {
   if (!(D.egg && D.egg('dance'))) D.toast('💃 순위 춤! 🕺', 'ok');
 }
 onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
+$('legend').addEventListener('click', e => { const b = e.target.closest('button[data-main]'); if (!b) return; V.metric = b.dataset.main; $('metric').value = V.metric; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; if (V.day) setDay(''); else { drawChart(); keepPlace(); } });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
