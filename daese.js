@@ -220,9 +220,13 @@
   ];
   const PROF_RANGE = { wheel: [1000, 2300] }; PROF_FIELDS.forEach(f => { PROF_RANGE[f[0]] = [f[3], f[4]]; });
   const PROF_APP = '아이정보', PROF_ID = r => 'p-' + r;
-  const PROF_COLS = { w: '몸무게(kg)', h: '키(cm)', crank: '크랭크(mm)', bike: '자전거 무게(kg)', ring: '체인링(개)', cog: '코그(개)', tire: '타이어', wheel: '바퀴 둘레(mm)', sen: '센서', g: '학년', gy: '학년 정한 해' };   // g·gy: 게임방 퀴즈 학년 (1~9, 7 = 중1). 해가 바뀌면(1월 1일) 한 학년씩 올라가요   // sen: 그 아이가 쓰는 센서 이름 (쉼표로, 듀오는 둘)
+  const PROF_COLS = { w: '몸무게(kg)', h: '키(cm)', crank: '크랭크(mm)', bike: '자전거 무게(kg)', ring: '체인링(개)', cog: '코그(개)', tire: '타이어', wheel: '바퀴 둘레(mm)', sen: '센서', g: '학년', gy: '학년 정한 해', ad: '어른' };   // ad: 'Y' 어른 · 'N' 아이 (비어 있으면 ADULTS 기본 명단을 따라요)   // g·gy: 게임방 퀴즈 학년 (1~9, 7 = 중1). 해가 바뀌면(1월 1일) 한 학년씩 올라가요   // sen: 그 아이가 쓰는 센서 이름 (쉼표로, 듀오는 둘)
   const profAll = () => { try { const m = JSON.parse(get(K_PROF) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
   const prof = r => (r && profAll()[r]) || {};
+  // 같이 타는 어른들: 순위에는 그대로 나오고, 배지·포도송이·공식훈련 인원에서는 빠져요 (아이들 배지를 어른이 가져가지 않게)
+  // 기본 명단은 여기, 관리 모드에서 아이정보 '어른' 칸(Y/N)으로 바꿀 수 있어요. 이니셜만 써요
+  const ADULTS = ['YJM', 'SDJ', 'JYH', 'LJY', 'KKY'];
+  const isAdult = r => { if (!r) return false; const a = prof(r).ad; return a === 'Y' ? true : a === 'N' ? false : ADULTS.includes(r); };
   /** 아이 정보 바꾸기. 이 폰에 넣고 기록장 아이정보 탭에도 보내요 (신호가 없으면 보관했다가 보내요) */
   function setProf(r, patch, local) {
     if (!RIDER_RE.test(r || '')) return;
@@ -265,7 +269,7 @@
       const t = Date.parse(x.at || '') || 0, mine = m[r];
       if (mine && (mine._t || 0) >= t) return;
       const o = { _t: t };
-      Object.keys(PROF_COLS).forEach(k => { const v = x[PROF_COLS[k]]; if (v !== '' && v != null) o[k] = k === 'tire' || k === 'sen' ? String(v) : +v; });
+      Object.keys(PROF_COLS).forEach(k => { const v = x[PROF_COLS[k]]; if (v !== '' && v != null) o[k] = k === 'tire' || k === 'sen' || k === 'ad' ? String(v) : +v; });
       m[r] = o; ch.push(r);
     });
     if (!ch.length) return;
@@ -1133,6 +1137,11 @@
     /** 아이 정보 (폰 + 기록장 아이정보 탭): prof(이니셜) → { w 몸무게, h 키, crank, bike, ring, cog, tire, wheel, sen 센서 이름(쉼표) }, setProf(이니셜, 바꿀 값) */
     prof,
     setProf,
+    /** 어른인지 (순위엔 나오고 배지는 안 받아요). setAdult(이니셜, true/false): 관리 모드에서 바꿔요 */
+    isAdult,
+    setAdult: (r, yes) => setProf(r, { ad: yes ? 'Y' : 'N' }),
+    askAdult,
+    choose2,
     profFetch,
     profEdit,
     TIRES,
@@ -1410,6 +1419,31 @@ header:not(.hd) h1{cursor:pointer}
   }
 
   /** 관리자 코드 넣는 창. 맞으면 true, 닫으면 false. */
+  /** 둘 중 하나 고르기 창: choose2({ title, note, a, b }) → 'a' · 'b' · null(닫기) */
+  function choose2(o) {
+    style();
+    return new Promise(resolve => {
+      const back = document.createElement('div'); back.className = 'ds-back';
+      back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsCT">
+  <h2 id="dsCT">${esc(o.title || '')}</h2>${o.note ? `<p>${esc(o.note)}</p>` : ''}
+  <div class="ds-row"><button class="ds-go" id="dsCA" style="flex:1">${esc(o.a)}</button><button class="ds-go" id="dsCB" style="flex:1">${esc(o.b)}</button></div>
+  <div class="ds-row"><button id="dsCX">닫기</button></div>
+</div>`;
+      document.body.appendChild(back);
+      const close = v => { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = e => { if (e.key === 'Escape') close(null); };
+      document.addEventListener('keydown', onKey);
+      back.querySelector('#dsCA').onclick = () => close('a');
+      back.querySelector('#dsCB').onclick = () => close('b');
+      back.querySelector('#dsCX').onclick = () => close(null);
+      back.addEventListener('click', e => { if (e.target === back) close(null); });
+    });
+  }
+  /** 새 이니셜을 만들 때 어른인지 아이인지 물어요. true 어른 · false 아이 · null 그만 */
+  async function askAdult(r) {
+    const c = await choose2({ title: `${r}는 아이예요, 어른이에요?`, note: '어른은 순위에는 나오지만 배지와 포도송이는 안 받아요.', a: '아이', b: '어른' });
+    return c === 'a' ? false : c === 'b' ? true : null;
+  }
   function adminLogin() {
     style();
     return new Promise(resolve => {
@@ -1491,7 +1525,7 @@ header:not(.hd) h1{cursor:pointer}
         if (opts.remember === false || !RIDER_RE.test(r || '')) { profW.hidden = true; profFor = ''; return; }
         profW.hidden = false; profFor = r; profDirty = false;
         profBox.innerHTML = profHtml(r);
-        const o = prof(r), n = Object.keys(o).filter(k => PROF_COLS[k] && k !== 'wheel' && k !== 'sen' && k !== 'g' && k !== 'gy').length;
+        const o = prof(r), n = Object.keys(o).filter(k => PROF_COLS[k] && k !== 'wheel' && k !== 'sen' && k !== 'g' && k !== 'gy' && k !== 'ad').length;
         profS.textContent = `${r} · ${n ? n + '칸 채움' : '비어 있음'}`;
         profW.open = !(o.w > 0);
       }
@@ -1558,7 +1592,9 @@ header:not(.hd) h1{cursor:pointer}
           // 명단에 없는 새 이니셜은 관리자 폰에서만 넣어요 (아이들이 아무 이니셜이나 만들지 못하게)
           if (!adminGet()) { err.textContent = roster ? '명단에 없는 이니셜이에요. 위에서 고르거나, 새 아이는 양꼬치님께 넣어 달라고 해 주세요.' : '명단을 받지 못했어요. 인터넷을 확인하고 다시 해 주세요.'; newIn.focus(); return; }
           $('dsOk').disabled = true;
-          try { await D.addRider(r); }
+          const grown = await askAdult(r);
+          if (grown == null) { $('dsOk').disabled = false; return; }
+          try { await D.addRider(r); setProf(r, { ad: grown ? 'Y' : 'N' }); }
           catch (e) { err.textContent = e.message; $('dsOk').disabled = false; return; }
         }
         set(K_RIDER, r);

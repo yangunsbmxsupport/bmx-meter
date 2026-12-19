@@ -125,6 +125,8 @@ th{color:var(--dim);font-weight:700;position:sticky;top:0;background:var(--tile)
 th:first-child,td:first-child,th.txt,td.txt{text-align:left}
 td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
+small.adult{display:inline-block;margin-left:4px;padding:0 4px;border:1px solid #555;border-radius:4px;font:600 10px/1.5 "Noto Sans KR",sans-serif;color:var(--dim);letter-spacing:0;vertical-align:2px}
+.chips button.adult::after{content:'어른';margin-left:4px;font:600 10px "Noto Sans KR",sans-serif;color:var(--dim)}
 td.pb{color:var(--acc);font-weight:700}
 .eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#2b0a1a;color:#ffb3d6;border:1px solid #6a2448;border-radius:10px;padding:7px 12px}
 .bBook{margin:0}
@@ -299,7 +301,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../daese.js?v=58"></script>
+<script src="../daese.js?v=59"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -799,7 +801,7 @@ function drawAll_() {
   if (V.wantRider && riders.includes(V.wantRider)) { V.rider = V.wantRider; V.wantRider = ''; ensureHist(V.rider); }
   const mine = D.rider();
   setBtns($('riders'), [{ key: '', label: '전체 순위', attrs: { class: 'all', 'data-r': '', 'aria-pressed': String(!V.rider) } }]
-    .concat(riders.map(r => ({ key: r, label: inR ? r : badgeLabel(r), attrs: { class: r === mine ? 'mine' : '', 'data-r': r, 'aria-pressed': String(r === V.rider) } }))));
+    .concat(riders.map(r => ({ key: r, label: inR ? r : badgeLabel(r), attrs: { class: (r === mine ? 'mine' : '') + (!inR && adult(r) ? ' adult' : ''), 'data-r': r, 'aria-pressed': String(r === V.rider) } }))));
   // 리포트 탭: 고른 아이의 리포트로, 전체 순위면 팀 전체 리포트로 열어요
   const qs = new URLSearchParams(V.demo ? { demo: '' } : {});
   if (!inR && !V.demo) qs.set('r', V.rider || 'team');
@@ -846,7 +848,7 @@ function drawResults() {
     const p = prevOf(v), now = v[FK];
     const c = p && typeof now === 'number' ? { d: now - p.v, good: now < p.v, same: Math.abs(now - p.v) < 1e-9 } : null;
     const rk = rank(v) < 1e9 ? rank(v) + '위' : '–';
-    return `<tr class="${v['이니셜'] === mine ? 'meRow' : ''}"><td class="txt rider">${esc(v['이니셜'])}</td><td class="rank${rank(v) <= 3 ? ' pod' : ''}">${rk}</td><td>${esc(fmt(FK, now))}</td>` +
+    return `<tr class="${v['이니셜'] === mine ? 'meRow' : ''}"><td class="txt rider">${whoH(v['이니셜'])}</td><td class="rank${rank(v) <= 3 ? ' pod' : ''}">${rk}</td><td>${esc(fmt(FK, now))}</td>` +
       `<td>${c ? changeHtml(FK, c) + `<br><small style="color:var(--dim)">${ymd(p.date).slice(2)} ${esc(fmt(FK, p.v))}</small>` : '<span class="down">첫 기록</span>'}</td>` +
       `<td class="txt">${esc(v['종목'] || '')}</td>${T.map(k => `<td>${esc(fmt(k, v[k]))}</td>`).join('')}<td class="txt note">${esc(v['비고'] || '')}</td></tr>`;
   }).join('');
@@ -921,7 +923,11 @@ function drawRanking(A, k, recs, low, dk) {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
     cx.fillStyle = o.rider === mine ? ME : o.v[k] === list[0].v[k] ? ACC : BAR; rrect(left, y, bw, rowH, 4); cx.fill();
     cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
-    cx.fillText(o.rider, left - 10, y + rowH / 2);
+    if (adult(o.rider)) {   // 어른: 이니셜은 회색, 아래에 작게 '어른'
+      cx.fillStyle = DIM; cx.fillText(o.rider, left - 10, y + rowH / 2 - 6);
+      cx.font = '700 10px "Noto Sans KR",sans-serif'; cx.fillText('어른', left - 10, y + rowH / 2 + 10);
+      cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif';
+    } else cx.fillText(o.rider, left - 10, y + rowH / 2);
     cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
@@ -1078,7 +1084,7 @@ function drawStats() {
     const lastRiders = new Set(all.filter(o => dayKey(o.at) === last.key).map(o => o.rider)).size;
     $('statTitle').textContent = `팀 전체 · ${bare(k)}`;
     $('stats').innerHTML = [
-      tile('팀 최고 기록', val(teamBest.v[k]), `${esc(teamBest.rider)} · ${day(teamBest.at)}`, 'pk'),
+      tile('팀 최고 기록', val(teamBest.v[k]), `${whoH(teamBest.rider)} · ${day(teamBest.at)}`, 'pk'),
       tile(isRace() ? '나간 대회' : '훈련한 날', days.length + (isRace() ? '<small>번</small>' : '<small>일</small>'), `처음 ${day(days[0].at)} ·<wbr> 마지막 ${day(last.at)}`, 'pk'),
       tile('선수', riders.size + '<small>명</small>', `마지막 ${W()} ${lastRiders}명 참여`),
       tile('모든 기록', all.length + '<small>번</small>', '')
@@ -1102,7 +1108,7 @@ function drawStats() {
     tile('처음보다', esc(changeText(k, cFirst, true)), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cFirst)),
     tile('최고 기록', val(best.v[k]), day(best.at), 'pk'),
     tile('평균', val(Math.round(avg * 10) / 10), isRace() ? `대회 ${ss.length}번 기준` : `훈련한 날 ${ss.length}일 기준`),
-    tile('팀 순위', rank + '<small>위</small>', `팀 최고 ${esc(fmt(k, teamBest.v[k]))} ${esc(unit(k))} (${esc(teamBest.rider)})`)
+    tile('팀 순위', rank + '<small>위</small>', `팀 최고 ${esc(fmt(k, teamBest.v[k]))} ${esc(unit(k))} (${whoH(teamBest.rider)})`)
   ].join('');
   $('statCard').hidden = false;
 }
@@ -1122,7 +1128,7 @@ function drawDays() {
     $('dayTitle').textContent = `${dLab(dk)} 순위 · ${bare(k)}`;
     const rows = list.map((x, i) => {
       const same = x.b.v[k] === top, d = Math.abs(x.b.v[k] - top);
-      return `<tr class="${x.r === mine ? 'meRow' : ''}"><td class="rank${i < 3 ? ' pod' : ''}">${list.findIndex(y => y.b.v[k] === x.b.v[k]) + 1}위</td><td class="txt rider">${esc(x.r)}</td>` +
+      return `<tr class="${x.r === mine ? 'meRow' : ''}"><td class="rank${i < 3 ? ' pod' : ''}">${list.findIndex(y => y.b.v[k] === x.b.v[k]) + 1}위</td><td class="txt rider">${whoH(x.r)}</td>` +
         `<td class="${same ? 'pb' : ''}">${esc(fmt(k, x.b.v[k]))}</td><td>${same ? '–' : (low ? '+' : '−') + esc(fmt(k, Math.round(d * 100) / 100))}</td>` +
         (lap ? `<td>${typeof x.b.v[GAP] === 'number' ? esc(fmt(GAP, x.b.v[GAP])) : '–'}</td><td>${sumLaps(x.mine) || '–'}</td>` : '') + '</tr>';
     }).join('');
@@ -1145,7 +1151,7 @@ function drawDays() {
       const per = [...new Set(recs.map(o => o.rider))].map(r => bestOf(recs.filter(o => o.rider === r), k).v[k]);
       const avg = per.reduce((a, v) => a + v, 0) / per.length;
       const c = prevAvg == null ? null : change(k, avg, prevAvg); prevAvg = avg;
-      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, Math.round(avg * 10) / 10))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${esc(d.best.rider)}</span></td></tr>`;
+      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, Math.round(avg * 10) / 10))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
     }).reverse().join('');
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>선수</th><th>팀 평균${esc(u)}</th><th>지난번보다</th><th class="txt">그날 최고</th></tr></thead><tbody>${rows}</tbody>`;
   }
@@ -1252,7 +1258,7 @@ function drawTable() {
     const vs = mine.map(o => o.v[c]).sort((a, b) => a - b), med = vs[vs.length >> 1];
     mine.forEach(o => { if (o.v[c] > med * 2 || o.v[c] < med / 2) odd.add(o.id + '|' + c); });
   }
-  const body = recs.slice(0, V.shown).map(o => (rk && V.rider ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? (o.past ? '<td class="del"><small>예전 기록</small></td>' : `<td class="del"><button data-mv="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 다른 아이로 옮기기">옮기기</button> <button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>`) : '') + '<td>' + (o.past ? day(o.at) : when(o.at)) + '</td>' + (V.rider ? '' : `<td class="txt rider">${esc(o.rider)}</td>`) +
+  const body = recs.slice(0, V.shown).map(o => (rk && V.rider ? `<tr data-ring="${esc(o.id)}" class="${String(o.id) === String(V.ringId) ? 'ringSel' : ''}">` : '<tr>') + (adm ? (o.past ? '<td class="del"><small>예전 기록</small></td>' : `<td class="del"><button data-mv="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 다른 아이로 옮기기">옮기기</button> <button class="danger" data-del="${esc(o.id)}" aria-label="${esc(when(o.at) + ' ' + o.rider)} 기록 지우기">지우기</button></td>`) : '') + '<td>' + (o.past ? day(o.at) : when(o.at)) + '</td>' + (V.rider ? '' : `<td class="txt rider">${whoH(o.rider)}</td>`) +
     cols.map(c => `<td class="${A.nums.includes(c) ? '' : 'txt'}${c === k && pbIds.has(o.id) ? ' pb' : ''}">${esc(fmt(c, o.v[c]))}${c === k && pbIds.has(o.id) ? ' ★' : ''}${odd.has(o.id + '|' + c) ? ' <span class="odd" title="평소 기록과 많이 달라요">⚠️</span>' : ''}</td>`).join('') + '</tr>').join('');
   $('table').innerHTML = '<thead>' + head + '</thead><tbody>' + (body || `<tr><td colspan="${cols.length + 3}" style="text-align:center;color:var(--dim)">기록이 없어요</td></tr>`) + '</tbody>';
   drawAdminBar();
@@ -1283,7 +1289,7 @@ function drawAdminBar() {
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
   bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b><a class="sheetBtn" href="' + SHEET_URL + '" target="_blank" rel="noopener">📒 기록장 열기</a><button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button>' +
     (bdayAll ? `<span class="orph">생일: ${bdayAll.map(r => { const b = D.bdayOf && D.bdayOf(r); return `<button data-bday="${esc(r)}">${esc(r)} ${b ? `${Math.floor(b / 100)}/${b % 100}` : '넣기'}</button>`; }).join('')}</span>` : '') +
-    (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
+    (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-adult="${esc(V.rider)}">${adult(V.rider) ? `🧒 ${esc(V.rider)} 아이로 바꾸기` : `🧑 ${esc(V.rider)} 어른으로 바꾸기`}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">아직 기록 없는 아이: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 팀에서 내보내기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
 }
@@ -1321,6 +1327,14 @@ $('table').addEventListener('click', async e => {
   catch (err) { b.disabled = false; b.textContent = '지우기'; adminFail(err); }
 });
 $('adminBar').addEventListener('click', async e => {
+  const ad = e.target.closest('button[data-adult]');
+  if (ad && isAdmin() && D.setAdult) {   // 어른은 순위엔 나오고 배지는 안 받아요. 기록장 아이정보 '어른' 칸(Y/N)에 저장돼요
+    const r = ad.dataset.adult, to = !adult(r);
+    if (!confirm(to ? `${r}를 어른으로 바꿀까요?\n순위에는 그대로 나오고, 배지와 포도송이는 안 받아요.` : `${r}를 아이로 바꿀까요?\n배지와 포도송이를 다시 받아요.`)) return;
+    D.setAdult(r, to); appsVer++;
+    D.toast(to ? `${r}는 이제 어른이에요` : `${r}는 이제 아이예요`, 'ok');
+    drawAll(); return;
+  }
   const bd = e.target.closest('button[data-bday]');
   if (bd && isAdmin()) {   // 생일은 월·일만 받아요 (태어난 해는 안 받아요). 기록장에만 저장돼요
     const r = bd.dataset.bday, cur = D.bdayOf(r);
@@ -1342,10 +1356,12 @@ $('adminBar').addEventListener('click', async e => {
   }
   if (e.target.closest('[data-badges]')) { badgeAllOpen(); return; }
   if (e.target.closest('[data-addrider]') && isAdmin()) {   // 새 아이는 여기서만 넣어요
-    const v = (prompt('새 아이 이니셜을 써 주세요.\n성까지 영어 세 글자예요. 예: 홍길동 → HGD', '') || '').trim().toUpperCase();
+    const v = (prompt('새 이니셜을 써 주세요.\n성까지 영어 세 글자예요. 예: 홍길동 → HGD', '') || '').trim().toUpperCase();
     if (!v) return;
     if (!D.newRe.test(v)) { D.toast('이니셜은 성까지 영어 세 글자로 써 주세요. 예: 홍길동 → HGD', 'bad'); return; }
-    try { await D.addRider(v); races = null; raceRaw = null; await afterDelete(`${v}을(를) 명단에 넣었어요. 이제 ${v}로 기록할 수 있어요`); }
+    const grown = D.askAdult ? await D.askAdult(v) : false;
+    if (grown == null) return;
+    try { await D.addRider(v); if (D.setAdult) D.setAdult(v, grown); appsVer++; races = null; raceRaw = null; await afterDelete(`${v}${grown ? '(어른)' : ''}을(를) 명단에 넣었어요. 이제 ${v}로 기록할 수 있어요`); }
     catch (err) { adminFail(err); }
     return;
   }
@@ -1696,10 +1712,11 @@ function badgesAt(t) {
 }
 function badgeMap() {
   if (badgeMemo.ver === appsVer) return badgeMemo.m;
-  const tr = V.apps.filter(a => !isRaceName(a.name)), now = asOfT || Date.now();
+  // 어른 기록은 빼고 세요: 왕 배지는 아이들끼리, 공식훈련 4명도 아이들만
+  const tr = V.apps.filter(a => !isRaceName(a.name)).map(a => Object.assign({}, a, { recs: a.recs.filter(o => !adult(o.rider)) })), now = asOfT || Date.now();
   const d7 = dayKey(new Date(now - 6 * DAY)), d30 = dayKey(new Date(now - 29 * DAY));
-  const m = new Map(), give = (r, n) => { const b = BADGES.find(x => x.n === n); if (!b) return; if (!m.has(r)) m.set(r, []); if (!m.get(r).includes(b)) m.get(r).push(b); };
-  const wasM = new Map(), wasB = (r, n) => { if (!BADGES.some(x => x.n === n)) return; if (!wasM.has(r)) wasM.set(r, new Set()); wasM.get(r).add(n); };
+  const m = new Map(), give = (r, n) => { if (adult(r)) return; const b = BADGES.find(x => x.n === n); if (!b) return; if (!m.has(r)) m.set(r, []); if (!m.get(r).includes(b)) m.get(r).push(b); };
+  const wasM = new Map(), wasB = (r, n) => { if (adult(r) || !BADGES.some(x => x.n === n)) return; if (!wasM.has(r)) wasM.set(r, new Set()); wasM.get(r).add(n); };
   const top = (counts, n, min) => { let hi = 0; for (const v of counts.values()) hi = Math.max(hi, v); if (hi < (min || 1e-9)) return; for (const [r, v] of counts) if (v === hi) give(r, n); };
   const add = (mp, r, v) => mp.set(r, (mp.get(r) || 0) + (v == null ? 1 : v));
   const addSet = (mp, r, v) => { if (!mp.has(r)) mp.set(r, new Set()); mp.get(r).add(v); };
@@ -1816,7 +1833,7 @@ function badgeMap() {
   // 최근 30일 1위
   for (const [r, s] of days7) if (s.size >= 3) give(r, '꾸준왕');
   const pc = pbCalc(), pcAll = pc, pb30 = new Map();
-  for (const [r, s] of pc.m) { const n = [...s].filter(k => k >= d30).length; if (n) pb30.set(r, n); }
+  for (const [r, s] of pc.m) { if (adult(r)) continue; const n = [...s].filter(k => k >= d30).length; if (n) pb30.set(r, n); }
   for (const [tk, s] of pc.tools) if (s.size >= 3) give(tk.split('|')[0], '해트트릭');
   top(pb30, '신기록왕', 2); top(km, '페달왕'); top(wt, '근력왕', 3); top(starts, '출발왕', 10);
   top(am, '아침왕', 3); top(pm, '올빼미왕', 3); top(wk, '주말전사', 2);
@@ -1856,7 +1873,7 @@ function badgeMap() {
         const k = dayKey(new Date(u)), DB = dayB.get(k); if (!DB) continue;
         for (const [r, x] of DB) { for (const f in W) if (x[f]) add(W[f], r, x[f]); if (!tools.has(r)) tools.set(r, new Set()); x.tools.forEach(n => tools.get(r).add(n)); if (k >= lo7) add(d7, r); }
       }
-      for (const [r, s] of pcAll.m) { const n = [...s].filter(k => k >= lo30 && k <= D0).length; if (n) pbs.set(r, n); }
+      for (const [r, s] of pcAll.m) { if (adult(r)) continue; const n = [...s].filter(k => k >= lo30 && k <= D0).length; if (n) pbs.set(r, n); }
       const topW = (cnt, n, min) => { let hi = 0; for (const v of cnt.values()) hi = Math.max(hi, v); if (hi < (min || 1e-9)) return; for (const [r, v] of cnt) if (v === hi) wasB(r, n); };
       topW(pbs, '신기록왕', 2); topW(W.km, '페달왕'); topW(W.wt, '근력왕', 3); topW(W.starts, '출발왕', 10);
       topW(W.am, '아침왕', 3); topW(W.pm, '올빼미왕', 3); topW(W.wk, '주말전사', 2);
@@ -1869,7 +1886,7 @@ function badgeMap() {
   }
   // 퀴즈: 기록장 퀴즈 탭 (아이마다 하루 한 줄, 그날까지 센 값). 퀴즈 왕은 그날그날 1위였으면 한 번 받은 배지로 남아요
   if (!V.demo && D.quizTab) {
-    const gone = D.left ? D.left() : [], qr = D.quizTab().filter(o => o.rider && !gone.includes(o.rider) && o.n >= 0 && (!asOfT || new Date(o.at) < asOfT)).map(o => Object.assign({}, o, { k: dayKey(new Date(o.at)) })).sort((x, y) => x.k < y.k ? -1 : x.k > y.k ? 1 : x.n - y.n);
+    const gone = D.left ? D.left() : [], qr = D.quizTab().filter(o => o.rider && !gone.includes(o.rider) && !adult(o.rider) && o.n >= 0 && (!asOfT || new Date(o.at) < asOfT)).map(o => Object.assign({}, o, { k: dayKey(new Date(o.at)) })).sort((x, y) => x.k < y.k ? -1 : x.k > y.k ? 1 : x.n - y.n);
     const snap = new Map(), king = give2 => { let hi = -1; const rate = new Map(); for (const [r, o] of snap) if (o.n >= 50) { const v = o.ok / o.n; rate.set(r, v); hi = Math.max(hi, v); } if (hi < 0) return; for (const [r, v] of rate) if (v === hi) give2(r); };
     for (let i = 0; i < qr.length; i++) {
       const o = qr[i], had = snap.get(o.rider); if (!had || o.n >= had.n) snap.set(o.rider, o);
@@ -1896,6 +1913,9 @@ function badgesEver(r) {
   return { now, old, all: now.concat(old) };
 }
 // 이니셜 옆에는 배지를 붙이지 않아요 (생일 🎂만). 배지는 그 폰의 우리 아이 것만 보여요 (관리 모드는 모두)
+// 어른(같이 타는 부모님·코치님): 순위엔 그대로, 이니셜 옆에 작은 '어른' 표시. 배지·포도송이·공식훈련 인원에서는 빠져요
+const adult = r => !!(D.isAdult && D.isAdult(r));
+const whoH = r => esc(r) + (adult(r) ? '<small class="adult">어른</small>' : '');
 const badgeLabel = r => r + (!V.demo && D.isBday && D.isBday(r) ? '🎂' : '');
 const myKids = () => (D.kids ? D.kids() : []).concat(D.rider() || []);
 const badgeOk = r => !!r && (V.demo || isAdmin() || myKids().includes(r));
@@ -1914,7 +1934,7 @@ function drawBadgeBook(r) {
 function badgeLink(r) {
   const mine = badgesEver(r).all, eggs = D.eggsOf && !V.demo ? D.eggsOf(r).length : 0;
   const a = $('bLink');
-  a.hidden = !badgeOk(r);
+  a.hidden = !badgeOk(r) || adult(r);   // 어른은 배지를 안 받아요
   if (a.hidden) return;
   // 버튼 하나: 누르면 배지 화면 (숨은 비밀도 거기 같이 보여요). 폰에서 한 줄에 들어가게 짧게
   a.innerHTML = `<a href="#badges=${encodeURIComponent(r)}">배지 <b>${mine.length}</b>개${eggs ? ` · 숨은 비밀 <b>${eggs}</b>개` : ''} →</a>`;
@@ -1961,6 +1981,7 @@ const GRAPE_ROWS = [7, 6, 5, 5, 4, 2, 1];
 // 참 잘했어요 기준: 그날 기록이 아래 중 하나를 넘어야 보라 포도 1알 (저장 버튼만 여러 번 눌러서는 못 받아요)
 const GRAPE_RULE = '페달 15분, 스타트힐 5번, 게이트 10번, 랩타임 5바퀴, 웨이트 4종목 가운데 하나를 넘은 날';
 function grapesOf(r) {
+  if (adult(r)) return [];   // 포도송이는 아이들만
   const day = new Map(), g = k => { if (!day.has(k)) day.set(k, { pedal: 0, hill: 0, gate: 0, lap: 0, wt: new Set() }); return day.get(k); };
   for (const a of V.apps) if (!isRaceName(a.name)) for (const o of a.recs) {
     if (o.rider !== r) continue;
@@ -1980,7 +2001,7 @@ function grapesOf(r) {
 }
 function drawGrapes() {
   const box = $('grapeCard'), r = String(V.rider || '').trim();
-  box.hidden = !r || isRace();
+  box.hidden = !r || isRace() || adult(r);
   if (box.hidden) return;
   const seq = grapesOf(r), total = seq.length, done = Math.floor(total / 30);
   const full = total > 0 && total % 30 === 0, cur = full ? seq.slice(-30) : seq.slice(done * 30);
@@ -2137,7 +2158,7 @@ function secretOpen() {
 
 // ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
 function demoData() {
-  const riders = { YHD: 1, KJW: 1.25, LSY: 0.85, PMK: 1.1, CYJ: 0.95 }, rows = [];
+  const riders = { YHD: 1, KJW: 1.25, LSY: 0.85, PMK: 1.1, CYJ: 0.95, KKY: 1.3 }, rows = []; // KKY: 어른 (어른 표시 보기용)
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const sat = new Date(); sat.setHours(10, 0, 0, 0); sat.setDate(sat.getDate() - ((sat.getDay() + 1) % 7)); // 지난 토요일
   Object.entries(riders).forEach(([r, f]) => {
